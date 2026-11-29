@@ -26,6 +26,16 @@ Branch `danrublop-datacenter-town`. The full write-up, with screenshots, is
 - `GET /dashboard/activity/`, `timeline/`, `memory/`, `reflections/` and `day/`.
 - Whisper deliveries record `node_id`, the memory each whisper became.
 - Each movement step records `asleep` per agent, using the stance probe's rule.
+- **Page state in the address** (`#run=…&tabs=…`): a refresh or a shared link opens the
+  same run, tabs and open conversation or reflection.
+- **Memory timeline**: drag across it to zoom into a stretch of time (double-click or
+  **Show whole run** to go back); the nearest dot is picked on hover; routine
+  importance-1 events show as a faint band instead of dots.
+- **Activity chart key**: out, at home, conversation, night.
+- **Saved runs from another machine**: API usage is read from the run's
+  `experiment/llm_calls.jsonl` (its own calls only), and missing profiles and memory
+  fall back to rebuilt copies in `experiment/profiles.REBUILT.json` and
+  `experiment/memory.REBUILT/`, when a run has them.
 
 ### Changed
 
@@ -48,10 +58,27 @@ Branch `danrublop-datacenter-town`. The full write-up, with screenshots, is
 - **When no run is live**, the dashboard shows nothing until you open a run from the menu.
   Interview only works in a live run.
 - **Replay is read-only**: it no longer posts positions to the server.
+- **Saved runs open with the replay loaded**, paused at the first step; the "Replay
+  from step" prompt is gone.
+- **The map always follows the open agent.** The chip highlight toggle is removed; the
+  open agent is always the one shown on the map and charts.
+- **Social network**: pick two agents to read their conversations; with a conversation
+  open, agents sit at their stance as of it and only earlier talks are drawn; agents at
+  the same stance are spread into columns instead of overlapping.
+- **Reflections**: a cited reflection is sent without its sources and unfolds from its
+  own entry, one chain at a time (one run's payload went from 553 MB to 3.5 MB).
+- **Conversation header**: the summary is one line with **more**; the place shows the
+  building; the whisper tag sits on the place's line.
+- **Counts** sit beside each pane's filter instead of in the tab names.
 
 ### Fixed
 
 - Agents flickered between walking and standing during replay.
+- Agents walked on the spot while a replay was paused.
+- The replay map failed for runs copied without `environment/`; it now starts from
+  `movement/`.
+- Game times dropped their seconds, so a replay could start a step early.
+- The map opened on the whole town in the wrong light before catching up.
 
 ## Unreleased: scheduled whispers and the whisper chart
 

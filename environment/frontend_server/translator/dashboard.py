@@ -167,6 +167,10 @@ NODES_CACHED = 32
 
 def _saved_nodes(sim, name):
   path = f"storage/{sim}/personas/{name}/bootstrap_memory/associative_memory/nodes.json"
+  # A run copied without an agent's memory may have a rebuilt copy beside it, in
+  # experiment/ (kept out of personas/, which a fork reads).
+  if not os.path.exists(path):
+    path = f"storage/{sim}/experiment/memory.REBUILT/{name}.json"
   try:
     mtime = os.path.getmtime(path)
   except OSError:
@@ -275,7 +279,10 @@ def _episodes(nodes):
 def _saved_agent(sim, name):
   """A saved agent in the same shape the live state uses."""
   mem = f"storage/{sim}/personas/{name}/bootstrap_memory"
-  s = _read_json(f"{mem}/scratch.json", {})
+  # A run copied without scratch.json may have a rebuilt copy beside it, in
+  # experiment/ (kept out of personas/, which a fork reads).
+  s = _read_json(f"{mem}/scratch.json") or (
+    _read_json(f"storage/{sim}/experiment/profiles.REBUILT.json", {}) or {}).get(name, {})
   by_id = _saved_nodes(sim, name)
   nodes = sorted(by_id.values(), key=lambda n: -n.get("node_count", 0))
   def row(x, kind=None):
@@ -516,6 +523,11 @@ def _reflection_tree(node_id, by_id, whisper_of, seen, depth=0):
     out["whisper_id"] = whisper_of[node_id]
   if n.get("type") == "chat":
     out["lines"] = n.get("filling") or []
+    return out
+  # A reflection cited by another is sent without its sources: it has its own entry, and
+  # the page expands it from there. Copying them under every citation made long runs'
+  # payload hundreds of MB.
+  if kind == "reflection" and depth > 0:
     return out
   kids = list(dict.fromkeys(i for i in n.get("filling") or [] if isinstance(i, str) and i in by_id and i not in seen))
   if depth < REFLECTION_DEPTH:
@@ -846,6 +858,45 @@ def _wall_series(rows):
   return {"kind": "wall", "size": size, "points": _fill(sums, size, size == 86400)}
 
 
+# A saved run made on another machine has no rows in this one's usage log, but its own
+# experiment/llm_calls.jsonl records every call with its model and tokens, so its totals
+# come from there. Only the run's own calls: a fork's file carries its parent's too.
+_logged_usage = {}  # sim -> (mtime, _UsageTotals)
+
+
+def _run_usage(sim):
+  path = f"storage/{sim}/experiment/llm_calls.jsonl"
+  if not SIM_NAME.match(sim or ""):
+    return None
+  try:
+    mtime = os.path.getmtime(path)
+  except OSError:
+    return None
+  hit = _logged_usage.get(sim)
+  if hit and hit[0] == mtime:
+    return hit[1]
+  run = _UsageTotals()
+  with open(path, encoding="utf-8") as f:
+    for line in f:
+      try:
+        r = json.loads(line)
+        ts = datetime.datetime.fromisoformat(r["recorded_at"]).timestamp()
+      except (ValueError, KeyError, TypeError):
+        continue
+      if r.get("run") != sim:
+        continue
+      u = r.get("usage") or {}
+      row = {"ts": ts, "kind": r.get("kind"), "provider": r.get("provider"), "model": r.get("model"),
+             "in": u.get("input_tokens") or 0, "out": u.get("output_tokens") or 0,
+             "cached": u.get("cached_tokens") or 0, "secs": u.get("seconds"),
+             "ok": r.get("status") == "ok", "sim": sim, "persona": r.get("agent"),
+             "source": r.get("source"), "step": r.get("step"), "error": r.get("error")}
+      row["cost"] = _cost(row)
+      run.add(row)
+  _logged_usage[sim] = (mtime, run)
+  return run
+
+
 def dashboard_usage(request):
   sim = request.GET.get("sim") or (_read_json(STATE_FILE) or {}).get("sim_code")
   sec_per_step = (_read_json(f"storage/{sim}/reverie/meta.json", {}) or {}).get("sec_per_step") or 10
@@ -853,7 +904,14 @@ def dashboard_usage(request):
   midnight = _local_day(now)
   with _usage_lock:
     _usage_read()
-    every, run = _usage["all"], _usage["runs"].get(sim) or _UsageTotals()
+    every, run = _usage["all"], _usage["runs"].get(sim)
+    # A saved run being viewed: its own call log when that holds more than this machine saw of
+    # it (a run made elsewhere, then resumed or interviewed here). The live run keeps to the
+    # local log, so its growing call file isn't reread every poll.
+    logged = _run_usage(sim) if request.GET.get("sim") else None
+    if logged and (not run or logged.totals["calls"] > run.totals["calls"]):
+      run = logged
+    run = run or _UsageTotals()
     today_rows = [r for r in _usage["recent"] if r["ts"] >= midnight]
     recent = [r for r in _usage["recent"] if r["ts"] > now - 300]
     span = run.step_span

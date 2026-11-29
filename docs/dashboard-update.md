@@ -91,7 +91,7 @@ who was told, who heard it secondhand, and what came of it.
 - **Layout.** Agents are placed by stance: against on the left, for on the right. Lines show
   who talked to who.
 - **Clicks.**
-  - A node selects the agent.
+  - A node picks the agent; a second picks the pair.
   - Picking two agents shows their conversations
 - **Open conversations.** With a conversation open, the network shows each side's stance at
   the time of that talk.
@@ -101,8 +101,8 @@ who was told, who heard it secondhand, and what came of it.
 ![Memory tab](images/dashboard-memory.png)
 
 - **Agent chips.** A row of chips, each with the agent's stance and trend, replaces the old
-  list. One agent is always open. Clicking the open chip highlights that agent on the map
-  and the charts.
+  list. One agent is always open, and is the one the map follows and the charts
+  pick out. Clicking the open chip again re-centres the map on them.
 - **Now tab.** The agent's stance and reason, how they see things, and what reached them.
 - **Memory tab.**
   - Every memory, by kind and importance, with reflection sources.
@@ -119,7 +119,7 @@ who was told, who heard it secondhand, and what came of it.
 
 - Lists every saved reflection, newest first.
 - Opening one shows the full tree of what it was built from:
-  - drawn left to right, with nested reflections expanded;
+  - drawn left to right; a cited reflection unfolds its own sources, one chain at a time;
   - with zoom, pan and a minimap.
 
 ### Whispers
@@ -149,7 +149,7 @@ who was told, who heard it secondhand, and what came of it.
   - It skips gaps in the recording and has a "Play from start" option.
   - The header clock follows playback.
 - **Show on map.** Charts and readers can jump the map to a moment.
-  - In replay the camera follows the selected agent.
+  - In replay the camera follows the open agent.
   - The map can be dragged, zoomed and clicked to pick an agent while it plays.
 - **Speech cues.** Each agent shows a short cue: talking, reflecting, a whisper, or their activity.
   - Cues never show conversation text.

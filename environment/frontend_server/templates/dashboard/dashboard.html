@@ -217,9 +217,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tabs-title { align-self: center; margin-right: auto; min-width: 0; padding: 0 var(--space-2) 0 var(--space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); font-weight: var(--w-medium); color: var(--ink-head); }
 .charts-body :is(.stance-head, .trail-head, .social-head) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .charts-body :is(.stance-head, .social-head) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; }
-.tab .count { color: var(--faint); font-weight: var(--w-regular); margin-left: var(--space-1); }
-/* Nudged so the icon lines up with the digits. */
-.tab .count svg { width: 11px; height: 11px; margin: 0 0 0 2px; vertical-align: -0.4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pane { padding: calc(var(--space-4) + var(--card-y-extra)) var(--card-x); overflow: auto; min-height: 0; flex: 1; }
 .empty { color: var(--muted); padding: var(--space-4) var(--space-half); max-width: 46ch; }
 
@@ -266,12 +263,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #act-chart { flex: 1; }
 .act-bar { cursor: pointer; stroke: var(--hover); stroke-width: 1; }
 .act-bar.home { opacity: .3; }
-.act-lane.dim { opacity: .3; }
+.act-key { fill: var(--muted); }
+.act-key.home { opacity: .3; }
+/* The open agent's lane stands out; the rest stay readable, since someone is always open. */
+.act-lane.dim { opacity: .55; }
 .act-place { fill: #fff; font-size: var(--fs-axis); pointer-events: none; }
 .act-place.home { fill: var(--ink); }
 .act-name { font-size: var(--fs-meta); font-weight: var(--w-medium); }
 .act-talk { fill: var(--ink); opacity: .75; }
-/* Agent panel: a chip per agent, one always open; clicking the open chip again highlights that agent on the map and charts. */
+/* Agent panel: a chip per agent, one always open (and followed on the map); clicking it again re-centres the map on them. */
 #inspector { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr); }
 #inspector > .agent-strip { grid-column: 1 / -1; grid-row: 2; }
 .open-name { grid-column: 1; grid-row: 1; align-self: center; margin: 0; padding-left: var(--card-x); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); font-weight: var(--w-medium); color: var(--ink-head); }
@@ -345,6 +345,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .convo-menu.mem-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 330px; top: 0; right: calc(100% + var(--space-1)); }
 .mem-menu > .seg, .mem-menu > .menu-head { grid-column: 1 / -1; }
 .mem-tools .pill { padding-left: var(--space-2); }
+/* A pane's count, just left of its filter, where the tab used to carry it. */
+.tool-count { flex: none; font-size: var(--fs-meta); color: var(--faint); font-variant-numeric: tabular-nums; }
+.tool-count:empty { display: none; }
+/* Nudged so the icon lines up with the digits. */
+.tool-count svg { width: 11px; height: 11px; margin: 0 0 0 2px; vertical-align: -0.4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.refl-count { margin-left: auto; margin-right: var(--space-2); }
 .mem-count { flex: none; margin-right: auto; font-size: var(--fs-meta); color: var(--faint); font-variant-numeric: tabular-nums; }
 .mem-menu .seg { display: flex; margin: var(--space-1); }
 .mem-menu .seg button { flex: 1; white-space: nowrap; }
@@ -357,12 +363,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mem-search .s-icon { flex: none; width: 14px; height: 14px; color: var(--faint); }
 .mem-search .log-search { height: 100%; font-size: var(--fs-head); font-weight: var(--w-medium); color: var(--ink); }
 .mem-search .log-search::placeholder { color: var(--faint); opacity: 1; }
-.mem-strip { display: block; width: 100%; height: 88px; }
+.mem-strip { display: block; width: 100%; height: auto; cursor: default; }
 .mem-strip .row-label { fill: var(--faint); font-size: var(--fs-axis); }
-.mem-strip .row-line { stroke: var(--line); }
-.mem-strip .m-dot { cursor: pointer; opacity: .55; }
-.mem-strip.focus .m-dot { opacity: .15; }
-.mem-strip .m-dot.on { opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
+.mem-strip .row-line { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.mem-strip .m-dot { cursor: pointer; }
+.mem-strip.focus .m-dot { opacity: .18; }
+.mem-strip .m-dot:is(.on, .near) { opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
+.mem-strip .m-routine { opacity: .3; pointer-events: none; }
+.mem-strip.focus .m-routine { opacity: .1; }
+.mem-zoom { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); font-size: var(--fs-meta); color: var(--muted); padding-top: var(--space-1); }
+.mem-strip .m-brush { fill: color-mix(in srgb, var(--ink) 10%, transparent); stroke: var(--faint); stroke-width: 1; pointer-events: none; }
+.mem-strip-head { display: flex; justify-content: space-between; align-items: baseline; }
+.mem-strip-key { font-weight: var(--w-regular); color: var(--faint); }
 .mem-note .w-link { flex: none; white-space: nowrap; }
 .mem-note { display: flex; justify-content: space-between; gap: var(--space-2); align-items: baseline; font-size: var(--fs-meta); color: var(--muted); margin-bottom: var(--space-2); }
 .mem-row { padding: var(--space-2) var(--inner-x); margin-bottom: var(--space-2); background: var(--hover); border-radius: var(--radius-card); }
@@ -678,8 +690,6 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
   padding: var(--space-3) var(--card-x); background: var(--amber-soft); font-size: var(--fs-body);
 }
 .viewing .grow-text { flex: 1; min-width: 240px; }
-.replay-box { display: flex; gap: var(--space-2); align-items: center; justify-content: center; flex-wrap: wrap; }
-.replay-box input { width: 90px; border: 0; border-radius: var(--radius-sm); padding: var(--space-2) var(--space-2); }
 /* Map controls: dark glass with the map blurred behind, readable anywhere on it. */
 .map-switch { position: absolute; z-index: 5; left: var(--space-2); top: var(--space-2); display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-card);
   background: rgb(31 35 40 / .55); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
@@ -803,13 +813,12 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
 .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 /* Asymmetric padding centers the letters optically. */
 .seg button { border: 0; background: none; padding: 1.5px var(--space-2) 0.5px; border-radius: var(--radius-inner); font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink-head); }
+/* Tinted, not plain paper: on a paper card (dark mode especially) paper alone doesn't show. */
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink-head); }
 .u-kpis { flex: none; display: flex; align-items: baseline; gap: var(--space-3); white-space: nowrap; }
 .u-tools { flex: none; display: flex; align-items: center; gap: var(--space-2); }
 .u-tools .seg { flex: none; display: flex; }
 .u-tools .seg button { min-width: 0; padding-inline: var(--space-2); }
-/* Panes remap --panel to --paper, so the pressed option is tinted with ink instead. */
-.u-tools .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
 .u-kpis > div { display: flex; align-items: baseline; }
 .u-kpis b { font-size: var(--fs-head); line-height: 1.25; font-weight: var(--w-medium); letter-spacing: -0.01em; margin-right: var(--space-1); font-variant-numeric: tabular-nums; }
 .u-kpis span { font-size: var(--fs-meta); color: var(--faint); }
@@ -907,7 +916,8 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
 .stance .end-name { font-weight: var(--w-medium); }
 .stance .end-value { fill: var(--muted); font-variant-numeric: tabular-nums; }
 .stance .mark { stroke: var(--panel); stroke-width: 1.5; }
-.stance .key-night { opacity: .08; }
+/* .night.key-night: the plot's own .trail-axis .night (later, same weight) would win otherwise. */
+.stance .key-night, .trail-axis .night.key-night { opacity: .08; }
 .stance .key-mark { fill: var(--muted); stroke: none; }
 .stance .ring { stroke-width: 2; }
 .stance .cursor { stroke: var(--ink); stroke-width: 1; opacity: .35; pointer-events: none; vector-effect: non-scaling-stroke; }
@@ -959,11 +969,10 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
 .social-legend i.line.across { background: var(--ink); }
 .social-legend i.line.same { background: var(--faint); }
 .social-score { fill: var(--faint); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
-/* A highlighted agent keeps their own conversations; the rest of the town steps back. */
+/* The picked agent keeps their own conversations; the rest of the town steps back. */
 .social-net.ego .social-edge:not(.sel) { opacity: .08 !important; }
 .social-net.ego .social-node:not(.near) { opacity: .45; }
 .social-legend .sep { flex-basis: 100%; height: 0; }
-.social-legend .net-asof { color: var(--ink); }
 @media (min-width: 1101px) {
   #social-card:not([hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); padding: 0; background: none; }
   .social-panel { min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--inner-x); background: var(--hover); border-radius: var(--radius-card); }
@@ -1111,14 +1120,14 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .refl-mini[hidden] { display: none; }
 .refl-mini-graph { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .refl-mini-view { position: absolute; border: 1.5px solid var(--who); border-radius: 2px; background: color-mix(in srgb, var(--who) 10%, transparent); pointer-events: none; }
-.refl-node { display: flex; flex-direction: column; flex: 1 1 170px; min-width: 150px; max-width: 280px; }
-/* Left to right with the reflection ordered last, so a tree too wide for its row overflows rightward, where it is measured. */
-.refl-node.has-kids { flex-direction: row; align-items: center; flex-basis: 100%; max-width: none; min-width: min-content; }
-.refl-node.has-kids > .refl-box { flex: none; width: 200px; order: 3; }
-.refl-node.has-kids > .refl-arrow { order: 2; }
-.refl-arrow { flex: none; width: 22px; height: 2px; margin: 0 var(--space-1); background: var(--faint); position: relative; }
-.refl-arrow::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-right: 0; border-left: 6px solid var(--faint); }
-.refl-group { flex: 1 1 auto; min-width: 170px; align-self: stretch; display: flex; flex-wrap: wrap; align-content: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-card); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+/* The open chain left to right, the reflection last: each group is the sources of one box in the column to its right, lined up with it (reflAlign) and joined by an arrow (reflLinks). */
+.refl-cols { display: flex; align-items: flex-start; justify-content: center; gap: 56px; width: max-content; min-width: 100%; }
+.refl-col > .refl-box { width: 200px; }
+.refl-group { display: flex; flex-direction: column; gap: var(--space-2); width: 200px; padding: var(--space-2); border-radius: var(--radius-card); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.refl-box.open { border-color: var(--who); }
+.refl-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.refl-links path { fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.refl-links .head { fill: var(--faint); stroke: none; }
 .refl-box { display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: var(--space-1) var(--space-2) var(--space-2);
   border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--lift); text-align: left; font: inherit; color: inherit; }
 button.refl-box { cursor: pointer; }
@@ -1129,6 +1138,7 @@ button.refl-box:hover { border-color: var(--faint); }
 .refl-box.reflection .refl-kind { color: var(--who); }
 .refl-box.whisper .refl-kind { color: var(--amber); }
 .refl-desc { font-size: var(--fs-meta); line-height: 1.4; color: var(--ink); }
+.refl-more { margin-top: auto; padding-top: 2px; font-size: var(--fs-meta); color: var(--who); }
 .refl-saved { padding: var(--space-2) 0 var(--space-3); }
 /* The pinned row already names the first section. */
 .w-items > section:first-child > .convo-day { display: none; }
@@ -1273,9 +1283,7 @@ body { background: var(--panel); }
 .map-card .map-wrap { border-radius: 6px; }
 .map-empty > div { background: var(--panel); color: var(--ink); border-radius: 10px; padding: var(--space-4) var(--space-4) var(--space-3); box-shadow: 0 8px 24px rgb(0 0 0 / .18); max-width: 380px; }
 .map-empty p { color: var(--muted); font-size: var(--fs-sub); line-height: 1.45; }
-.map-empty .replay-box label { color: var(--faint); font-size: var(--fs-meta); }
-.map-empty .replay-box input { width: 88px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 0 var(--space-2); font-variant-numeric: tabular-nums; }
-.map-empty :is(#btn-replay, #btn-new-2) { height: 32px; padding: 0 var(--space-3); border-radius: 8px; }
+.map-empty #btn-new-2 { height: 32px; padding: 0 var(--space-3); border-radius: 8px; }
 /* Rows: no box; a tint on hover. */
 :is(#p-convos .convo-row, #p-refl .convo-row, #p-events .w-item, .c-row, details.log-step, .s-card) {
   background: none; border-radius: var(--radius-inner);
@@ -1338,6 +1346,17 @@ body { background: var(--panel); }
 #activity .reader > .reader-head > .faces { margin-top: 2px; }
 #activity .reader > .reader-head .reader-title { gap: 2px; line-height: 1.5; }
 #activity .reader > .reader-head .reader-title > span { white-space: normal; color: var(--muted); font-size: var(--fs-sub); line-height: 1.5; }
+/* Conversation: names and place on the first row, the summary under them across the full width. */
+#activity .reader > .reader-head.convo-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-3); row-gap: 2px; align-items: start; }
+#activity .reader > .reader-head.convo-head > .faces { grid-row: 1 / 3; }
+/* The whisper tag on the place's line, just before it. */
+#activity .reader > .reader-head.convo-head > .reader-where { display: flex; align-items: baseline; gap: var(--space-2); }
+#activity .reader > .reader-head.convo-head > .reader-sum { grid-column: 2 / 4; display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; color: var(--muted); font-size: var(--fs-sub); line-height: 1.5; }
+/* One line until More; the whole summary after. */
+.convo-head .sum-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.convo-head .reader-sum.open .sum-text { white-space: normal; }
+.convo-head .sum-more { flex: none; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-meta); color: var(--faint); cursor: pointer; }
+.convo-head .sum-more:hover { color: var(--muted); }
 #activity .reader > .reader-head .reader-where { margin-left: auto; flex: none; display: grid; justify-items: end; line-height: 1.5; padding-top: 3px; color: var(--faint); font-size: var(--fs-meta); }
 #activity .reader > .reader-head .w-actions + .reader-where { margin-left: var(--space-2); }
 #activity .reader > .reader-head .reader-flag { line-height: 1.35; }
@@ -1439,11 +1458,6 @@ body { background: var(--panel); }
           <div>
             <p id="map-empty-text">The town is quiet. Start a simulation to see it move.</p>
             <button class="btn primary" id="btn-new-2" type="button">Start simulation</button>
-            <div class="replay-box" id="replay-box" hidden>
-              <label for="replay-step">From step</label>
-              <input id="replay-step" type="number" min="0" inputmode="numeric">
-              <button class="btn primary" id="btn-replay" type="button">Replay on the map</button>
-            </div>
           </div>
         </div>
       </div>
@@ -1517,7 +1531,7 @@ body { background: var(--panel); }
         <div class="social-head">
           <h2 id="social-heading">Who talks with whom</h2>
         </div>
-        <div class="social-panel"><div class="panel-hint">Click a person, then another, to read their conversations. An open conversation shows the network as it was then.</div><div class="social-body"><div id="social-network"></div></div><div class="social-legend" id="social-legend"></div></div>
+        <div class="social-panel"><div class="panel-hint" id="social-hint">Select two agents to read their conversations.</div><div class="social-body"><div id="social-network"></div></div><div class="social-legend" id="social-legend"></div></div>
       </section>
       </div>
     </section>
@@ -1532,10 +1546,10 @@ body { background: var(--panel); }
           <div class="search-line" data-for="p-log" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Search</span><input class="log-search" id="log-q" type="search" placeholder="Search" aria-label="Search the log"></div>
           <div class="u-kpis" id="usage-kpis"></div>
         </span>
-        <button class="tab" role="tab" aria-selected="true" data-pane="p-convos">Conversations<span class="count" id="n-convos"></span></button>
+        <button class="tab" role="tab" aria-selected="true" data-pane="p-convos">Conversations</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="p-console">Console</button>
-        <button class="tab" role="tab" aria-selected="false" data-pane="p-events">Whispers<span class="count" id="n-events"></span></button>
-        <button class="tab" role="tab" aria-selected="false" data-pane="p-refl">Reflections<span class="count" id="n-refl"></span></button>
+        <button class="tab" role="tab" aria-selected="false" data-pane="p-events">Whispers</button>
+        <button class="tab" role="tab" aria-selected="false" data-pane="p-refl">Reflections</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="p-log">Log</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="p-usage" id="tab-usage">API usage</button>
       </div>
@@ -1559,6 +1573,7 @@ body { background: var(--panel); }
           <span class="convo-date" id="w-date"></span>
           <div class="convo-tools">
             <div class="pills" id="w-pills"></div>
+            <span class="tool-count" id="n-events"></span>
             <button class="btn icon" id="w-filter" type="button" aria-expanded="false" aria-label="Filter whispers" title="Filter whispers"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>
             <div class="log-menu" id="w-menu" hidden></div>
           </div>
@@ -1689,10 +1704,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
 let data = null;
-let selected = null;          // highlighted on the map and charts; null when highlight is off
+let selected = null;          // highlighted on the map and charts: always the open agent
 let openAgent = null;         // shown in the agent panel; always someone once a run has agents
-let highlight = false;
-const syncSelected = () => { selected = highlight ? openAgent : null; };
+const syncSelected = () => { selected = openAgent; };
 let mapKey = null;
 let view = null;             // saved run being viewed; null means the live run
 let liveSim = null;
@@ -1731,8 +1745,9 @@ function sprite(name) {
 
 function parseGameTime(s) {
   // "February 13, 2023, 08:05:00"
-  const m = /^(\w+) (\d+), (\d+), (\d+):(\d+)/.exec(s || "");
-  return m ? new Date(`${m[1]} ${m[2]}, ${m[3]} ${m[4]}:${m[5]}:00`) : null;
+  // Seconds count: a run ending at 00:13:20 read as 00:13 puts step 0 twenty seconds early.
+  const m = /^(\w+) (\d+), (\d+), (\d+):(\d+)(?::(\d+))?/.exec(s || "");
+  return m ? new Date(`${m[1]} ${m[2]}, ${m[3]} ${m[4]}:${m[5]}:${m[6] || "00"}`) : null;
 }
 
 function spanLabel(steps, secPerStep) {
@@ -1742,10 +1757,12 @@ function spanLabel(steps, secPerStep) {
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
 }
 
+// The building ("the Ville:Hobbs Cafe:cafe:cafe counter" -> "Hobbs Cafe"); the room and object
+// after it mostly repeat it ("store, grocery store counter").
 function place(addr) {
   if (!addr) return "";
   const parts = addr.split(":").filter(Boolean);
-  return parts.slice(1).join(", ") || parts.join(", ");
+  return parts[1] || parts[0];
 }
 
 function clock(mins) {
@@ -2094,6 +2111,7 @@ function convoKey(c) {
 }
 
 let openConvo = null;
+let convoSumOpen = null;  // key of the conversation whose summary is shown in full
 let convoListScroll = 0;
 let convoBack = null;  // {whisper, scroll} when the open conversation came from a whisper
 let convoFilter = [];
@@ -2107,12 +2125,18 @@ function renderConvos() {
   const all = (data?.conversations || []).slice().reverse();
   const own = all.filter((c) => !c.inherited);
   const q = convoQuery.trim().toLowerCase();
-  const matches = (c) => !q || [...(c.speakers || []), place(c.location), c.summary || "", ...(c.utterances || []).map((u) => u[1])]
+  const matches = (c) => !q || [...(c.speakers || []), c.location || "", c.summary || "", ...(c.utterances || []).map((u) => u[1])]
     .some((t) => String(t).toLowerCase().includes(q));
   const list = (showInherited ? all : own).filter((c) => convoFilter.every((n) => (c.speakers || []).includes(n)) && matches(c));
-  $("n-convos").textContent = own.length ? own.length : "";
   const open = openConvo && list.find((c) => convoKey(c) === openConvo);
-  if (open) { paint($("p-convos"), `<div class="reader">${convoReader(open)}</div>`); if (!$("social-card").hidden) renderNetwork(); return; }
+  if (open) {
+    paint($("p-convos"), `<div class="reader">${convoReader(open)}</div>`);
+    // More only when the one line actually cuts the summary off.
+    const sum = $("p-convos").querySelector(".convo-head .sum-text"), more = $("p-convos").querySelector("[data-sum-more]");
+    if (sum && more) more.hidden = convoSumOpen !== openConvo && sum.scrollWidth <= sum.clientWidth;
+    if (!$("social-card").hidden) renderNetwork();
+    return;
+  }
   openConvo = null;
 
   let day = null;
@@ -2134,7 +2158,7 @@ function renderConvos() {
   const firstDay = list.length ? (parseGameTime(list[0].time)?.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}) || "") : "";
   const tools = `<div class="convo-bar"><span class="convo-date" id="convo-date">${esc(firstDay)}</span><div class="convo-tools">
     <div class="pills">${convoFilter.map((n) => `<span class="pill" style="--who:${agentColor(n)}"><img src="${sprite(n)}" alt="">${esc(firstName(n))}<button type="button" data-unfilter="${esc(n)}" aria-label="Stop filtering by ${esc(firstName(n))}">${X_ICON}</button></span>`).join("")}</div>
-
+    <span class="tool-count">${list.length || ""}</span>
     ${convoMenuOpen ? `<div class="convo-menu">${names.map((n) => `<button class="who-opt" type="button" data-filter-agent="${esc(n)}" aria-pressed="${convoFilter.includes(n)}" style="--who:${agentColor(n)}"><img src="${sprite(n)}" alt=""><span>${esc(n)}</span></button>`).join("")}${inheritedToggle(all, own)}</div>` : ""}
   </div></div>`;
   const noRun = !view && !(data?.status === "idle" || data?.status === "running");
@@ -2172,10 +2196,11 @@ function convoReader(c) {
   const hhmm = (d) => d.toTimeString().slice(0, 5);
   const endLine = end ? `Conversation ended · ${hhmm(end)}` : t ? `End of conversation · started ${hhmm(t)}` : "End of conversation";
   return `<div class="convo-bar reader-bar"><span class="convo-date">${esc(day)}</span><span class="reader-acts">${mapLink(c.step, speakers[0])}<button class="btn back" type="button" data-close-convo>Back</button></span></div>
-    <div class="reader-head">
+    <div class="reader-head convo-head">
       <span class="faces">${speakers.slice(0, 2).map((n) => `<img src="${sprite(n)}" alt="" style="--who:${agentColor(n)}">`).join("")}</span>
-      <div class="reader-title"><b>${esc(speakers.map(firstName).join(" & "))}</b><span>${esc(c.summary || "")}${c.inherited ? " · earlier run" : ""}</span></div>
-      <span class="reader-where">${esc(place(c.location))}${whispered ? `<span class="reader-flag">◆ whisper</span>` : ""}</span>
+      <div class="reader-title"><b>${esc(speakers.map(firstName).join(" & "))}</b></div>
+      <span class="reader-where" data-tip="${esc(String(c.location || "").split(":").slice(1).join(", "))}">${whispered ? `<span class="reader-flag">◆ whisper</span>` : ""}${esc(place(c.location))}</span>
+      <div class="reader-sum${convoSumOpen === convoKey(c) ? " open" : ""}"><span class="sum-text">${esc(c.summary || "")}${c.inherited ? " · earlier run" : ""}</span><button class="sum-more" type="button" data-sum-more hidden>${convoSumOpen === convoKey(c) ? "less" : "more"}</button></div>
     </div>
     <div class="reader-scroll">
     <div class="chat">${groups.map((g) => `
@@ -2207,9 +2232,12 @@ $("p-convos").addEventListener("click", (e) => {
   const row = e.target.closest("[data-open-convo]");
   const pick = e.target.closest("[data-filter-agent]");
   const drop = e.target.closest("[data-unfilter]");
-  if (pick) {
+  if (e.target.closest("[data-sum-more]")) {
+    convoSumOpen = convoSumOpen === openConvo ? null : openConvo;
+    renderConvos();
+  } else if (pick) {
     const n = pick.dataset.filterAgent;
-    convoFilter = convoFilter.includes(n) ? convoFilter.filter((x) => x !== n) : [...convoFilter, n].slice(-2);
+    convoFilter = convoFilter.includes(n) ? [] : [n];  // one person at a time
     renderConvos();
   } else if (drop) {
     convoFilter = convoFilter.filter((x) => x !== drop.dataset.unfilter);
@@ -2259,7 +2287,7 @@ function showConvo(c, back = null) {
   // An agent filter that leaves this conversation out would stop it opening.
   if (!convoFilter.every((n) => (c.speakers || []).includes(n))) convoFilter = [];
   const q = convoQuery.trim().toLowerCase();
-  if (q && ![...(c.speakers || []), place(c.location), c.summary || "", ...(c.utterances || []).map((u) => u[1])].some((t) => String(t).toLowerCase().includes(q))) {
+  if (q && ![...(c.speakers || []), c.location || "", c.summary || "", ...(c.utterances || []).map((u) => u[1])].some((t) => String(t).toLowerCase().includes(q))) {
     convoQuery = ""; $("convo-q").value = "";
   }
   if (!openConvo) convoListScroll = $("p-convos").scrollTop;
@@ -2274,7 +2302,6 @@ function showConvo(c, back = null) {
 let refl = null, reflKey = null, reflFetched = 0, reflOpen = null, reflCited = false, reflListScroll = 0;
 const REFL_KINDS = {reflection: "Reflection", thought: "Thought", event: "Event", chat: "Conversation", whisper: "Whisper ◆"};
 const REFL_NOTE = "The memories the model was given when it wrote this reflection, and what each of those came from. They show what it drew on, not why it concluded what it did.";
-const REFL_CITED_TIP = "Reflections a stance reading used as evidence, so they fed straight into the stance chart.";
 const reflId = (r) => `${r.agent}|${r.id}`;
 // In a live run, reflections come from memory as of the last save; a later one isn't there yet.
 function reflSaved() {
@@ -2282,37 +2309,62 @@ function reflSaved() {
   return live && refl?.saved_time && refl.saved_time !== data?.sim?.curr_time ? `as of the last save, ${netWhen(refl.saved_time)}` : "";
 }
 const reflDay = (d) => d ? d.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}) : "";
-const reflSize = (n) => (n.children || []).reduce((t, c) => t + 1 + reflSize(c), 0);
+// A reflection cited by another arrives without its sources; clicking it unfolds them from
+// its own entry. All unfolded at once made one tree thousands of boxes, so only one chain is
+// open at a time: reflPath is the keys of the boxes unfolded, each inside the one before.
+let reflById = new Map(), reflPath = [];
 
 // Saved memory only changes on a save, so slow polling is plenty.
 function loadReflections() {
   const sim = view || liveSim;
-  if (!sim || (sim === reflKey && Date.now() - reflFetched < 15000)) return;
-  if (sim !== reflKey) { refl = null; reflOpen = null; }
+  // A saved run's memory never changes, so it is fetched once; a failed load is tried again.
+  if (!sim || (sim === reflKey && (view && !refl?.failed ? reflFetched : Date.now() - reflFetched < 15000))) return;
+  if (sim !== reflKey) { refl = null; reflOpen = null; reflPath = []; }
   reflKey = sim; reflFetched = Date.now();
   fetch(`/dashboard/reflections/${encodeURIComponent(sim)}/`).then((r) => r.ok ? r.json() : null)
     .then((d) => {
       if (reflKey !== sim) return;
       refl = d || {saved_time: null, reflections: [], failed: true};
+      reflById = new Map(refl.reflections.map((x) => [reflId(x), x]));
+      // One open before a refresh (see saveState) opens again once there are reflections to find it in.
+      if (restored.refl && reflById.has(restored.refl)) reflOpen = restored.refl;
+      restored.refl = null;
       if (reflWanted) { const w = reflWanted; reflWanted = null; showReflection(w.agent, w.text); }
       renderReflections();
     }).catch(() => { if (reflKey === sim) { refl = {saved_time: null, reflections: [], failed: true}; renderReflections(); } });
 }
 
-// Reflection tree as in the Generative Agents paper (Fig. 7), on its side: each reflection right of the shaded group it came from.
+// Reflection tree as in the Generative Agents paper (Fig. 7), on its side: each reflection right
+// of the shaded group it came from. The open chain reads right to left, one group per step, each
+// lined up beside the box it feeds (reflAlign) with an arrow into it (reflLinks).
 function reflGraph(r) {
   const convoByLines = new Map((data?.conversations || []).map((c) => [JSON.stringify(c.utterances || []), c]));
-  const node = (n, root) => {
-    const d = memDate(n.created), kind = root ? "reflection" : n.kind, kids = n.children || [];
+  // A cited reflection's sources come from its own entry; a thought's are its own children.
+  const sources = (n, root) => root ? n.children || []
+    : (n.kind === "reflection" ? reflById.get(`${r.agent}|${n.id}`)?.children : n.children) || [];
+  const box = (n, root, key, seen) => {
+    const d = memDate(n.created), kind = root ? "reflection" : n.kind;
     const convo = kind === "chat" && n.lines?.length && convoByLines.get(JSON.stringify(n.lines));
-    const act = n.whisper_id ? ` data-refl-whisper="${esc(n.whisper_id)}"` : convo ? ` data-refl-convo="${esc(convoKey(convo))}"` : "";
+    // <seen> is this branch's ancestors, so one that cites its way back round can't unfold.
+    const count = root ? 0 : sources(n).filter((k) => !seen.has(k.id)).length, open = reflPath.includes(key);
+    const act = n.whisper_id ? ` data-refl-whisper="${esc(n.whisper_id)}"` : convo ? ` data-refl-convo="${esc(convoKey(convo))}"`
+      : count ? ` data-refl-expand="${key}" aria-expanded="${open}"` : "";
     const tag = act ? `button type="button"` : "div";
-    const box = `<${tag} class="refl-box ${esc(kind)}${root ? " root" : ""}"${act}><span class="refl-kind">${esc(REFL_KINDS[kind] || kind)}<span class="when">${esc(d ? netDay(d) : "")}</span></span><span class="refl-desc">${esc(n.description || "")}</span></${act ? "button" : "div"}>`;
-    // Plain sources first so they wrap together; nested trees take full rows after them.
-    const ordered = [...kids.filter((k) => !k.children?.length), ...kids.filter((k) => k.children?.length)];
-    return `<div class="refl-node${kids.length ? " has-kids" : ""}">${box}${kids.length ? `<div class="refl-arrow" aria-hidden="true"></div><div class="refl-group">${ordered.map((k) => node(k, false)).join("")}</div>` : ""}</div>`;
+    const more = count ? `<span class="refl-more">${open ? "Hide sources" : `${count} source${count === 1 ? "" : "s"} ‹`}</span>` : "";
+    return `<${tag} class="refl-box ${esc(kind)}${root ? " root" : ""}${open ? " open" : ""}" data-refl-key="${key}"${act}><span class="refl-kind">${esc(REFL_KINDS[kind] || kind)}<span class="when">${esc(d ? netDay(d) : "")}</span></span><span class="refl-desc">${esc(n.description || "")}</span>${more}</${act ? "button" : "div"}>`;
   };
-  const graph = node(r, true);
+  // Right to left: the reflection, its sources, then the sources of the one box unfolded in each
+  // group. A box's key is its path ("0.2.1"), so a memory cited twice unfolds only where clicked.
+  const cols = [`<div class="refl-col">${box(r, true, "0", new Set([r.id]))}</div>`];
+  let at = {n: r, root: true, key: "0", seen: new Set([r.id])};
+  while (at) {
+    const kids = sources(at.n, at.root).filter((k) => !at.seen.has(k.id))
+      .map((k, i) => ({n: k, root: false, key: `${at.key}.${i}`, seen: new Set([...at.seen, k.id])}));
+    if (!kids.length) break;
+    cols.push(`<div class="refl-col"><div class="refl-group" data-refl-for="${at.key}">${kids.map((k) => box(k.n, false, k.key, k.seen)).join("")}</div></div>`);
+    at = kids.find((k) => reflPath.includes(k.key));
+  }
+  const graph = `<div class="refl-cols">${cols.reverse().join("")}</div><svg class="refl-links" aria-hidden="true"></svg>`;
   return `<div class="refl-view" style="--who:${agentColor(r.agent)}"><div class="refl-stage"><div class="refl-graph">${graph}</div></div>
     <div class="refl-zoom"><button class="btn icon" type="button" data-refl-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button class="btn" type="button" data-refl-zoom="fit" title="Fit the whole tree">Fit</button><button class="btn icon" type="button" data-refl-zoom="in" aria-label="Zoom in" title="Zoom in">+</button></div>
     <div class="refl-mini" aria-hidden="true"><div class="refl-graph refl-mini-graph">${graph}</div><div class="refl-mini-view"></div></div></div>`;
@@ -2322,13 +2374,47 @@ function reflGraph(r) {
 const reflCam = {key: null, vw: 0, vh: 0, w: 0, h: 0, k: 1, x: 0, y: 0, m: 1};
 const REFL_MINI = {w: 150, h: 100};
 const REFL_READABLE = 0.62;  // below this the node text is too small to read
+// Where an element sits in the graph, in the graph's own (unscaled) pixels.
+function reflAt(g, el) {
+  let x = 0, y = 0;
+  for (let e = el; e && e !== g; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+  return {x, y, w: el.offsetWidth, h: el.offsetHeight};
+}
+// Each group centred on the box it feeds, right to left; then all shifted down together so none
+// starts above the top.
+function reflAlign(g) {
+  const cols = [...g.querySelectorAll(".refl-col")].reverse();
+  cols.forEach((c) => { c.style.marginTop = "0px"; });
+  const tops = [0];
+  for (const c of cols.slice(1)) {
+    const grp = c.firstElementChild, to = g.querySelector(`[data-refl-key="${grp.dataset.reflFor}"]`), b = reflAt(g, to);
+    const top = b.y + b.h / 2 - grp.offsetHeight / 2;
+    c.style.marginTop = `${top}px`;
+    tops.push(top);
+  }
+  const shift = -Math.min(...tops);
+  cols.forEach((c, i) => { c.style.marginTop = `${tops[i] + shift}px`; });
+}
+// An arrow from each group to the box it is the sources of.
+function reflLinks(g) {
+  const svg = g.querySelector(".refl-links");
+  const at = (el) => reflAt(g, el);
+  svg.setAttribute("width", g.scrollWidth); svg.setAttribute("height", g.scrollHeight);
+  svg.innerHTML = [...g.querySelectorAll("[data-refl-for]")].map((grp) => {
+    const to = g.querySelector(`[data-refl-key="${grp.dataset.reflFor}"]`);
+    if (!to) return "";
+    const a = at(grp), b = at(to), x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x - 7, y2 = b.y + b.h / 2, mx = (x1 + x2) / 2;
+    return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/><path class="head" d="M${x2},${y2 - 5} L${x2 + 7},${y2} L${x2},${y2 + 5}Z"/>`;
+  }).join("");
+}
 function reflCamera(fit = false) {
   const vp = $("p-refl").querySelector(".refl-view");
   if (!vp) return;
   const graph = vp.querySelector(".refl-graph"), mini = vp.querySelector(".refl-mini-graph"), c = reflCam;
   const vw = vp.clientWidth, vh = vp.clientHeight;
+  reflAlign(graph); reflAlign(mini);
   if (fit || c.key !== reflOpen || c.vw !== vw || c.vh !== vh) {
-    // Groups wrap to the layout width, so try a few widths and keep the one that fits largest.
+    // Try a few layout widths and keep the one that fits largest.
     c.key = reflOpen; c.vw = vw; c.vh = vh;
     const aw = Math.max(320, vw - 32), ah = Math.max(120, vh - 32);
     let best = null;
@@ -2344,9 +2430,12 @@ function reflCamera(fit = false) {
     c.w = best.w; c.k = fit ? best.k : Math.max(best.k, REFL_READABLE);
     graph.style.width = `${c.w}px`;
     c.h = graph.offsetHeight;
-    c.x = c.w * c.k <= vw ? (vw - c.w * c.k) / 2 : vw - c.w * c.k - 16; c.y = (vh - c.h * c.k) / 2;
+    // Centred when it fits; a taller tree starts at its top rather than cut off above.
+    c.x = c.w * c.k <= vw ? (vw - c.w * c.k) / 2 : vw - c.w * c.k - 16;
+    c.y = c.h * c.k <= vh ? (vh - c.h * c.k) / 2 : 16;
   }
   graph.style.width = mini.style.width = `${c.w}px`;
+  reflLinks(graph); reflLinks(mini);
   graph.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.k})`;
   c.m = Math.min(REFL_MINI.w / c.w, REFL_MINI.h / c.h);
   mini.style.transform = `scale(${c.m})`;
@@ -2363,7 +2452,7 @@ function reflZoomAt(f, cx, cy) {
 }
 
 function reflReader(r) {
-  const d = memDate(r.created), size = reflSize(r);
+  const d = memDate(r.created), size = (r.children || []).length;
   const meta = [`Importance ${r.poignancy ?? "–"}`, r.cited ? `cited by ${r.cited} stance reading${r.cited === 1 ? "" : "s"}` : "",
     size ? `drawn from ${size} memor${size === 1 ? "y" : "ies"}` : "no saved sources", reflSaved()].filter(Boolean).join(" · ");
   return `<div class="convo-bar reader-bar"><span class="convo-date">${esc(reflDay(d))}</span><span class="reader-acts">${mapLink(stepAtTime(d), r.agent)}<button class="btn back" type="button" data-close-refl>Back</button></span></div>
@@ -2378,7 +2467,6 @@ function reflReader(r) {
 function renderReflections() {
   loadReflections();
   const all = refl?.reflections || [];
-  $("n-refl").textContent = all.length || "";
   const pane = $("p-refl");
   if (pane.hidden) return;
   if (!refl) {
@@ -2407,7 +2495,7 @@ function renderReflections() {
     </button>`;
   }).join("") + (list.length ? "</section>" : "");
   const bar = `<div class="convo-bar"><span class="convo-date" id="refl-date">${esc(list.length ? reflDay(memDate(list[0].created)) : "")}</span>
-    <div class="seg" role="group" aria-label="Which reflections"><button type="button" data-refl-cited="0" aria-pressed="${!reflCited}">All</button><button type="button" data-refl-cited="1" aria-pressed="${reflCited}" data-tip="${esc(REFL_CITED_TIP)}">Cited by a reading</button></div></div>`;
+    <span class="tool-count refl-count">${list.length || ""}</span><div class="seg" role="group" aria-label="Which reflections"><button type="button" data-refl-cited="0" aria-pressed="${!reflCited}">All</button><button type="button" data-refl-cited="1" aria-pressed="${reflCited}">Cited by a reading</button></div></div>`;
   const empty = refl.failed ? "Reflections couldn't be loaded for this run." : q ? "No reflections match." : reflCited ? "No stance reading has cited a reflection yet."
     : "No reflections yet. Agents reflect once enough has happened to them, often in the evening.";
   const saved = refl.saved_time ? `<div class="hint refl-saved">As of the last save, ${esc(netWhen(refl.saved_time))}</div>` : "";
@@ -2436,6 +2524,7 @@ function showReflection(agent, text) {
 }
 function openReflection(id) {
   if (!reflOpen) reflListScroll = $("p-refl").scrollTop;
+  reflPath = [];
   reflOpen = id;
   document.querySelector('[data-pane="p-refl"]').click();
   $("p-refl").scrollTop = 0;
@@ -2488,14 +2577,22 @@ window.addEventListener("pointerup", () => {
 $("p-refl").addEventListener("mouseleave", () => { $("chart-tip").hidden = true; });
 $("refl-q").addEventListener("input", renderReflections);
 $("p-refl").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-open-refl], [data-close-refl], [data-refl-cited], [data-refl-whisper], [data-refl-convo], [data-refl-zoom]");
+  const t = e.target.closest("[data-open-refl], [data-close-refl], [data-refl-expand], [data-refl-cited], [data-refl-whisper], [data-refl-convo], [data-refl-zoom]");
   if (!t) return;
   if (t.dataset.reflZoom) {
     const z = t.dataset.reflZoom;
     if (z === "fit") reflCamera(true); else reflZoomAt(z === "in" ? 1.25 : 0.8, reflCam.vw / 2, reflCam.vh / 2);
     return;
   }
-  if (t.dataset.openRefl) { reflListScroll = $("p-refl").scrollTop; reflOpen = t.dataset.openRefl; renderReflections(); $("p-refl").scrollTop = 0; return; }
+  if (t.dataset.reflExpand) {
+    const id = t.dataset.reflExpand;
+    // Folding a box folds everything past it; unfolding one folds any other branch, keeping
+    // only the boxes it sits inside.
+    reflPath = reflPath.includes(id) ? reflPath.slice(0, reflPath.indexOf(id))
+      : [...reflPath.filter((p) => id.startsWith(`${p}.`)), id];
+    renderReflections(); reflCamera(true); return;
+  }
+  if (t.dataset.openRefl) { reflListScroll = $("p-refl").scrollTop; reflOpen = t.dataset.openRefl; reflPath = []; renderReflections(); $("p-refl").scrollTop = 0; return; }
   if (t.dataset.closeRefl != null) { reflOpen = null; renderReflections(); $("p-refl").scrollTop = reflListScroll; return; }
   if (t.dataset.reflCited) { reflCited = t.dataset.reflCited === "1"; renderReflections(); return; }
   if (t.dataset.reflWhisper) {
@@ -3601,7 +3698,7 @@ function stanceNearest(ev) {
   return bestDist > STANCE_HIT_R ** 2 ? null : best;
 }
 
-// The line segment under the pointer, solid or dotted (only the highlighted agent's when highlight is on, unless any).
+// The line segment under the pointer, solid or dotted (only the open agent's, unless any).
 function stanceGapAt(loc, any = false) {
   for (const g of stanceGaps) {
     if (selected && !any && g.name !== selected) continue;
@@ -3619,6 +3716,12 @@ function stanceClick(ev) {
   const hit = stanceNearest(ev);
   const svg = $("stance").querySelector("svg"), loc = svg && stanceLoc(svg, ev);
   const line = loc && stanceGapAt(loc, true);
+  // During a replay, a click on a line or reading moves the replay to that moment.
+  if (replaying() && stanceGeom && (line || hit?.kind === "reading")) {
+    const step = hit?.kind === "reading" ? hit.step : Math.round(stanceGeom.stepAt(loc.x));
+    rp.step = rp.seekTo = Math.max(0, Math.min(data?.sim?.step || 0, step || 0)); rp.ended = false;
+    tellMap("seek", rp.step); renderReplayBar();
+  }
   // Another agent's line right under the pointer beats a nearby point of the highlighted one.
   if (line && line.name !== selected && (!hit || (hit.x - loc.x) ** 2 + (hit.y - loc.y) ** 2 > 100)) { selectAgent(line.name); return; }
   if (!hit) return;
@@ -4084,7 +4187,7 @@ function stanceNote(rows) {
       : methods[0] === "rubric_v1" ? "Rubric v1 (0–100)"
       : "Legacy direct scores (1–scale), shown by their original relative position",
     models.length > 1 ? `Mixed models (${models.join(", ")}), so levels aren't comparable` : models[0] ? `Model: ${models[0]}` : "",
-    selected ? `▲ conversation (click to read it) · ◆ whisper · ■ reflection (click to see what it came from), for ${String(selected).split(" ")[0]}` : "Highlight an agent to see what reached them: ▲ conversations, ◆ whispers, ■ reflections",
+    selected ? `▲ conversation (click to read it) · ◆ whisper · ■ reflection (click to see what it came from), for ${String(selected).split(" ")[0]}` : "Open an agent to see what reached them: ▲ conversations, ◆ whispers, ■ reflections",
   ].filter(Boolean);
   $("stance-note").textContent = parts.join(" · ");
 }
@@ -4113,7 +4216,31 @@ function socialPositions(nodes, width, height) {
     if (r < 0) { r = rowEnd.length; rowEnd.push(-Infinity); }
     rowEnd[r] = p.x; p.row = r;
   }
-  const rows = Math.max(1, rowEnd.length), rowY = (r) => rows === 1 ? (top + bottom) / 2 : top + (r * (bottom - top)) / (rows - 1);
+  let rows = Math.max(1, rowEnd.length);
+  // Too many at one stance to stack in the height (a tile and its name per row): each such group
+  // goes side by side in columns around its stance instead, as many rows high as fit.
+  const need = s + 26, fit = Math.max(1, Math.floor((bottom - top) / need) + 1);
+  if (rows > fit) {
+    rows = fit;
+    // Columns as wide as the widest name label ("Marcus 30"), which is wider than a tile;
+    // labelWidth measures at 11px, the labels are a little larger and may be bold.
+    const label = (p) => `${p.name.split(" ")[0]} ${Math.round(score(nodes.find((n) => n.name === p.name)))}`;
+    const colW = Math.max(s + 18, Math.ceil(labelWidth(placed.map(label)) * 1.25) + 12);
+    let prevEnd = -Infinity;
+    for (let i = 0; i < placed.length;) {
+      let j = i;
+      while (j < placed.length && placed[j].x - placed[i].x < sep) j++;
+      const group = placed.slice(i, j), cols = Math.ceil(group.length / fit), x0 = group[0].x;
+      // A group that still fits in one column keeps everyone's own stance.
+      group.forEach((p, k) => { p.row = k % fit; if (cols > 1) p.x = x0 + (Math.floor(k / fit) - (cols - 1) / 2) * colW; });
+      // Never closer than a column to the group before it, whose rows it shares.
+      const xs = group.map((p) => p.x), shift = Math.max(0, prevEnd + colW - Math.min(...xs));
+      group.forEach((p) => { p.x += shift; });
+      prevEnd = Math.max(...xs) + shift;
+      i = j;
+    }
+  }
+  const rowY = (r) => rows === 1 ? (top + bottom) / 2 : top + (r * (bottom - top)) / (rows - 1);
   const out = placed.map((p) => ({name: p.name, x: +p.x.toFixed(1), y: +rowY(p.row).toFixed(1)}));
   unrated.sort((a, b) => rank(a.name) - rank(b.name) || (a.name < b.name ? -1 : 1)).forEach((n, i, all) => {
     const y = all.length === 1 ? (top + bottom) / 2 : top + (i * (bottom - top)) / (all.length - 1);
@@ -4151,10 +4278,12 @@ function netWhen(time) {
   const d = parseGameTime(time);
   return d ? netDay(d) : time || "";
 }
-function netState() {
-  const network = data?.network;
+// upTo: only the conversations up to that step, to show the network as it was then.
+function netState(upTo = null) {
+  const network = upTo == null ? data?.network : null;
   const pairs = new Map();
   for (const c of data?.conversations || []) {
+    if (upTo != null && (c.step || 0) > upTo) continue;
     const [a, b] = (c.speakers || []).slice().sort();
     if (!a || !b) continue;
     const p = pairs.get(`${a}|${b}`) || {source: a, target: b, count: 0, step: -1, time: ""};
@@ -4170,7 +4299,7 @@ function netState() {
   return {edges};
 }
 
-let netSel = [];  // people picked in the network: one, or a pair (click one, then another)
+let netSel = [];  // the people picked in the network: none, one, or a pair
 // Normalized stance at a step: the latest rated reading at or before it.
 function stanceAtStep(name, step) {
   let v = null;
@@ -4195,23 +4324,13 @@ function renderNetwork() {
     paint($("social-legend"), "");
     return;
   }
-  // With a conversation open, show the network as of it (stances and conversations up to then, that pair picked).
+  // With a conversation open, its pair is picked and the network is as it was then: everyone at
+  // their stance at that step (their first reading if none yet), and only the talks up to it.
   const openC = !$("p-convos").hidden && openConvo ? (data?.conversations || []).find((c) => convoKey(c) === openConvo) : null;
-  const asOf = openC ? openC.step || 0 : null;
-  let {edges} = netState();
-  if (asOf != null) {
-    const pairs = new Map();
-    for (const c of data?.conversations || []) {
-      const [a, b] = (c.speakers || []).slice().sort();
-      if (!a || !b || (c.step || 0) > asOf) continue;
-      const p = pairs.get(`${a}|${b}`) || {source: a, target: b, count: 0, step: -1, time: ""};
-      p.count += 1;
-      if ((c.step || 0) >= p.step) { p.step = c.step || 0; p.time = c.time || ""; }
-      pairs.set(`${a}|${b}`, p);
-    }
-    edges = [...pairs.values()];
-  }
-  const stanceOf = (n) => asOf != null ? stanceAtStep(n.name, asOf) : n.score == null ? null : stanceScore100(n);
+  const then = openC ? openC.step || 0 : null;
+  const {edges} = netState(then);
+  const firstReading = (name) => { const r = (data?.opinions || []).find((o) => o.name === name && o.score != null); return r ? stanceScore100(r) : null; };
+  const stanceOf = (n) => then != null ? stanceAtStep(n.name, then) ?? firstReading(n.name) : n.score == null ? null : stanceScore100(n);
   const scoreOf = new Map(nodes.map((n) => [n.name, stanceOf(n)]));
   const width = Math.max(280, Math.round(box.clientWidth || 800));
   const height = Math.max(160, Math.round(box.clientHeight || 300));
@@ -4225,15 +4344,15 @@ function renderNetwork() {
   const pairsOf = (name) => pairsList(name).join(", ");
   const pairsHtml = (name) => { const l = (withWhom[name] || []).map(([y, c]) => `${tipName(y)}${c > 1 ? ` ${c}×` : ""}`), out = []; for (let i = 0; i < l.length; i += 2) out.push(l.slice(i, i + 2).join(", ")); return out.join(",<br>"); };
   const tipOf = (n, v) => `${n.name}\nStance ${v ?? "–"} · ${netStanceWord(v)}\n${talks[n.name] || 0} conversations${pairsOf(n.name) ? `\nTalked with ${pairsOf(n.name)}` : ""}`;
-  // Sides as they stood when the two last talked (or at the open conversation), not as they stand now.
+  // Sides as they stood when the two last talked, not as they stand now.
   const sideAt = (name, step) => step == null || step < 0 ? scoreOf.get(name) : stanceAtStep(name, step);
   const kind = (e) => {
-    const t = asOf != null ? asOf : e.step;
-    const a = sideAt(e.source, t), b = sideAt(e.target, t);
+    const a = sideAt(e.source, e.step), b = sideAt(e.target, e.step);
     return a == null || b == null ? "unknown" : socialSide(a) * socialSide(b) === -1 ? "across" : "same";
   };
-  paint($("social-legend"), `<span><i class="line across"></i>Across sides: one against, one for</span><span><i class="line same"></i>Same side</span><span><i class="diamond"></i>Passed on a whisper</span>`
-    + (openC ? `<span class="net-asof">As of ${esc(netWhen(openC.time))}, the open conversation</span>` : `<span>Thicker = talked more · placed by latest stance · sides as when they last talked</span>`));
+  paint($("social-legend"), `<span><i class="line across"></i>Across sides: one against, one for</span><span><i class="line same"></i>Same side</span><span><i class="diamond"></i>Passed on a whisper</span>`);
+  // The hint up top says what to do, or, with a conversation open, which moment is shown.
+  $("social-hint").textContent = then != null ? `Stance as of ${netWhen(openC.time)}, when they talked` : "Select two agents to read their conversations.";
 
   const placedAt = nodes.map((n) => ({...n, score: scoreOf.get(n.name), scale: 100, scoring_version: "rubric_v1"}));
   const pos = socialPositions(placedAt, width, height), at = new Map(pos.map((p) => [p.name, p]));
@@ -4261,7 +4380,8 @@ function renderNetwork() {
     <text class="social-axis" x="${sx(50)}" y="${axisY}" text-anchor="middle">Mixed 50</text>
     <text class="social-axis" x="${sx(100)}" y="${axisY}" text-anchor="end">For 100</text>
     ${unrated ? `<text class="social-axis" x="${(SOCIAL_PAD.side / 2 + s / 2 + 8).toFixed(1)}" y="${axisY}" text-anchor="middle">No reading</text>` : ""}`;
-  const pickPair = openC ? (openC.speakers || []).slice().sort().join("|") : netSel.length === 2 ? netSel.slice().sort().join("|") : null;
+  const pickPair = openC ? (openC.speakers || []).slice().sort().join("|")
+    : netSel.length === 2 ? netSel.slice().sort().join("|") : null;
   const ego = pickPair ? null : netSel[0] || selected || null;
   const near = new Set(ego ? [ego] : pickPair ? pickPair.split("|") : []);
   svg += edges.map((e) => {
@@ -4288,7 +4408,7 @@ function renderNetwork() {
       <image href="${esc(sprite(n.name))}" x="${p.x - s / 2}" y="${p.y - s / 2}" width="${s}" height="${s}"/>
       <text class="social-label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${esc(first)} <tspan class="social-score">${v ?? "–"}</tspan></text></g>`;
   }).join("");
-  paint(box, `<svg class="social-net${focus.whisper ? " whisper" : ""}${ego || pickPair ? " ego" : ""}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Who talks with whom, placed by latest stance from against on the left to for on the right">${svg}</svg>`);
+  paint(box, `<svg class="social-net${focus.whisper ? " whisper" : ""}${ego || pickPair ? " ego" : ""}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Who talks with whom, placed by stance (as of the open conversation, if one is open) from against on the left to for on the right">${svg}</svg>`);
 }
 
 function socialHover(pair, agent) {
@@ -4302,10 +4422,8 @@ function socialHover(pair, agent) {
   } else if (svg && !agent) svg.classList.remove("hl");
 }
 
-// A person or a pair opens the Conversations list filtered to them, or the conversation itself when there is only one.
+// A person opens the Conversations list filtered to them.
 function openPeople(names) {
-  const theirs = (data?.conversations || []).filter((c) => names.every((n) => (c.speakers || []).includes(n)));
-  if (names.length === 2 && theirs.length === 1) { showConvo(theirs[0]); return; }
   convoFilter = names;
   openConvo = null;
   convoBack = null;
@@ -4313,18 +4431,25 @@ function openPeople(names) {
   document.querySelector('[data-pane="p-convos"]').click();
 }
 
-// One person, then a second (or a line) picks a pair; a picked person or empty space clears the pick.
+// A person picks them and a second makes a pair, whose conversations the list then shows; a
+// third starts over from them. Clicking a picked one again drops them; empty space clears both.
 function pickNetwork(node) {
-  if (netSel.includes(node)) netSel = [];
-  else netSel = netSel.length === 1 ? [netSel[0], node] : [node];
-  if (netSel.length) openPeople(netSel);
+  netSel = netSel.includes(node) ? netSel.filter((n) => n !== node) : netSel.length === 1 ? [netSel[0], node] : [node];
+  openPeople(netSel);
   renderNetwork();
 }
 $("social-network").addEventListener("click", (e) => {
   const node = e.target.closest("[data-network-node]")?.dataset.networkNode;
   const pair = !node && e.target.closest("[data-pair]")?.dataset.pair;
   if (node) pickNetwork(node);
-  else if (pair) { netSel = pair.split("|").slice(0, 2); openPeople(netSel); renderNetwork(); }
+  else if (pair) {
+    // A line opens the pair's latest conversation.
+    const [a, b] = pair.split("|"), theirs = (data?.conversations || []).filter((c) => (c.speakers || []).includes(a) && (c.speakers || []).includes(b));
+    const last = theirs.reduce((x, c) => !x || (c.step || 0) >= (x.step || 0) ? c : x, null);
+    netSel = [];
+    if (last) showConvo(last);
+    renderNetwork();
+  }
   else { netSel = []; renderNetwork(); }
 });
 $("social-network").addEventListener("keydown", (e) => {
@@ -4363,6 +4488,7 @@ let mem = null, memKey = null, memFetched = 0, memSig = null;
 let memKind = "all", memSort = "new", memQuery = "", memOpen = null;
 let memFocus = null;  // {sim, name, step}: show what this stance reading cited
 let memMenuOpen = false;
+let memZoom = null;  // [t0, t1] ms the timeline is zoomed to, or null for the whole run
 const MEM_ROWS = 200;
 let memLimit = MEM_ROWS;
 // Older runs didn't record which thought a whisper became: the thought made within this long of it.
@@ -4396,7 +4522,7 @@ function renderMemory() {
   loadMemory();
   if (!mem || mem.name !== openAgent) { memSig = null; paint(pane, `<div class="empty">Loading memories…</div>`); return; }
   // Only redraw when the memories, the logs or the controls change.
-  const sig = [memKey, mem.saved_time, mem.nodes.length, mem.readings.length, memMenuOpen, memKind, memSort, memQuery, memOpen, JSON.stringify(memFocus), memLimit,
+  const sig = [memKey, mem.saved_time, mem.nodes.length, mem.readings.length, memMenuOpen, memKind, memSort, memQuery, memOpen, JSON.stringify(memFocus), memLimit, JSON.stringify(memZoom),
     (data?.conversations || []).length, (data?.opinions || []).length, pane.clientWidth, rosterOrder().join(","),
     (data?.whispers || []).map((w) => Object.keys(w.received || {}).length).join(".")].join("|");
   if (sig === memSig) return;
@@ -4421,29 +4547,70 @@ function renderMemory() {
   const convoByLines = new Map((data?.conversations || []).map((c) => [JSON.stringify(c.utterances || []), c]));
   const convoOf = (n) => (n.lines?.length ? convoByLines.get(JSON.stringify(n.lines)) : null);
 
-  // Strip: one row per kind, x = when it was made, dot size = importance.
-  const W = Math.max(240, pane.clientWidth - 8), rowH = 16, top = 6, gut = 70;
+  // Strip: one row per kind, each memory a dot on its row's line, x = when it was made,
+  // size = importance.
+  const W = Math.max(240, pane.clientWidth - 8), rowH = 20, top = 6, gut = 70;
+  // The whole run, or the stretch dragged across (memZoom); a long run is too many memories to
+  // tell apart at once.
   const times = mem.nodes.map((n) => memDate(n.created)?.getTime()).filter(Boolean);
-  const t0 = Math.min(...times), t1 = Math.max(t0 + 1, ...times);
+  const [t0, t1] = memZoom || [Math.min(...times), Math.max(Math.min(...times) + 1, ...times)];
+  const inView = (d) => d.getTime() >= t0 && d.getTime() <= t1;
   const sx = (t) => gut + ((t - t0) / (t1 - t0)) * (W - gut - 8);
-  let strip = MEM_KINDS.map(([k, label], i) => `<text class="row-label" x="0" y="${top + rowH * i + rowH / 2 + 4}">${label}</text><line class="row-line" x1="${gut}" x2="${W - 8}" y1="${top + rowH * i + rowH / 2}" y2="${top + rowH * i + rowH / 2}"/>`).join("");
-  for (const n of mem.nodes) {
-    const d = memDate(n.created), i = MEM_KINDS.findIndex(([k]) => k === n.kind);
-    if (!d || i < 0) continue;
-    const tip = `<b>${esc(kindName[n.kind])} · ${esc(when(n))}</b>${esc(n.description || "")}<span class="tip-note">Importance ${n.poignancy ?? "–"}</span>`;
-    strip += `<circle class="m-dot${lit.has(n.id) ? " on" : ""}" data-mem-open="${esc(n.id)}" cx="${sx(d.getTime()).toFixed(1)}" cy="${top + rowH * i + rowH / 2}" r="${(1.5 + 0.4 * Math.min(10, n.poignancy || 0)).toFixed(1)}" fill="${color}" data-tip-html="${esc(tip)}"/>`;
-  }
-  // Day markers along the bottom: a faint line at each midnight with the day's name.
+  const base = (i) => top + rowH * i + rowH / 2;
+  const size = (n) => 1.5 + 0.4 * Math.min(10, n.poignancy || 0);
   const axisY = top + rowH * MEM_KINDS.length + 12;
-  const d0 = new Date(t0); d0.setHours(24, 0, 0, 0);
-  for (let d = d0; d.getTime() <= t1; d = new Date(d.getTime() + 86400000)) {
-    const x = sx(d.getTime()).toFixed(1);
-    strip += `<line class="row-line" x1="${x}" x2="${x}" y1="${top}" y2="${axisY - 9}"/><text class="row-label" x="${x}" y="${axisY}" text-anchor="middle">${esc(d.toLocaleDateString(undefined, {weekday: "short"}))} ${d.getDate()}</text>`;
+  // Lines first, so every dot sits on top of them.
+  let strip = MEM_KINDS.map(([k, label], i) => `<text class="row-label" x="0" y="${base(i) + 4}">${label}</text><line class="row-line" x1="${gut}" x2="${W - 8}" y1="${base(i)}" y2="${base(i)}"/>`).join("");
+  const tick = (t, label, anchor = "middle") => `<line class="row-line" x1="${sx(t).toFixed(1)}" x2="${sx(t).toFixed(1)}" y1="${top}" y2="${axisY - 9}"/><text class="row-label" x="${sx(t).toFixed(1)}" y="${axisY}" text-anchor="${anchor}">${esc(label)}</text>`;
+  const dayLabel = (d) => `${d.toLocaleDateString(undefined, {weekday: "short"})} ${d.getDate()}`;
+  // Ticks: midnights with the day's name over a long stretch; zoomed in, the hours, as far apart
+  // as the width needs (a midnight among them still names its day).
+  const HOUR = 3600000, perHour = (W - gut - 8) / ((t1 - t0) / HOUR);
+  const step = [1, 2, 3, 6, 12].find((h) => h * perHour >= 44);
+  if (step) {
+    const s = new Date(t0); s.setMinutes(0, 0, 0);
+    let first = null;
+    for (let t = s.getTime() + HOUR; t < t1; t += HOUR) {
+      const d = new Date(t);
+      if (d.getHours() % step) continue;
+      first ??= t;
+      strip += tick(t, d.getHours() ? `${String(d.getHours()).padStart(2, "0")}:00` : dayLabel(d));
+    }
+    // Hours alone don't say which day the strip starts on: name it at the left edge, if room.
+    if (first == null || sx(first) - gut > 56) strip += `<text class="row-label" x="${gut}" y="${axisY}">${esc(dayLabel(new Date(t0)))}</text>`;
+  } else {
+    // Day markers along the bottom: a faint line at each midnight with the day's name.
+    const d0 = new Date(t0); d0.setHours(24, 0, 0, 0);
+    for (let d = d0; d.getTime() <= t1; d = new Date(d.getTime() + 86400000)) strip += tick(d.getTime(), dayLabel(d));
+    // Name the first day too, unless its midnight label would crowd it.
+    if (d0.getTime() > t1 || sx(d0.getTime()) - gut > 56) strip += `<text class="row-label" x="${gut}" y="${axisY}">${esc(dayLabel(new Date(t0)))}</text>`;
   }
-  const first = new Date(t0);
-  // Name the first day too, unless its midnight label would crowd it.
-  if (d0.getTime() > t1 || sx(d0.getTime()) - gut > 56) strip += `<text class="row-label" x="${gut}" y="${axisY}">${esc(first.toLocaleDateString(undefined, {weekday: "short"}))} ${first.getDate()}</text>`;
-  const svg = `<svg class="mem-strip${lit.size ? " focus" : ""}" viewBox="0 0 ${W} 88" role="img" aria-label="Every memory by when it was made and its kind; bigger dots matter more to the agent">${strip}</svg>`;
+  // Zoomed in: which stretch, and the way back.
+  const zoomBar = memZoom ? `<div class="mem-zoom"><span>${esc(netDay(new Date(t0)))} – ${esc(netDay(new Date(t1)))}</span><button class="w-link" type="button" data-mem-unzoom>Show whole run</button></div>` : "";
+  // Routine events (importance 1, nearly all "is idle", written every time the agent looks around)
+  // are over half of a long run's memories and buried everything else as dots; they show as a
+  // faint band of how many fell in each few pixels of time, along the events row. They stay in the list.
+  const routine = (x) => x.n.kind === "event" && (x.n.poignancy || 0) <= 1 && !lit.has(x.n.id);
+  const all = mem.nodes.map((n) => ({n, d: memDate(n.created), i: MEM_KINDS.findIndex(([k]) => k === n.kind)})).filter((x) => x.d && x.i >= 0 && inView(x.d));
+  const BIN = 3, bins = new Map();
+  for (const x of all.filter(routine)) { const b = Math.floor(sx(x.d.getTime()) / BIN); bins.set(b, (bins.get(b) || 0) + 1); }
+  const most = Math.max(1, ...bins.values());
+  for (const [b, c] of bins) {
+    const h = 1 + (c / most) * 5;
+    strip += `<rect class="m-routine" x="${b * BIN}" y="${(base(0) - h / 2).toFixed(1)}" width="${BIN - 1}" height="${h.toFixed(1)}" fill="${color}"/>`;
+  }
+  // Biggest first, so a small dot shows on a big one instead of vanishing under it; any lit go
+  // last of all. Importance is size and strength: the less it matters, the fainter.
+  const strength = (n) => (0.25 + 0.75 * (Math.min(10, Math.max(1, n.poignancy || 1)) - 1) / 9).toFixed(2);
+  const dots = all.filter((x) => !routine(x))
+    .sort((a, b) => lit.has(a.n.id) - lit.has(b.n.id) || (b.n.poignancy || 0) - (a.n.poignancy || 0));
+  for (const {n, d, i} of dots) {
+    const tip = `<b>${esc(kindName[n.kind])} · ${esc(when(n))}</b>${esc(n.description || "")}<span class="tip-note">Importance ${n.poignancy ?? "–"}</span>`;
+    strip += `<circle class="m-dot${lit.has(n.id) ? " on" : ""}" data-mem-open="${esc(n.id)}" cx="${sx(d.getTime()).toFixed(1)}" cy="${base(i)}" r="${(size(n) + (lit.has(n.id) ? 1 : 0)).toFixed(1)}" fill="${color}" fill-opacity="${lit.has(n.id) ? 1 : strength(n)}" data-tip-html="${esc(tip)}"/>`;
+  }
+  const H = axisY + 4;
+  // The time scale rides along, so a drag across the strip can be turned back into times.
+  const svg = `<svg class="mem-strip${lit.size ? " focus" : ""}" viewBox="0 0 ${W} ${H}" style="aspect-ratio:${W}/${H}" data-t0="${t0}" data-t1="${t1}" data-x0="${gut}" data-x1="${W - 8}" role="img" aria-label="Every memory by when it was made and its kind; bigger, stronger dots matter more to the agent. Drag across to zoom in.">${strip}</svg>`;
 
   // List: a reading's evidence in the order it was cited, or everything filtered.
   let list, note = "";
@@ -4489,13 +4656,93 @@ function renderMemory() {
   const more = list.length > memLimit ? `<button class="w-link mind-more" type="button" data-mem-more>Show ${Math.min(MEM_ROWS, list.length - memLimit)} more of ${list.length - memLimit}</button>` : "";
   const saved = mem.saved_time ? `<div class="hint mem-saved">As of the last save, ${esc(netWhen(mem.saved_time))}</div>` : "";
   const hadFocus = document.activeElement?.id === "mem-q";
-  paint(pane, `<div class="convo-day">Timeline</div><div class="mem-strip-card">${svg}</div>${tools ? `<div class="mem-sticky"><div class="convo-day">Memories</div>${tools}</div>` : ""}${note}${list.slice(0, memLimit).map(row).join("") || `<div class="empty">No memories match.</div>`}${more}${saved}`);
+  paint(pane, `<div class="convo-day mem-strip-head">Timeline<span class="mem-strip-key">Sized by importance</span></div><div class="mem-strip-card">${zoomBar}${svg}</div>${tools ? `<div class="mem-sticky"><div class="convo-day">Memories</div>${tools}</div>` : ""}${note}${list.slice(0, memLimit).map(row).join("") || `<div class="empty">No memories match.</div>`}${more}${saved}`);
   if (hadFocus) { const q = $("mem-q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 
+// The strip's dots are small and crowded, so the pointer takes the nearest one within reach
+// rather than needing to land dead on it: raised, ringed, its tip shown, and a click opens it.
+const MEM_REACH = 14;  // screen px
+let memNear = null;
+function memNearest(svg, e) {
+  const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width;
+  const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+  let best = null, reach = (MEM_REACH * k) ** 2;
+  for (const c of svg.querySelectorAll(".m-dot")) {
+    const d = (c.cx.baseVal.value - x) ** 2 + (c.cy.baseVal.value - y) ** 2;
+    if (d <= reach) { reach = d; best = c; }
+  }
+  return best;
+}
+$("a-memory").addEventListener("mousemove", (e) => {
+  if (memDrag?.moved) return;  // brushing a zoom, not pointing at a dot
+  const svg = e.target.closest?.(".mem-strip"), dot = svg ? memNearest(svg, e) : null;
+  if (dot !== memNear) {
+    memNear?.classList.remove("near");
+    if (dot) { dot.classList.add("near"); dot.parentNode.appendChild(dot); }
+    memNear = dot;
+  }
+  if (!svg) return;
+  e.stopPropagation();  // the inspector's own tip handler would read the bare strip and hide the tip
+  svg.style.cursor = dot ? "pointer" : "";
+  chartTipMove({target: dot || svg, clientX: e.clientX, clientY: e.clientY});
+});
+$("a-memory").addEventListener("mouseleave", () => { memNear?.classList.remove("near"); memNear = null; $("chart-tip").hidden = true; });
+
+// Drag across the strip to zoom to that stretch (10 minutes at least); double-click for the whole
+// run again. A press that barely moves is still a click on the nearest dot.
+const MEM_MIN_ZOOM = 10 * 60000;
+let memDrag = null, memDragged = false;
+const memX = (svg, e) => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) * svg.viewBox.baseVal.width / r.width; };
+$("a-memory").addEventListener("mousedown", (e) => {
+  const svg = e.target.closest?.(".mem-strip");
+  if (!svg || e.button !== 0) return;
+  memDrag = {svg, x: memX(svg, e), moved: false};
+  e.preventDefault();  // no text selection while dragging
+});
+document.addEventListener("mousemove", (e) => {
+  if (!memDrag) return;
+  const {svg} = memDrag, x = memX(svg, e), px = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+  if (!memDrag.moved && Math.abs(x - memDrag.x) * px < 5) return;
+  memDrag.moved = true;
+  $("chart-tip").hidden = true;
+  let b = svg.querySelector(".m-brush");
+  if (!b) {
+    b = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    b.setAttribute("class", "m-brush"); b.setAttribute("y", 2); b.setAttribute("height", svg.viewBox.baseVal.height - 18);
+    svg.appendChild(b);
+  }
+  const lo = Math.max(+svg.dataset.x0, Math.min(x, memDrag.x)), hi = Math.min(+svg.dataset.x1, Math.max(x, memDrag.x));
+  b.setAttribute("x", lo); b.setAttribute("width", Math.max(0, hi - lo));
+});
+document.addEventListener("mouseup", (e) => {
+  if (!memDrag) return;
+  const {svg, x: start, moved} = memDrag;
+  memDrag = null;
+  // A live poll can redraw the strip mid-drag; the old one has no size left to measure.
+  if (!moved || !svg.isConnected) return;
+  // The click that follows this release isn't a pick.
+  memDragged = true; setTimeout(() => { memDragged = false; }, 0);
+  const X0 = +svg.dataset.x0, X1 = +svg.dataset.x1, T0 = +svg.dataset.t0, T1 = +svg.dataset.t1;
+  const time = (v) => T0 + ((Math.max(X0, Math.min(X1, v)) - X0) / (X1 - X0)) * (T1 - T0);
+  const end = memX(svg, e);
+  let a = time(Math.min(start, end)), b = time(Math.max(start, end));
+  if (b - a < MEM_MIN_ZOOM) { const mid = (a + b) / 2; a = mid - MEM_MIN_ZOOM / 2; b = mid + MEM_MIN_ZOOM / 2; }
+  memZoom = [a, b]; memNear = null;
+  renderMemory();
+});
+$("a-memory").addEventListener("dblclick", (e) => {
+  if (!e.target.closest?.(".mem-strip") || !memZoom) return;
+  memZoom = null; memNear = null;
+  renderMemory();
+});
 $("a-memory").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-mem-kind], [data-mem-sort], [data-mem-open], [data-mem-all], [data-mem-more], [data-mem-menu]");
+  if (memDragged) return;
+  // On the strip, the dot that's lit up is the one opened, even if a neighbour is under the pointer.
+  const t = (e.target.closest(".mem-strip") ? memNear : null)
+    || e.target.closest("[data-mem-kind], [data-mem-sort], [data-mem-open], [data-mem-all], [data-mem-more], [data-mem-menu], [data-mem-unzoom]");
   if (!t) return;
+  if (t.dataset.memUnzoom != null) memZoom = null;
   if (t.dataset.memMenu != null) memMenuOpen = !memMenuOpen;
   if (t.dataset.memKind) { memKind = t.dataset.memKind; memLimit = MEM_ROWS; }
   if (t.dataset.memSort) memSort = t.dataset.memSort;
@@ -4543,7 +4790,8 @@ function drawActivity() {
   const ref = parseGameTime(data?.sim?.curr_time), refStep = data?.sim?.step;
   const dateAt = (st) => !ref || refStep == null ? null : new Date(ref.getTime() + (st - refStep) * sps * 1000);
   const when = (st) => { const d = dateAt(st); return d ? netDay(d) : `step ${st}`; };
-  const plotL = Math.min(110, labelWidth(names.map(firstName)) + 16), plotR = W - 8, top = 4, plotB = H - 24;
+  // The key takes a row under the time axis's labels.
+  const plotL = Math.min(110, labelWidth(names.map(firstName)) + 16), plotR = W - 8, top = 4, plotB = H - 40;
   const px = (st) => plotL + ((st - x0) / (x1 - x0)) * (plotR - plotL);
   const laneH = (plotB - top) / names.length, barH = Math.max(6, Math.min(22, laneH - 6));
   const axis = stanceTimeAxis(x0, x1, dateAt, sps, px, top, plotB);
@@ -4569,7 +4817,21 @@ function drawActivity() {
     }
     lanes += `<g class="act-lane${selected && selected !== n ? " dim" : ""}"><text class="act-name" x="${plotL - 8}" y="${(y + barH / 2 + 4).toFixed(1)}" text-anchor="end" fill="${color}">${esc(firstName(n))}</text>${bars}</g>`;
   });
-  paint(box, `<svg class="trail-axis" viewBox="0 0 ${W} ${H}" role="group" aria-label="Where each agent spent their time, one lane per agent">${axis.under}${lanes}${axis.labels}</svg>`);
+  // Key, as on the stance chart: from the plot's right edge leftward. Bars wear each agent's
+  // colour, so the key's are neutral.
+  const keyY = H - 4, items = [
+    [`<rect class="act-key" x="0" y="${keyY - 9}" width="16" height="9" rx="2"/>`, 16, "Out"],
+    [`<rect class="act-key home" x="0" y="${keyY - 9}" width="16" height="9" rx="2"/>`, 16, "At home"],
+    [`<rect class="act-talk" x="2" y="${keyY - 11}" width="2" height="13"/>`, 6, "Conversation"],
+    [`<rect class="night key-night" x="0" y="${keyY - 9}" width="12" height="10" rx="2"/>`, 12, "Night"],
+  ];
+  let kx = plotR, key = "";
+  for (const [glyph, w, label] of items.reverse()) {
+    kx -= w + 5 + labelWidth([label]);
+    key += `<g transform="translate(${kx.toFixed(1)} 0)">${glyph}<text class="axis key-text" x="${w + 5}" y="${keyY}">${label}</text></g>`;
+    kx -= 16;
+  }
+  paint(box, `<svg class="trail-axis" viewBox="0 0 ${W} ${H}" role="group" aria-label="Where each agent spent their time, one lane per agent: solid bars out, faded bars at home, ticks for conversations">${axis.under}${lanes}${axis.labels}<g class="stance-key">${key}</g></svg>`);
 }
 
 $("act-card").addEventListener("mousemove", (e) => chartTipMove(e));
@@ -4790,23 +5052,35 @@ function renderRoster() {
   if (preview) roster = rosterOrder().map((name) => ({name}));
   paint(strip, roster.map((a) => {
     const st = preview ? null : agentStance(a.name), open = a.name === openAgent;
-    const tip = preview ? "" : `<b>${esc(a.name)}</b>${agentStatus(a)}<span class="tip-note">${open ? (highlight ? "Click to stop highlighting" : "Click to highlight on the map and charts") : "Click to open"}</span>`;
-    return `<button class="chip-agent${open && highlight ? " lit" : ""}" type="button" data-chip="${esc(a.name)}" aria-pressed="${open}" aria-label="${esc(a.name)}" style="--who:${agentColor(a.name)}" ${preview ? "disabled" : `data-tip-html="${esc(tip)}"`}><img src="${sprite(a.name)}" alt="">${st ? `<span class="v">${st.score}</span>${stanceArrow(a.name, false)}` : ""}</button>`;
+    const tip = preview ? "" : `<b>${esc(a.name)}</b>${agentStatus(a)}${open ? "" : `<span class="tip-note">Click to open</span>`}`;
+    return `<button class="chip-agent${open ? " lit" : ""}" type="button" data-chip="${esc(a.name)}" aria-pressed="${open}" aria-label="${esc(a.name)}" style="--who:${agentColor(a.name)}" ${preview ? "disabled" : `data-tip-html="${esc(tip)}"`}><img src="${sprite(a.name)}" alt="">${st ? `<span class="v">${st.score}</span>${stanceArrow(a.name, false)}` : ""}</button>`;
   }).join("") || `<span class="empty">Agents appear here once a simulation is running.</span>`);
   paint($("open-name"), openAgent && !preview ? `<span style="color:${agentColor(openAgent)}">${esc(openAgent)}</span>` : "");
 }
 
-// Center the map on the highlighted agent, or show the whole town when highlight is off.
+// The map always follows the open agent (zoom out on the map to see the whole town).
 function aimMap() {
   mapLoose = false; renderFollow();
-  $("map").contentWindow?.postMessage(selected ? {type: "focus", name: selected, color: agentColor(selected)} : {type: "overview"}, location.origin);
+  $("map").contentWindow?.postMessage(openAgent ? {type: "focus", name: openAgent, color: agentColor(openAgent)} : {type: "overview"}, location.origin);
+}
+// The map's start, in its address, so it opens on the agent in the right light. What it was
+// told is kept, so anything changed while it loads is sent once it's up.
+let mapStarted = {};
+function mapStart(url) {
+  mapStarted = {focus: openAgent, step: rp.step, paused: rp.paused};
+  const p = new URLSearchParams();
+  if (openAgent) { p.set("focus", openAgent); p.set("color", agentColor(openAgent)); }
+  const d = replaying() ? timeAtStep(rp.step ?? 0) : parseGameTime(data?.sim?.curr_time);
+  if (d) p.set("hour", (d.getHours() + d.getMinutes() / 60).toFixed(3));
+  if (!nightOn) p.set("night", "0");
+  return `${url}${url.includes("?") ? "&" : "?"}${p}`;
 }
 
-// Chips: a click opens that agent; clicking the open one toggles highlighting.
+// Chips: a click opens that agent; the open one again puts the map back on them.
 $("agent-strip").addEventListener("click", (e) => {
   const b = e.target.closest("[data-chip]");
   if (!b) return;
-  if (b.dataset.chip === openAgent) { highlight = !highlight; syncSelected(); aimMap(); refreshFocus(); return; }
+  if (b.dataset.chip === openAgent) { aimMap(); return; }
   openAgentPanel(b.dataset.chip);
 });
 $("agent-strip").addEventListener("keydown", (e) => {
@@ -4836,9 +5110,8 @@ function openAgentPanel(name) {
   poll();
 }
 
-// Picking an agent on a chart opens them and highlights them there.
+// Picking an agent on a chart opens them.
 function selectAgent(name) {
-  highlight = true;
   openAgentPanel(name);
 }
 
@@ -5115,10 +5388,16 @@ function renderHeader() {
 
   // The live map drives the live run, so it stays up even while viewing a saved run.
   const liveKey = live ? `live:${data.liveSim}:${data.livePid}` : null;
+  // A saved run always has its replay loaded, paused at its first step, ready to play. Only
+  // from the run being viewed: until its data arrives, data.sim can still be the live one.
+  if (view && s !== "running" && sim?.sim_code === view && !replayKey?.startsWith(`replay:/replay/${encodeURIComponent(view)}/`)) {
+    const first = sim.start_step || 0;
+    replayKey = `replay:/replay/${encodeURIComponent(view)}/${first}/?embed=1&paused=1`;
+    Object.assign(rp, {step: first, time: "", paused: true, stride: 1, ended: false, seekTo: null, dragging: false});
+  }
   const key = !view ? liveKey : s === "running" ? liveKey : replayKey;
   $("map-tag").hidden = !(view && key) || key === replayKey;  // the replay bar says it instead
   $("map-tag").textContent = key === liveKey ? `Live map of ${data.liveSim}` : `Replaying ${view}`;
-  $("replay-box").hidden = !view || s === "running";
   $("btn-new-2").hidden = !!view || s === "starting";
   const runs = data?.sims || [];
   const still = view ? (sim ? {name: view, step: sim.step} : null)
@@ -5131,27 +5410,26 @@ function renderHeader() {
     $("map").hidden = !shown;
     $("map").classList.toggle("backdrop", !key);
     $("map").src = !shown ? "about:blank" : shown.startsWith("backdrop:") ? shown.slice(9)
-      : shown.startsWith("replay:") ? shown.slice(7) : "/simulator_home?embed=1";
-    // Phaser builds the scene shortly after load.
+      : mapStart(shown.startsWith("replay:") ? shown.slice(7) : "/simulator_home?embed=1");
+    // The agent, the light and night come in the address; marks and speed once Phaser is up,
+    // and whatever was picked while it loaded (another agent, a seek, play), which it missed.
     $("map").onload = () => setTimeout(() => {
-      aimMap();
       sendMarks(true);
-      const d = replaying() ? timeAtStep(rp.step ?? 0) : parseGameTime(data?.sim?.curr_time);
-      if (d) $("map").contentWindow?.postMessage({type: "clock", hour: d.getHours() + d.getMinutes() / 60}, location.origin);
-      if (!nightOn) $("map").contentWindow?.postMessage({type: "night", on: false}, location.origin);
-      if (replaying() && rp.stride !== 1) tellMap("speed", rp.stride);
+      if (openAgent !== mapStarted.focus) aimMap();
+      if (replaying()) {
+        if (rp.stride !== 1) tellMap("speed", rp.stride);
+        if (rp.step != null && rp.step !== mapStarted.step) tellMap("seek", rp.step);
+        if (!rp.paused && mapStarted.paused) tellMap("play");
+      }
     }, 1500);
   }
   $("map-empty-text").textContent = view
-    ? "Replay this run on the map. It plays back every step from the one you pick."
+    ? "Loading the replay…"
     : s === "starting" ? "Loading the town. This takes a few seconds." : "The town is quiet. Start a simulation to see it move.";
-  // Only from the run being viewed: until its data arrives, data.sim can still be the live one.
-  if (view && sim?.sim_code === view && !$("replay-step").value) $("replay-step").value = sim.start_step || 0;
   renderReplayBar();
 }
 
 let replayKey = null;
-$("btn-replay").onclick = () => startReplay(Math.max(0, parseInt($("replay-step").value, 10) || 0));
 
 /* ---------------- replay controls ---------------- */
 
@@ -5454,6 +5732,8 @@ $("map-switch").addEventListener("click", (e) => {
   const b = e.target.closest("[data-map-view]");
   if (!b) return;
   dayOpen = b.dataset.mapView === "day";
+  // The day view hides the map, so stop the replay there.
+  if (dayOpen && replaying() && !rp.paused && !rp.ended) { rp.paused = true; tellMap("pause"); }
   renderDay();
 });
 $("day-view").addEventListener("click", (e) => {
@@ -5514,7 +5794,7 @@ function switchRun(name) {
   replayKey = null;
   setFocus({step: null});  // drop the last replay's time cursor
   convoBack = null;
-  $("replay-step").value = "";
+  memZoom = null;
   pending.clear();
   poll(); pollUsage();
 }
@@ -5609,16 +5889,23 @@ async function poll() {
       let last = null;
       try { last = localStorage.getItem("dash-open-agent"); } catch (err) { /* private mode */ }
       openAgent = names.includes(last) ? last : names[0];
-      highlight = false;
       syncSelected(); aimMap();
       poll.again = true;  // fetch the newly opened agent's details right away
     }
     watchRuns();
+    // Tabs from the address, now that there is something to show in them.
+    if (restored.tabs) { restored.tabs.forEach((p) => document.querySelector(`.tab[data-pane="${CSS.escape(p)}"]`)?.click()); restored.tabs = null; }
+    if (restored.convo) {
+      const c = (data?.conversations || []).find((x) => convoKey(x) === restored.convo);
+      restored.convo = null;
+      if (c) showConvo(c);
+    }
     renderHeader(); renderSettings(); renderRoster(); renderAgent(); renderInterview();
     renderTitle();
     renderDay(); sendMarks();
     renderConvos(); renderEvents(); renderReflections(); renderResults(); renderStance(); renderTrail(); renderNetwork(); renderActivity();
     if ($("whisper-dialog").open) updateWhisperForm();
+    saveState();
   } catch (e) { /* frontend server restarting */ }
   poll.t = setTimeout(poll, poll.again ? 0 : 1000);
   poll.again = false;
@@ -6030,6 +6317,12 @@ $("p-usage").addEventListener("click", (e) => {
   }
 });
 
+// Read before the first fetches, so a link to a saved run asks for that run from the start.
+const restored = (() => {
+  const p = new URLSearchParams(location.hash.slice(1));
+  view = p.get("run") || null;
+  return {tabs: (p.get("tabs") || "").split(",").filter(Boolean), convo: p.get("convo") || null, refl: p.get("refl") || null};
+})();
 pollUsage();
 
 /* ---------------- auto-save + spending cap ---------------- */
@@ -6137,6 +6430,19 @@ document.addEventListener("visibilitychange", () => {
 $("btn-run").addEventListener("click", () => {
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
 });
+
+// Where you are lives in the address (#run=…&tabs=…&convo=…&refl=…), so a refresh, or the link
+// sent to someone, opens the same run on the same tabs. The open agent is kept in localStorage.
+function saveState() {
+  const p = new URLSearchParams();
+  if (view) p.set("run", view);
+  p.set("tabs", [...document.querySelectorAll('.tab[aria-selected="true"]')].map((t) => t.dataset.pane).join(","));
+  // An open reader only while its pane is the one showing.
+  if (openConvo && !$("p-convos").hidden) p.set("convo", openConvo);
+  if (reflOpen && !$("p-refl").hidden) p.set("refl", reflOpen);
+  const hash = `#${p}`;
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+}
 poll();
 </script>
 </body>

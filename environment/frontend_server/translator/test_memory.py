@@ -95,8 +95,10 @@ class ReflectionTests(SimpleTestCase):
     self.assertEqual([(x["id"], x["cited"]) for x in r], [("node_6", 2), ("node_5", 0)])
     top = r[0]
     self.assertEqual([(c["id"], c["kind"]) for c in top["children"]], [("node_5", "reflection"), ("node_4", "thought")])
-    self.assertEqual([(c["id"], c["kind"]) for c in top["children"][0]["children"]], [("node_2", "whisper"), ("node_1", "event")])
-    self.assertEqual(top["children"][0]["children"][0]["whisper_id"], "w1")
+    # The cited reflection's sources come only under its own entry.
+    self.assertNotIn("children", top["children"][0])
+    self.assertEqual([(c["id"], c["kind"]) for c in r[1]["children"]], [("node_2", "whisper"), ("node_1", "event")])
+    self.assertEqual(r[1]["children"][0]["whisper_id"], "w1")
     self.assertEqual(top["children"][1]["children"][0]["lines"], [["Maya", "hi"]])
 
   def test_unknown_run_is_404(self):

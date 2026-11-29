@@ -80,7 +80,8 @@
 	// Replay only reads a saved run: no positions are posted back, and the dashboard can
 	// pause it, change its speed (steps per tick) and seek; each step played is reported.
 	const replayMode = document.getElementById("map_mode").innerHTML.trim() === "replay";
-	const rp = {paused: false, stride: 1, seekTo: null, waitUntil: 0};
+	// ?paused=1: open the replay paused, so nobody moves before the dashboard says play.
+	const rp = {paused: new URLSearchParams(window.location.search).get("paused") === "1", stride: 1, seekTo: null, waitUntil: 0, frame: false};  // frame: draw one step while paused
 	function tellDashboard(msg) {
 	  if (window.parent !== window) window.parent.postMessage(msg, window.location.origin);
 	}
@@ -167,6 +168,19 @@
 	  t.push([x, y]);
 	  if (t.length > TRAIL_MAX) t.shift();
 	}
+	// Follow one agent, and draw their trail.
+	function focusOn(name, color) {
+	  const target = personas[name];
+	  if (!target || !player) return;
+	  player.setPosition(target.body.x, target.body.y);
+	  camera.setZoom(1);
+	  // A replay follows the agent itself, so seeking and fast playback keep them in view.
+	  camera.startFollow(replayMode ? target : player);
+	  trailName = name;
+	  trailColor = parseInt(String(color || "#000000").replace("#", ""), 16) || 0;
+	  drawTrail();
+	}
+
 	// Older segments fade out; the newest ends at the tile they're walking to.
 	function drawTrail() {
 	  if (!trailGfx) return;
@@ -186,6 +200,11 @@
 	const NIGHT_COLOR = 0x0b1236, NIGHT_WARM = 0xffb45c, NIGHT_MAX = 0.68;
 	const NIGHT_INDOOR = 0.38, NIGHT_WARMTH = 0.22;  // indoors: share of the dark kept, and strength of the warm cast
 	const night = {enabled: true, level: 0, target: 0, drawn: -1, dirty: true, hour: null, awake: {}, glows: {}};
+	// Where to start, from the address (?focus=&color=&hour=&night=0), so the first frame is
+	// already on the right agent in the right light rather than catching up a moment later.
+	const start = new URLSearchParams(window.location.search);
+	if (start.get("night") === "0") night.enabled = false;
+	if (Number.isFinite(parseFloat(start.get("hour")))) night.hour = parseFloat(start.get("hour"));
 	// The probe's night (opinion_probe.NIGHT_FROM / NIGHT_TO), with an hour's fade either side.
 	const NIGHT_FROM = 22, NIGHT_TO = 6;
 	function darkness(h) {
@@ -568,6 +587,8 @@
 	    const row = pegRow(c, d);
 	    this.anims.create({key: `peg-${c}-${d}`, frames: this.anims.generateFrameNumbers("pegs", {frames: [row * 3 + 1, row * 3, row * 3 + 2, row * 3]}), frameRate: 8, repeat: -1});
 	  }
+	  if (night.hour != null) { setNightTime(null); night.level = night.target; night.dirty = true; }
+	  if (!overview && start.get("focus")) focusOn(start.get("focus"), start.get("color"));
 	}
 
 
@@ -615,7 +636,14 @@
 	  }
 	  if (replayMode) {
 	    if (rp.seekTo != null && phase !== "execute") { step = rp.seekTo; rp.seekTo = null; phase = "update"; timer = 0; rp.waitUntil = 0; }
-	    if (rp.paused || time < rp.waitUntil) return;
+	    // Paused, the walk cycles freeze too, or everyone walks on the spot; they pick up where they were.
+	    const hold = rp.paused && !rp.frame;
+	    for (const n in pegs) {
+	      const a = pegs[n].anims;
+	      if (hold && a.isPlaying && !a.isPaused) a.pause();
+	      else if (!hold && a.isPaused) a.resume();
+	    }
+	    if (hold || time < rp.waitUntil) return;
 	  }
 
 	  // console.log("phase: " + phase + ", step: " + step);
@@ -711,6 +739,8 @@
 	        let curr_y = execute_movement["persona"][curr_persona_name]["movement"][1];
 	        movement_target[curr_persona_name] = [curr_x * tile_width, 
 	                                              curr_y * tile_width]; 
+	        // A paused jump places everyone at once instead of walking there.
+	        if (rp.frame) { curr_persona.body.x = curr_x * tile_width; curr_persona.body.y = curr_y * tile_width; syncPeg(curr_persona_name); placeBubble(curr_persona_name); }
 	        step_moved[curr_persona_name] = curr_persona.body.x !== curr_x * tile_width || curr_persona.body.y !== curr_y * tile_width;
 	        noteTile(curr_persona_name, curr_x, curr_y);
 	        if (curr_persona_name === trailName) drawTrail();
@@ -767,7 +797,7 @@
 	          syncPeg(curr_persona_name);
 	          placeBubble(curr_persona_name);
 	        }
-	        if (replayMode) tellDashboard({type: "replay-step", step: step, time: execute_movement["meta"]["curr_time"]});
+	        if (replayMode) { tellDashboard({type: "replay-step", step: step, time: execute_movement["meta"]["curr_time"]}); if (rp.seekTo == null) rp.frame = false; }  // a step cut short by the seek doesn't count
 	        phase = replayMode ? "update" : "process";
 	        execute_count = execute_count_max + 1;
 	        step = step + (replayMode ? rp.stride : 1);
@@ -825,7 +855,7 @@
 	    if (e.data.cmd === "pause") rp.paused = true;
 	    if (e.data.cmd === "play") rp.paused = false;
 	    if (e.data.cmd === "speed") rp.stride = Math.max(1, parseInt(e.data.value, 10) || 1);
-	    if (e.data.cmd === "seek") { rp.seekTo = Math.max(0, parseInt(e.data.value, 10) || 0); tileTrail = {}; drawTrail(); marksStep = null; }  // a jump isn't a walk
+	    if (e.data.cmd === "seek") { rp.seekTo = Math.max(0, parseInt(e.data.value, 10) || 0); rp.frame = rp.paused; tileTrail = {}; drawTrail(); marksStep = null; }  // a jump isn't a walk
 	    return;
 	  }
 	  if (e.data.type === "overview") {
@@ -837,15 +867,7 @@
 	    camera.setZoom(Math.max(config.width / mapW, config.height / mapH));
 	    camera.centerOn(mapW / 2, mapH / 2 - 150);
 	  } else if (e.data.type === "focus") {
-	    let target = personas[e.data.name];
-	    if (!target || !player) return;
-	    player.setPosition(target.body.x, target.body.y);
-	    camera.setZoom(1);
-	    // A replay follows the agent itself, so seeking and fast playback keep them in view.
-	    camera.startFollow(replayMode ? target : player);
-	    trailName = e.data.name;
-	    trailColor = parseInt(String(e.data.color || "#000000").replace("#", ""), 16) || 0;
-	    drawTrail();
+	    focusOn(e.data.name, e.data.color);
 	  }
 	});
 </script>

@@ -186,18 +186,40 @@ def replay(request, sim_code, step):
 
   persona_init_pos = []
   file_count = []
-  for i in find_filenames(f"storage/{sim_code}/environment", ".json"):
+  env_dir = f"storage/{sim_code}/environment"
+  for i in (find_filenames(env_dir, ".json") if os.path.isdir(env_dir) else []):
     x = i.split("/")[-1].strip()
-    if x[0] != ".": 
+    if x[0] != ".":
       file_count += [int(x.split(".")[0])]
   # Start agents where they were at <step>, not where the run ended.
-  start_step = step if step in file_count else max(file_count)
-  curr_json = f'storage/{sim_code}/environment/{str(start_step)}.json'
-  with open(curr_json) as json_file:
-    persona_init_pos_dict = json.load(json_file)
-    for key, val in persona_init_pos_dict.items():
-      if key in persona_names_set:
-        persona_init_pos += [[key, val["x"], val["y"]]]
+  if file_count:
+    start_step = step if step in file_count else max(file_count)
+    curr_json = f'storage/{sim_code}/environment/{str(start_step)}.json'
+    with open(curr_json) as json_file:
+      persona_init_pos_dict = json.load(json_file)
+      for key, val in persona_init_pos_dict.items():
+        if key in persona_names_set:
+          persona_init_pos += [[key, val["x"], val["y"]]]
+  else:
+    # Some copied runs come without environment/; movement/ holds the same positions.
+    move_dir = f"storage/{sim_code}/movement"
+    names = (f.split("/")[-1].split(".")[0] for f in (find_filenames(move_dir, ".json") if os.path.isdir(move_dir) else []))
+    moves = sorted(int(n) for n in names if n.isdigit())
+    if moves:
+      # The nearest step at or before <step>, else the first one saved.
+      start_step = max([s for s in moves if s <= step] or moves[:1])
+      with open(f"storage/{sim_code}/movement/{start_step}.json") as json_file:
+        for key, val in json.load(json_file).get("persona", {}).items():
+          if key in persona_names_set and (val or {}).get("movement"):
+            persona_init_pos += [[key, *val["movement"]]]
+
+  if not persona_init_pos:
+    return HttpResponse(
+      '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#1b1b1f;'
+      'color:#a1a1aa;font:14px system-ui,sans-serif;text-align:center">'
+      '<div><div style="color:#e4e4e7;font-weight:600;margin-bottom:6px">Map not available for this run</div>'
+      'Its saved folder has no agent positions (no position files in environment/ or movement/).</div></body>',
+      status=404)
 
   context = {"sim_code": sim_code,
              "step": step,
