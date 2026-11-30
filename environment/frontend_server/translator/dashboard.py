@@ -25,7 +25,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
 from translator.views import _pid_alive as _alive
-from translator.social_network import network_summary
+from translator.social_network import network_summary, broadcast_summary
 from translator.activity_timeline import activity_timeline
 
 log = logging.getLogger("frontend.dashboard")
@@ -216,6 +216,10 @@ def _mentions(sim, start):
   return _run_log(sim, "whisper_mentions.jsonl", None, start)
 
 
+def _broadcast_diffusion(sim, names, step, whisper_id):
+  return broadcast_summary(sim, names, step, whisper_id)
+
+
 def _view_history(sim, persona):
   """Each distinct "currently" an agent has had, from the periodic snapshots,
   to show how their view changed over the run."""
@@ -345,14 +349,19 @@ def dashboard_run(request, sim):
   if view["agent"]:
     view["agent"]["history"] = _view_history(sim, agent)
     view["agent"]["evidence"] = _stance_evidence(sim, agent, opinions)
+  whispers = _whispers(sim)
+  whisper_id = request.GET.get("whisper")
+  if not whisper_id or not any(w.get("id") == whisper_id and w.get("received") for w in whispers):
+    whisper_id = next((w.get("id") for w in reversed(whispers) if w.get("received")), None)
   return JsonResponse({
     "sim": view,
     "conversations": _run_log(sim, "conversations.jsonl", None, start),
     "events": _run_log(sim, "events.jsonl", None, start),
     "opinions": _opinions(opinions),
-    "whispers": _whispers(sim),
+    "whispers": whispers,
     "mentions": _mentions(sim, start),
     "network": network_summary(sim, names, view["step"]),
+    "broadcast_diffusion": _broadcast_diffusion(sim, names, view["step"], whisper_id),
     "results": [r for r in _tail_jsonl(RESULT_FILE, 400) if r.get("sim") == sim][-60:],
   })
 
@@ -637,7 +646,7 @@ def dashboard_state(request):
       state["agent"]["history"] = _view_history(sim, agent)
       state["agent"]["evidence"] = _stance_evidence(sim, agent, opinions)
     data["opinions"] = _opinions(opinions)
-    data["whispers"] = _whispers(sim)
+    data["whispers"] = whispers = _whispers(sim)
     # Logs only grow: the page sends the row counts it holds (?logs=<version>) and gets just the rows
     # past them; ?lean=1 (a saved run in view) gets none.
     logs = [_read_jsonl(f"storage/{sim}/experiment/{name}") for _, name in LOG_FILES]
@@ -650,6 +659,11 @@ def dashboard_state(request):
       for (key, _), rows, n in zip(LOG_FILES, logs, held):
         data[key] = [{**r, "inherited": (r.get("step") or 0) < start} for r in rows[n:]]
     data["network"] = network_summary(sim, state.get("persona_order", []), state["step"])
+    whisper_id = request.GET.get("whisper")
+    if not whisper_id or not any(w.get("id") == whisper_id and w.get("received") for w in whispers):
+      whisper_id = next((w.get("id") for w in reversed(whispers) if w.get("received")), None)
+    data["broadcast_diffusion"] = _broadcast_diffusion(
+      sim, state.get("persona_order", []), state["step"], whisper_id)
     # Results from before runs were tagged have no "sim"; keep showing those.
     data["results"] = [r for r in data["results"] if r.get("sim") in (None, sim)]
   data["sim"] = state

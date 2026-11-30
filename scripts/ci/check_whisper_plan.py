@@ -105,7 +105,7 @@ class StubLogger:
     self.events = []
     self.new_conversations = []
 
-  def set_step(self, step):
+  def set_step(self, step, curr_time=None):
     pass
 
   def log_event(self, step, curr_time, event_type, agent=None, text=None, extra=None):
