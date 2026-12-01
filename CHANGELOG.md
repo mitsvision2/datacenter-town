@@ -3,6 +3,83 @@
 Notable changes to Datacenter Town. Newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased: dashboard rework
+
+Branch `danrublop-datacenter-town`. The full write-up, with screenshots, is
+[docs/dashboard-update.md](docs/dashboard-update.md).
+
+### Added
+
+- **Reflections tab**: every saved reflection, newest first. Opening one shows the tree
+  of memories it was drawn from, with zoom, pan and a minimap.
+- **Day view** on the map: one agent's day as snapshots of the town, with
+  conversation, whisper and reflection marks. Clicking a snapshot replays from there.
+- **Replay controls** for saved runs: play, pause, speed and seek. **Show on map** in
+  the readers jumps the replay to that moment.
+- **Map navigation**: drag, zoom, and click an agent to follow them.
+- **Night on the map** from 22:00 to 06:00, the stance probe's night window. Turn it
+  off in Settings.
+- **Activity chart**: where each agent spent their time.
+- **Gap reasons** on the stance chart: why a reading is missing.
+- **Memory tab**: each cited memory's relevance score, and links to whispers and
+  conversations.
+- `GET /dashboard/activity/`, `timeline/`, `memory/`, `reflections/` and `day/`.
+- Whisper deliveries record `node_id`, the memory each whisper became.
+- Each movement step records `asleep` per agent, using the stance probe's rule.
+- **Page state in the address** (`#run=…&tabs=…`): a refresh or a shared link opens the
+  same run, tabs and open conversation or reflection.
+- **Memory timeline**: drag across it to zoom into a stretch of time (double-click or
+  **Show whole run** to go back); the nearest dot is picked on hover; routine
+  importance-1 events show as a faint band instead of dots.
+- **Activity chart key**: out, at home, conversation, night.
+- **Saved runs from another machine**: API usage is read from the run's
+  `experiment/llm_calls.jsonl` (its own calls only), and missing profiles and memory
+  fall back to rebuilt copies in `experiment/profiles.REBUILT.json` and
+  `experiment/memory.REBUILT/`, when a run has them.
+
+### Changed
+
+- **Look**: a flat design with dark mode, one color per agent, peg sprites and agent chips.
+- **Where each whisper went** is now the **Whisper trail** tab. It supersedes the chart
+  described in the section below:
+  - Stance dots show the reading when the person heard it and their latest, not before
+    and after, so they don't read as an effect.
+  - ■ marks reflections that drew on the whisper.
+  - Grey ticks mark conversations where it was not detected.
+  - The words list under the chart is removed.
+  - Every mark can be opened from the keyboard.
+- **Whispers tab**: actions moved into a reader, cancelled whispers are listed,
+  "Sent to N of M" shows partial sends, and "Everyone" is now "All agents".
+- **Social network**: agents are placed by stance, and each side's stance is shown as
+  it was at the time of a talk.
+- **Map speech bubbles** are short cues; conversation text is not drawn on the map.
+- **Logs are read in full** instead of the last 300 rows, and a live poll sends only
+  new rows.
+- **When no run is live**, the dashboard shows nothing until you open a run from the menu.
+  Interview only works in a live run.
+- **Replay is read-only**: it no longer posts positions to the server.
+- **Saved runs open with the replay loaded**, paused at the first step; the "Replay
+  from step" prompt is gone.
+- **The map always follows the open agent.** The chip highlight toggle is removed; the
+  open agent is always the one shown on the map and charts.
+- **Social network**: pick two agents to read their conversations; with a conversation
+  open, agents sit at their stance as of it and only earlier talks are drawn; agents at
+  the same stance are spread into columns instead of overlapping.
+- **Reflections**: a cited reflection is sent without its sources and unfolds from its
+  own entry, one chain at a time (one run's payload went from 553 MB to 3.5 MB).
+- **Conversation header**: the summary is one line with **more**; the place shows the
+  building; the whisper tag sits on the place's line.
+- **Counts** sit beside each pane's filter instead of in the tab names.
+
+### Fixed
+
+- Agents flickered between walking and standing during replay.
+- Agents walked on the spot while a replay was paused.
+- The replay map failed for runs copied without `environment/`; it now starts from
+  `movement/`.
+- Game times dropped their seconds, so a replay could start a step early.
+- The map opened on the whole town in the wrong light before catching up.
+
 ## Unreleased: scheduled whispers and the whisper chart
 
 Branch `yaksh-whisper-scheduler`. The full write-up is

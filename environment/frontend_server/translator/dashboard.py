@@ -5,7 +5,9 @@ Talks to reverie.py through files in temp_storage/dashboard/ (see
 reverie/backend_server/dashboard_bridge.py). Paths are relative to
 environment/frontend_server, like the rest of translator/views.py.
 """
+import collections
 import datetime
+import functools
 import glob
 import importlib.util
 import json
@@ -23,7 +25,8 @@ from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
 from translator.views import _pid_alive as _alive
-from translator.social_network import network_summary
+from translator.social_network import network_summary, broadcast_summary
+from translator.activity_timeline import activity_timeline
 
 log = logging.getLogger("frontend.dashboard")
 
@@ -56,7 +59,8 @@ HISTORY_GLOB = "static_dirs/assets/the_ville/agent_history_init_*.csv"
 SIM_NAME = re.compile(r"^[\w-]+$")
 # Fields the roster needs every second; the rest is sent for the open agent.
 ROSTER_FIELDS = ("name", "first_name", "act_description", "act_pronunciatio",
-                 "act_address", "chatting_with", "curr_tile", "currently")
+                 "act_address", "act_start_time", "path_left", "chatting_with",
+                 "curr_tile", "currently", "living_area")
 
 
 def _read_json(path, default=None):
@@ -97,6 +101,7 @@ def _sims():
                  "curr_time": meta.get("curr_time", ""),
                  "fork": meta.get("fork_sim_code"),
                  "maze": meta.get("maze_name"),
+                 "agents": meta.get("persona_names", []),
                  "mtime": os.path.getmtime(meta_path)})
   return sorted(sims, key=lambda s: -s["mtime"])
 
@@ -112,20 +117,93 @@ def _run_start(sim):
   return _read_json(f"storage/{fork}/reverie/meta.json", {}).get("step", 0)
 
 
+# Whole-run logs, parsed once per change and kept for the next poll.
+_jsonl_cache = collections.OrderedDict()
+JSONL_CACHED = 32
+
+
+def _read_jsonl(path):
+  try:
+    st = os.stat(path)
+    key = (st.st_mtime, st.st_size)
+    hit = _jsonl_cache.get(path)
+    if not hit or hit[0] != key:
+      rows = []
+      with open(path, encoding="utf-8") as f:
+        for line in f:
+          try:
+            rows.append(json.loads(line))
+          except ValueError:
+            pass  # a line still being written
+      hit = _jsonl_cache[path] = (key, rows)
+  except OSError:
+    return []
+  _jsonl_cache.move_to_end(path)
+  while len(_jsonl_cache) > JSONL_CACHED:
+    _jsonl_cache.popitem(last=False)
+  return hit[1]
+
+
 def _run_log(sim, name, n, start):
-  rows = _tail_jsonl(f"storage/{sim}/experiment/{name}", n, max_bytes=2 << 20)
-  for r in rows:
-    r["inherited"] = (r.get("step") or 0) < start
-  return rows
+  """The last n rows of a run's log, or every row when n is None."""
+  path = f"storage/{sim}/experiment/{name}"
+  rows = _read_jsonl(path) if n is None else _tail_jsonl(path, n, max_bytes=2 << 20)
+  # Copies: whole-log rows are shared with the cache and with other requests.
+  return [{**r, "inherited": (r.get("step") or 0) < start} for r in rows]
 
 
-def _opinions(sim, start):
-  """Stance readings for the graph. The memory ids behind each rating stay in
-  the file for analysis; the graph only needs the numbers."""
-  rows = _run_log(sim, "opinions.jsonl", 4000, start)
-  for r in rows:
-    r.pop("evidence", None)
-  return rows
+def _opinions(rows):
+  """Stance readings without evidence ids or selection cosines; the graph only
+  needs the numbers."""
+  return [{k: v for k, v in r.items() if k not in ("evidence", "selection")}
+          for r in rows]
+
+
+EVIDENCE_SHOWN = 5
+# nodes.json can be large: cached per path by mtime, in an LRU so a live and a saved run don't evict each other.
+_nodes_cache = collections.OrderedDict()
+NODES_CACHED = 32
+
+
+def _saved_nodes(sim, name):
+  path = f"storage/{sim}/personas/{name}/bootstrap_memory/associative_memory/nodes.json"
+  # A run copied without an agent's memory may have a rebuilt copy beside it, in
+  # experiment/ (kept out of personas/, which a fork reads).
+  if not os.path.exists(path):
+    path = f"storage/{sim}/experiment/memory.REBUILT/{name}.json"
+  try:
+    mtime = os.path.getmtime(path)
+  except OSError:
+    return {}
+  hit = _nodes_cache.get(path)
+  if not hit or hit[0] != mtime:
+    nodes = _read_json(path)
+    if not isinstance(nodes, dict):
+      return {}  # caught mid-save; don't cache, read again next poll
+    hit = _nodes_cache[path] = (mtime, nodes)
+  _nodes_cache.move_to_end(path)
+  while len(_nodes_cache) > NODES_CACHED:
+    _nodes_cache.popitem(last=False)
+  return hit[1]
+
+
+def _stance_evidence(sim, name, rows):
+  """Memories behind the agent's latest rated reading. Ids newer than the last
+  save don't resolve yet and are skipped."""
+  latest = next((r for r in reversed(rows)
+                 if r.get("name") == name and r.get("score") is not None), None)
+  if not latest or not latest.get("evidence"):
+    return []
+  nodes = _saved_nodes(sim, name)
+  out = []
+  for node_id in latest["evidence"]:
+    n = nodes.get(node_id)
+    if n:
+      out.append({"id": node_id, "type": n.get("type"),
+                  "description": n.get("description"), "created": n.get("created")})
+    if len(out) == EVIDENCE_SHOWN:
+      break
+  return out
 
 
 def _whispers(sim):
@@ -134,16 +212,19 @@ def _whispers(sim):
 
 
 def _mentions(sim, start):
-  """Where whispers came up in conversation, for the whisper chart."""
-  return _run_log(sim, "whisper_mentions.jsonl", 2000, start)
+  """Where whispers came up in conversation, and which conversations were checked."""
+  return _run_log(sim, "whisper_mentions.jsonl", None, start)
+
+
+def _broadcast_diffusion(sim, names, step, whisper_id):
+  return broadcast_summary(sim, names, step, whisper_id)
 
 
 def _view_history(sim, persona):
   """Each distinct "currently" an agent has had, from the periodic snapshots,
   to show how their view changed over the run."""
   out = []
-  for r in _tail_jsonl(f"storage/{sim}/experiment/agent_snapshots.jsonl",
-                       4000, max_bytes=8 << 20):
+  for r in _read_jsonl(f"storage/{sim}/experiment/agent_snapshots.jsonl"):
     if r.get("name") == persona and r.get("currently") and (
         not out or out[-1]["currently"] != r["currently"]):
       out.append({"step": r.get("step"), "time": r.get("time"),
@@ -202,8 +283,11 @@ def _episodes(nodes):
 def _saved_agent(sim, name):
   """A saved agent in the same shape the live state uses."""
   mem = f"storage/{sim}/personas/{name}/bootstrap_memory"
-  s = _read_json(f"{mem}/scratch.json", {})
-  by_id = _read_json(f"{mem}/associative_memory/nodes.json", {}) or {}
+  # A run copied without scratch.json may have a rebuilt copy beside it, in
+  # experiment/ (kept out of personas/, which a fork reads).
+  s = _read_json(f"{mem}/scratch.json") or (
+    _read_json(f"storage/{sim}/experiment/profiles.REBUILT.json", {}) or {}).get(name, {})
+  by_id = _saved_nodes(sim, name)
   nodes = sorted(by_id.values(), key=lambda n: -n.get("node_count", 0))
   def row(x, kind=None):
     return {"type": x["type"], "created": x.get("created"),
@@ -261,18 +345,243 @@ def dashboard_run(request, sim):
     "roster": [{k: agents[n].get(k) for k in ROSTER_FIELDS} for n in names],
     "agent": agents.get(agent),
   }
+  opinions = _run_log(sim, "opinions.jsonl", None, start)
   if view["agent"]:
     view["agent"]["history"] = _view_history(sim, agent)
+    view["agent"]["evidence"] = _stance_evidence(sim, agent, opinions)
+  whispers = _whispers(sim)
+  whisper_id = request.GET.get("whisper")
+  if not whisper_id or not any(w.get("id") == whisper_id and w.get("received") for w in whispers):
+    whisper_id = next((w.get("id") for w in reversed(whispers) if w.get("received")), None)
   return JsonResponse({
     "sim": view,
-    "conversations": _run_log(sim, "conversations.jsonl", 300, start),
-    "events": _run_log(sim, "events.jsonl", 300, start),
-    "opinions": _opinions(sim, start),
-    "whispers": _whispers(sim),
+    "conversations": _run_log(sim, "conversations.jsonl", None, start),
+    "events": _run_log(sim, "events.jsonl", None, start),
+    "opinions": _opinions(opinions),
+    "whispers": whispers,
     "mentions": _mentions(sim, start),
     "network": network_summary(sim, names, view["step"]),
+    "broadcast_diffusion": _broadcast_diffusion(sim, names, view["step"], whisper_id),
     "results": [r for r in _tail_jsonl(RESULT_FILE, 400) if r.get("sim") == sim][-60:],
   })
+
+
+def _movement_near(sim, step, name):
+  """The movement file at <step>, or the nearest earlier one that has <name>;
+  steps can be missing on disk. Returns (step, movement) or (None, None)."""
+  for s in range(step, max(-1, step - 60), -1):
+    move = _read_json(f"storage/{sim}/movement/{s}.json")
+    if (move or {}).get("persona", {}).get(name):
+      return s, move
+  return None, None
+
+
+def dashboard_activity(request, sim):
+  """What one agent was doing at a step, from that step's movement file."""
+  name = request.GET.get("name", "")
+  try:
+    step = int(request.GET.get("step", ""))
+  except ValueError:
+    step = -1
+  if SIM_NAME.match(sim) and step >= 0:
+    s, move = _movement_near(sim, step, name)
+    if move:
+      p = move["persona"][name]
+      desc, _, addr = (p.get("description") or "").partition(" @ ")
+      others = {c[0] for c in p.get("chat") or [] if c and c[0] != name}
+      return JsonResponse({"step": s, "description": desc, "address": addr,
+                           "pronunciatio": p.get("pronunciatio"),
+                           "chatting_with": min(others) if others else None})
+  return JsonResponse({}, status=404)
+
+
+DAY_MIN_STAY = 30  # steps; shorter stays are walks between places
+DAY_SETTLE = 30    # snapshot a little after arrival, once everyone has walked in
+DAY_LOOKBACK = 12  # steps searched back for the last move, to know which way someone faces
+
+
+def _poses(sim, step, move):
+  """Each person in a movement file as [x, y, emoji, facing, walking]. Facing comes from the
+  last step they moved (d, l, r, u); two people talking face each other."""
+  people = {n: p for n, p in move["persona"].items() if p and p.get("movement")}
+  earlier = [_read_json(f"storage/{sim}/movement/{s}.json") or {} for s in range(step - 1, max(-1, step - 1 - DAY_LOOKBACK), -1)]
+  def facing(dx, dy):
+    return ("r" if dx > 0 else "l") if abs(dx) >= abs(dy) else ("d" if dy > 0 else "u")
+  out = {}
+  for n, p in people.items():
+    x, y = p["movement"]
+    face, walking = "d", False
+    for k, m in enumerate(earlier):
+      prev = (m.get("persona", {}).get(n) or {}).get("movement")
+      if prev and list(prev) != [x, y]:
+        face, walking = facing(x - prev[0], y - prev[1]), k == 0
+        break
+    partner = next((c[0] for c in p.get("chat") or [] if c and c[0] != n and c[0] in people), None)
+    if partner and not walking:
+      px, py = people[partner]["movement"]
+      if (px, py) != (x, y):
+        face = facing(px - x, py - y)
+    # The probe's own asleep flag, written by reverie.py; runs without it fall back to a guess from the activity.
+    asleep = p["asleep"] if isinstance(p.get("asleep"), bool) else "sleep" in (p.get("description") or "").lower()
+    out[n] = [x, y, p.get("pronunciatio"), face, walking and not asleep]
+  return out
+
+
+# A finished stay's snapshot never changes, so it is kept; only the stay still going (its end
+# keeps moving) is worked out again. Keyed by everything that picks the snapshot.
+_day_cache = collections.OrderedDict()
+DAY_CACHED = 5000
+
+
+def agent_day(sim, name):
+  """One agent's run as a strip of stays, each with where everyone stood a little after it
+  began, or at the start of a conversation they had there, for the map's Day view."""
+  stays = [x for x in activity_timeline(sim)["agents"].get(name, []) if x[1] - x[0] >= DAY_MIN_STAY]
+  talks = [c for c in _run_log(sim, "conversations.jsonl", None, 0) if name in (c.get("speakers") or [])]
+  out = []
+  for start, end, place, action in stays:
+    convo = next((c for c in talks if start <= (c.get("step") or -1) <= end), None)
+    key = (sim, name, start, end, place, action, convo and convo["step"])
+    if key not in _day_cache:
+      step, move = _movement_near(sim, convo["step"] if convo else min(end, start + DAY_SETTLE), name)
+      _day_cache[key] = move and {"from": start, "to": end, "place": place, "action": action, "step": step,
+        "time": move.get("meta", {}).get("curr_time"), "people": _poses(sim, step, move),
+        **({"convo": {"step": convo["step"], "speakers": convo.get("speakers")}} if convo else {})}
+    _day_cache.move_to_end(key)
+    if _day_cache[key]:
+      out.append(_day_cache[key])
+  while len(_day_cache) > DAY_CACHED:
+    _day_cache.popitem(last=False)
+  return {"agent": name, "stays": out}
+
+
+def dashboard_day(request, sim):
+  """One agent's day, stay by stay, for the map's Day view."""
+  name = request.GET.get("agent", "")
+  meta = _read_json(f"storage/{sim}/reverie/meta.json") if SIM_NAME.match(sim) else None
+  if not meta or name not in meta.get("persona_names", []):
+    return JsonResponse({"error": "No such run or agent."}, status=404)
+  return JsonResponse(agent_day(sim, name))
+
+
+def agent_memory(sim, name):
+  """Every memory one agent has, as of its last save, plus the memories each
+  of its stance readings was based on. Reflections are told apart from other
+  thoughts by what they cite (see _is_reflection)."""
+  by_id = _saved_nodes(sim, name)
+  nodes = []
+  for node_id, n in by_id.items():
+    kind = "reflection" if _is_reflection(n, by_id) else n.get("type")
+    # A chat's filling is its lines; anything else's is the ids it was drawn from.
+    filling = n.get("filling") or []
+    nodes.append({"id": node_id, "kind": kind, "created": n.get("created"),
+                  "description": n.get("description"), "poignancy": n.get("poignancy"),
+                  "count": n.get("node_count", 0),
+                  "filling": [f for f in filling if isinstance(f, str) and f in by_id],
+                  **({"lines": filling} if n.get("type") == "chat" else {})})
+  nodes.sort(key=lambda n: -n["count"])  # newest first: node_count grows as memories are added
+  # The whole file, not a tail: any reading on the stance chart can be clicked.
+  readings = []
+  try:
+    with open(f"storage/{sim}/experiment/opinions.jsonl", encoding="utf-8") as f:
+      for line in f:
+        if name not in line:
+          continue
+        try:
+          r = json.loads(line)
+        except ValueError:
+          continue  # a line still being written
+        if r.get("name") == name and r.get("evidence"):
+          # Each memory's cosine to the stance question, and the agent's own quoted lines'.
+          sel = r.get("selection") or {}
+          readings.append({"step": r.get("step"), "time": r.get("time"), "score": r.get("score"),
+                           "scale": r.get("scale"), "evidence": r["evidence"],
+                           "cos": {m["id"]: m.get("cos") for m in sel.get("memories") or [] if m.get("id")},
+                           "quoted": [q.get("cos") for q in sel.get("quoted") or []]})
+  except OSError:
+    pass
+  meta = _read_json(f"storage/{sim}/reverie/meta.json", {})
+  return {"name": name, "saved_time": meta.get("curr_time"), "nodes": nodes, "readings": readings}
+
+
+def dashboard_memory(request, sim):
+  """One agent's whole memory, for the Memory tab."""
+  name = request.GET.get("agent", "")
+  # Only an agent of this run: the name becomes part of a file path.
+  try:
+    agents = os.listdir(f"storage/{sim}/personas") if SIM_NAME.match(sim) else []
+  except OSError:
+    agents = []
+  if name not in agents:
+    return JsonResponse({"error": "No such run or agent."}, status=404)
+  return JsonResponse(agent_memory(sim, name))
+
+
+REFLECTION_DEPTH = 6  # deep enough for reflections on reflections; guards a cycle
+
+
+def _reflection_tree(node_id, by_id, whisper_of, seen, depth=0):
+  """A memory and, recursively, the memories it was drawn from. <seen> holds only this
+  branch's ancestors (a guard against cycles), so a source cited twice shows under both."""
+  n = by_id[node_id]
+  kind = "whisper" if node_id in whisper_of else (
+    "reflection" if _is_reflection(n, by_id) else n.get("type"))
+  out = {"id": node_id, "kind": kind, "created": n.get("created"),
+         "description": n.get("description")}
+  if kind == "whisper":
+    out["whisper_id"] = whisper_of[node_id]
+  if n.get("type") == "chat":
+    out["lines"] = n.get("filling") or []
+    return out
+  # A reflection cited by another is sent without its sources: it has its own entry, and
+  # the page expands it from there. Copying them under every citation made long runs'
+  # payload hundreds of MB.
+  if kind == "reflection" and depth > 0:
+    return out
+  kids = list(dict.fromkeys(i for i in n.get("filling") or [] if isinstance(i, str) and i in by_id and i not in seen))
+  if depth < REFLECTION_DEPTH:
+    kids.sort(key=lambda i: by_id[i].get("created") or "", reverse=True)
+    out["children"] = [_reflection_tree(i, by_id, whisper_of, seen | {i}, depth + 1) for i in kids]
+  return out
+
+
+def reflections(sim, names):
+  """Every saved reflection in a run with the memories it came from, newest first."""
+  whispers = _whispers(sim)
+  cited = collections.Counter()
+  for r in _read_jsonl(f"storage/{sim}/experiment/opinions.jsonl"):
+    for node_id in r.get("evidence") or []:
+      cited[(r.get("name"), node_id)] += 1
+  out = []
+  for name in names:
+    by_id = _saved_nodes(sim, name)
+    whisper_of = {got["node_id"]: w["id"] for w in whispers
+                  for agent, got in (w.get("received") or {}).items()
+                  if agent == name and got.get("node_id")}
+    for node_id, n in by_id.items():
+      if not _is_reflection(n, by_id):
+        continue
+      tree = _reflection_tree(node_id, by_id, whisper_of, {node_id})
+      out.append({**tree, "agent": name, "poignancy": n.get("poignancy"),
+                  "count": n.get("node_count", 0), "cited": cited[(name, node_id)]})
+  out.sort(key=lambda r: (r.get("created") or "", r["count"]), reverse=True)
+  return out
+
+
+def dashboard_reflections(request, sim):
+  """Every agent's reflections and what each was drawn from, for the Reflections tab."""
+  meta = _read_json(f"storage/{sim}/reverie/meta.json") if SIM_NAME.match(sim) else None
+  if not meta:
+    return JsonResponse({"error": f"No saved run named {sim}."}, status=404)
+  return JsonResponse({"saved_time": meta.get("curr_time"),
+                       "reflections": reflections(sim, meta.get("persona_names", []))})
+
+
+def dashboard_timeline(request, sim):
+  """Where each agent was over the run, for the Activity chart."""
+  if not SIM_NAME.match(sim):
+    return JsonResponse({"error": "Bad run name."}, status=400)
+  return JsonResponse(activity_timeline(sim))
 
 
 def _backend_status(state):
@@ -296,6 +605,23 @@ def dashboard(request):
                 {"histories_json": json.dumps(histories)})
 
 
+LOG_FILES = (("conversations", "conversations.jsonl"), ("events", "events.jsonl"),
+             ("mentions", "whisper_mentions.jsonl"))
+
+
+def _held_counts(held, sim, start, logs):
+  """Row counts the page already holds, from its ?logs= version; zeros if it holds another run or a log shrank."""
+  parts = (held or "").split("|")
+  zeros = [0] * len(logs)
+  if len(parts) != 2 + len(logs) or parts[:2] != [sim, str(start)]:
+    return zeros
+  try:
+    counts = [int(x) for x in parts[2:]]
+  except ValueError:
+    return zeros
+  return counts if all(n <= len(rows) for n, rows in zip(counts, logs)) else zeros
+
+
 def dashboard_state(request):
   state = _read_json(STATE_FILE)
   status = _backend_status(state)
@@ -304,6 +630,10 @@ def dashboard_state(request):
           "run_env": _run_env(),
           "results": _tail_jsonl(RESULT_FILE, 40),
           "launch": _read_json(LAUNCH_FILE, {})}
+  # state.json outlives its run: only an idle or running one is live; a stopped one opens from the run menu.
+  if state and status not in ("idle", "running"):
+    state = None
+    data["results"] = []
   if state:
     personas = state.pop("personas", {})
     state["roster"] = [{k: personas[n].get(k) for k in ROSTER_FIELDS}
@@ -311,14 +641,29 @@ def dashboard_state(request):
     state["agent"] = personas.get(agent)
     sim = state["sim_code"]
     state["start_step"] = start = _run_start(sim)
+    opinions = _run_log(sim, "opinions.jsonl", None, start)
     if state["agent"]:
       state["agent"]["history"] = _view_history(sim, agent)
-    data["conversations"] = _run_log(sim, "conversations.jsonl", 300, start)
-    data["events"] = _run_log(sim, "events.jsonl", 300, start)
-    data["opinions"] = _opinions(sim, start)
-    data["whispers"] = _whispers(sim)
-    data["mentions"] = _mentions(sim, start)
+      state["agent"]["evidence"] = _stance_evidence(sim, agent, opinions)
+    data["opinions"] = _opinions(opinions)
+    data["whispers"] = whispers = _whispers(sim)
+    # Logs only grow: the page sends the row counts it holds (?logs=<version>) and gets just the rows
+    # past them; ?lean=1 (a saved run in view) gets none.
+    logs = [_read_jsonl(f"storage/{sim}/experiment/{name}") for _, name in LOG_FILES]
+    data["logs"] = "|".join([sim, str(start)] + [str(len(rows)) for rows in logs])
+    held = _held_counts(request.GET.get("logs"), sim, start, logs)
+    if request.GET.get("lean") == "1" or request.GET.get("logs") == data["logs"]:
+      data["logs_same"] = True
+    else:
+      data["logs_from"] = held
+      for (key, _), rows, n in zip(LOG_FILES, logs, held):
+        data[key] = [{**r, "inherited": (r.get("step") or 0) < start} for r in rows[n:]]
     data["network"] = network_summary(sim, state.get("persona_order", []), state["step"])
+    whisper_id = request.GET.get("whisper")
+    if not whisper_id or not any(w.get("id") == whisper_id and w.get("received") for w in whispers):
+      whisper_id = next((w.get("id") for w in reversed(whispers) if w.get("received")), None)
+    data["broadcast_diffusion"] = _broadcast_diffusion(
+      sim, state.get("persona_order", []), state["step"], whisper_id)
     # Results from before runs were tagged have no "sim"; keep showing those.
     data["results"] = [r for r in data["results"] if r.get("sim") in (None, sim)]
   data["sim"] = state
@@ -333,17 +678,112 @@ def _cost(row):
                          row.get("cached", 0), row.get("out", 0))
 
 
-# Rows parsed so far, read incrementally so each poll only parses new lines.
-_usage = {"offset": 0, "rows": []}
+# The usage log spans every run and grows per API call, so it is folded into running totals;
+# only the last day's rows are kept, for the recent-window figures.
+RECENT_SECS = 26 * 3600
 
 
-def _usage_rows():
+def _blank():
+  return {"calls": 0, "chat": 0, "embedding": 0, "errors": 0,
+          "in": 0, "cached": 0, "out": 0, "cost": 0.0}
+
+
+def _add(t, r):
+  t["calls"] += 1
+  t[r.get("kind", "chat")] = t.get(r.get("kind", "chat"), 0) + 1
+  t["errors"] += not r.get("ok", True)
+  for k in ("in", "cached", "out"):
+    t[k] += r.get(k, 0)
+  t["cost"] += r["cost"] or 0
+
+
+def _bucket(sums, at, r):
+  s = sums.setdefault(at, [0, 0, 0])
+  s[0] += r["cost"] or 0
+  s[1] += r.get("in", 0) + r.get("out", 0)
+  s[2] += 1
+
+
+class _UsageTotals:
+  """Running totals for one scope (all runs, or one run)."""
+
+  def __init__(self):
+    self.totals = _blank()
+    self.groups = {"persona": {}, "source": {}, "model": {}}
+    self.errors = collections.deque(maxlen=8)
+    self.hours, self.days, self.steps = {}, {}, {}
+    self.step_totals, self.step_span = _blank(), None
+    self.first = self.last = None
+
+  def add(self, r):
+    _add(self.totals, r)
+    if r.get("persona"):
+      _add(self.groups["persona"].setdefault(r["persona"], _blank()), r)
+    for key in ("source", "model"):
+      _add(self.groups[key].setdefault(r.get(key) or "other", _blank()), r)
+    if not r.get("ok", True):
+      self.errors.append({"ts": r["ts"], "model": r.get("model"), "status": r.get("status"),
+                          "error": r.get("error"), "persona": r.get("persona")})
+    hour = int(r["ts"] // 3600) * 3600
+    _bucket(self.hours, hour, r)
+    _bucket(self.days, _hour_day(hour), r)
+    if r.get("step") is not None:
+      _bucket(self.steps, r["step"], r)
+    if r.get("source") == "step":
+      _add(self.step_totals, r)
+      if r.get("step") is not None:
+        lo, hi = self.step_span or (r["step"], r["step"])
+        self.step_span = (min(lo, r["step"]), max(hi, r["step"]))
+    self.first = r["ts"] if self.first is None else self.first
+    self.last = r["ts"]
+
+  def scope(self, series):
+    groups = lambda g: sorted(({"name": k, **v} for k, v in g.items()), key=lambda x: -x["cost"])
+    return {"totals": dict(self.totals), "agents": groups(self.groups["persona"]),
+            "sources": groups(self.groups["source"]), "models": groups(self.groups["model"]),
+            "errors": list(self.errors)[::-1], "series": series}
+
+  def wall_series(self):
+    """Hourly buckets, or daily once the span exceeds 72 hours."""
+    if self.first is None:
+      return {"kind": "wall", "size": 3600, "points": []}
+    daily = self.last - self.first > 72 * 3600
+    return {"kind": "wall", "size": 86400 if daily else 3600,
+            "points": _fill(self.days if daily else self.hours, 86400 if daily else 3600, daily)}
+
+  def game_series(self, sec_per_step):
+    sums = {}
+    for step, (cost, tokens, calls) in self.steps.items():
+      s = sums.setdefault(int(step * sec_per_step // 3600) * 3600, [0, 0, 0])
+      s[0] += cost; s[1] += tokens; s[2] += calls
+    return {"kind": "game", "size": 3600, "sec_per_step": sec_per_step,
+            "points": _fill(sums, 3600, False)}
+
+
+def _usage_reset():
+  _usage.update(offset=0, all=_UsageTotals(), runs={}, recent=collections.deque(),
+                latency=collections.deque(maxlen=200), unpriced=set(), since=None)
+
+
+_usage = {"ino": None, "head": b""}
+_usage_reset()
+_usage_lock = threading.Lock()
+
+
+def _usage_read():
+  """Folds lines appended to the usage log since the last call into the totals."""
   try:
-    size = os.path.getsize(USAGE_FILE)
+    st = os.stat(USAGE_FILE)
+    with open(USAGE_FILE, "rb") as f:
+      head = f.read(256)
   except OSError:
-    return []
-  if size < _usage["offset"]:
-    _usage.update(offset=0, rows=[])  # file was replaced
+    return
+  size = st.st_size
+  # Reset if the file was replaced or rewritten rather than appended to.
+  if (size < _usage["offset"] or st.st_ino != _usage["ino"]
+      or head[:len(_usage["head"])] != _usage["head"]):
+    _usage_reset()
+  _usage.update(ino=st.st_ino, head=head)
   if size > _usage["offset"]:
     with open(USAGE_FILE, "rb") as f:
       f.seek(_usage["offset"])
@@ -353,78 +793,170 @@ def _usage_rows():
     for line in complete.decode("utf-8", "replace").splitlines():
       try:
         row = json.loads(line)
-      except ValueError:
-        continue
+        row["ts"] = float(row["ts"])
+      except (ValueError, KeyError, TypeError):
+        continue  # a malformed row; the rest of the chunk still counts
       row["cost"] = _cost(row)
-      _usage["rows"].append(row)
-  return _usage["rows"]
+      _usage["since"] = row["ts"] if _usage["since"] is None else _usage["since"]
+      _usage["all"].add(row)
+      _usage["runs"].setdefault(row.get("sim"), _UsageTotals()).add(row)
+      _usage["recent"].append(row)
+      if row.get("ok") and row.get("kind") == "chat" and row.get("secs") is not None:
+        _usage["latency"].append(row["secs"])
+      if row["cost"] is None:
+        _usage["unpriced"].add(row.get("model"))
+  recent = _usage["recent"]
+  while recent and recent[0]["ts"] < time.time() - RECENT_SECS:
+    recent.popleft()
 
 
 def _totals(rows):
-  t = {"calls": len(rows), "chat": 0, "embedding": 0, "errors": 0,
-       "in": 0, "cached": 0, "out": 0, "cost": 0.0}
+  t = _blank()
   for r in rows:
-    t[r.get("kind", "chat")] = t.get(r.get("kind", "chat"), 0) + 1
-    t["errors"] += not r.get("ok", True)
-    for k in ("in", "cached", "out"):
-      t[k] += r.get(k, 0)
-    t["cost"] += r["cost"] or 0
+    _add(t, r)
   return t
 
 
 def _group(rows, key):
   groups = {}
   for r in rows:
-    groups.setdefault(r.get(key) or "other", []).append(r)
-  return sorted(({"name": k, **_totals(v)} for k, v in groups.items()),
-                key=lambda g: -g["cost"])
+    _add(groups.setdefault(r.get(key) or "other", _blank()), r)
+  return sorted(({"name": k, **v} for k, v in groups.items()), key=lambda g: -g["cost"])
 
 
-def dashboard_usage(request):
-  rows = _usage_rows()
-  sim = request.GET.get("sim") or (_read_json(STATE_FILE) or {}).get("sim_code")
-  sec_per_step = (_read_json(f"storage/{sim}/reverie/meta.json", {}) or {}).get("sec_per_step") or 10
-  now = time.time()
-  midnight = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
-  run_rows = [r for r in rows if r.get("sim") == sim]
-  recent = [r for r in rows if r["ts"] > now - 300]
+def _local_day(ts):
+  """Local midnight at or before <ts>."""
+  return int(time.mktime(time.localtime(ts)[:3] + (0, 0, 0, 0, 0, -1)))
 
-  # Average cost per game hour over the steps this run has simulated.
-  steps = [r["step"] for r in run_rows if r.get("source") == "step"
-           and r.get("step") is not None]
-  step_cost = sum(r["cost"] or 0 for r in run_rows if r.get("source") == "step")
-  game_hours = ((max(steps) - min(steps) + 1) * sec_per_step / 3600
-                if steps else 0)
 
-  ok_chat = [r["secs"] for r in rows if r.get("ok") and r.get("kind") == "chat"][-200:]
-  ok_chat_sorted = sorted(ok_chat)
-  return JsonResponse({
-    "since": rows[0]["ts"] if rows else None,
-    "sim": sim,
-    "run": _totals(run_rows),
-    "today": _totals([r for r in rows if r["ts"] >= midnight]),
-    "all": _totals(rows),
-    "last5": {**_totals(recent), "minutes": 5},
-    "per_game_hour": step_cost / game_hours if game_hours else None,
-    "game_hours": game_hours,
-    "latency": {
-      "avg": sum(ok_chat) / len(ok_chat) if ok_chat else None,
-      "p95": ok_chat_sorted[int(len(ok_chat_sorted) * 0.95)] if ok_chat else None,
-      "n": len(ok_chat)},
-    "agents": _group([r for r in run_rows if r.get("persona")], "persona"),
-    "sources": _group(run_rows, "source"),
+@functools.lru_cache(maxsize=4096)
+def _hour_day(hour):
+  return _local_day(hour)
+
+
+def _fill(sums, size, local_days=False):
+  """[[bucket start, cost, tokens, calls], ...] from {bucket start: sums},
+  zero-filled between the first and last bucket."""
+  if not sums:
+    return []
+  out, b = [], min(sums)
+  while b <= max(sums):
+    out.append([b, *sums.get(b, [0, 0, 0])])
+    # Days can be 23 or 25 hours across a DST change.
+    b = _local_day(b + 26 * 3600) if local_days else b + size
+  return out
+
+
+def _scope(rows, series):
+  return {
+    "totals": _totals(rows),
+    "agents": _group([r for r in rows if r.get("persona")], "persona"),
+    "sources": _group(rows, "source"),
     "models": _group(rows, "model"),
-    "unpriced": sorted({r.get("model") for r in rows if r["cost"] is None}),
     "errors": [{"ts": r["ts"], "model": r.get("model"),
                 "status": r.get("status"), "error": r.get("error"),
                 "persona": r.get("persona")}
                for r in rows if not r.get("ok", True)][-8:][::-1],
-    "prices": {k: list(v) for k, v in PRICES.items()},
-  })
+    "series": series,
+  }
+
+
+def _wall_series(rows):
+  """Hourly buckets, or daily once the span exceeds 72 hours."""
+  if not rows:
+    return {"kind": "wall", "size": 3600, "points": []}
+  size = 3600 if rows[-1]["ts"] - rows[0]["ts"] <= 72 * 3600 else 86400
+  sums = {}
+  for r in rows:
+    _bucket(sums, _local_day(r["ts"]) if size == 86400 else int(r["ts"] // size) * size, r)
+  return {"kind": "wall", "size": size, "points": _fill(sums, size, size == 86400)}
+
+
+# A saved run made on another machine has no rows in this one's usage log, but its own
+# experiment/llm_calls.jsonl records every call with its model and tokens, so its totals
+# come from there. Only the run's own calls: a fork's file carries its parent's too.
+_logged_usage = {}  # sim -> (mtime, _UsageTotals)
+
+
+def _run_usage(sim):
+  path = f"storage/{sim}/experiment/llm_calls.jsonl"
+  if not SIM_NAME.match(sim or ""):
+    return None
+  try:
+    mtime = os.path.getmtime(path)
+  except OSError:
+    return None
+  hit = _logged_usage.get(sim)
+  if hit and hit[0] == mtime:
+    return hit[1]
+  run = _UsageTotals()
+  with open(path, encoding="utf-8") as f:
+    for line in f:
+      try:
+        r = json.loads(line)
+        ts = datetime.datetime.fromisoformat(r["recorded_at"]).timestamp()
+      except (ValueError, KeyError, TypeError):
+        continue
+      if r.get("run") != sim:
+        continue
+      u = r.get("usage") or {}
+      row = {"ts": ts, "kind": r.get("kind"), "provider": r.get("provider"), "model": r.get("model"),
+             "in": u.get("input_tokens") or 0, "out": u.get("output_tokens") or 0,
+             "cached": u.get("cached_tokens") or 0, "secs": u.get("seconds"),
+             "ok": r.get("status") == "ok", "sim": sim, "persona": r.get("agent"),
+             "source": r.get("source"), "step": r.get("step"), "error": r.get("error")}
+      row["cost"] = _cost(row)
+      run.add(row)
+  _logged_usage[sim] = (mtime, run)
+  return run
+
+
+def dashboard_usage(request):
+  sim = request.GET.get("sim") or (_read_json(STATE_FILE) or {}).get("sim_code")
+  sec_per_step = (_read_json(f"storage/{sim}/reverie/meta.json", {}) or {}).get("sec_per_step") or 10
+  now = time.time()
+  midnight = _local_day(now)
+  with _usage_lock:
+    _usage_read()
+    every, run = _usage["all"], _usage["runs"].get(sim)
+    # A saved run being viewed: its own call log when that holds more than this machine saw of
+    # it (a run made elsewhere, then resumed or interviewed here). The live run keeps to the
+    # local log, so its growing call file isn't reread every poll.
+    logged = _run_usage(sim) if request.GET.get("sim") else None
+    if logged and (not run or logged.totals["calls"] > run.totals["calls"]):
+      run = logged
+    run = run or _UsageTotals()
+    today_rows = [r for r in _usage["recent"] if r["ts"] >= midnight]
+    recent = [r for r in _usage["recent"] if r["ts"] > now - 300]
+    span = run.step_span
+    game_hours = (span[1] - span[0] + 1) * sec_per_step / 3600 if span else 0
+    ok_chat = list(_usage["latency"])
+    ok_chat_sorted = sorted(ok_chat)
+    return JsonResponse({
+      "since": _usage["since"],
+      "sim": sim,
+      "run": dict(run.totals),
+      "today": _totals(today_rows),
+      "all": dict(every.totals),
+      "last5": {**_totals(recent), "minutes": 5},
+      "game_hours": game_hours,
+      # Per-game-hour figures use step calls only.
+      "steps": dict(run.step_totals),
+      "latency": {
+        "avg": sum(ok_chat) / len(ok_chat) if ok_chat else None,
+        "p95": ok_chat_sorted[int(len(ok_chat_sorted) * 0.95)] if ok_chat else None,
+        "n": len(ok_chat)},
+      "scopes": {"run": run.scope(run.game_series(sec_per_step)),
+                 "today": _scope(today_rows, _wall_series(today_rows)),
+                 "all": every.scope(every.wall_series())},
+      "unpriced": sorted(_usage["unpriced"], key=str),
+      "prices": {k: list(v) for k, v in PRICES.items()},
+    })
 
 
 def dashboard_log(request):
-  return JsonResponse({"lines": _tail_lines(BACKEND_LOG, 300)})
+  # Enough for several runs; the page groups them by run.
+  return JsonResponse({"lines": _tail_lines(BACKEND_LOG, 2000, max_bytes=1024 * 1024)})
 
 
 @require_POST
