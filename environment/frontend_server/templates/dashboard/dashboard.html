@@ -278,7 +278,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .open-name { grid-column: 1; grid-row: 1; align-self: center; margin: 0; padding-left: var(--card-x); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-head); font-weight: var(--w-medium); color: var(--ink-head); }
 #inspector > .tabs { grid-column: 2; grid-row: 1; justify-content: flex-end; padding: 0 var(--card-x) 0 0; }
 #inspector > .pane { grid-column: 1 / -1; grid-row: 4; min-height: 0; }
-.agent-strip { display: flex; gap: 6px; padding: var(--space-1) var(--card-x) var(--space-3); }
+.agent-strip { display: flex; gap: 6px; padding: 0 var(--card-x) var(--space-3); }  /* top in line with the memory card beside it */
 .chip-agent { flex: 1 1 0; min-width: 0; justify-content: center; display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 2px; border: 2px solid transparent; border-radius: 10px; background: var(--hover); cursor: pointer; font-size: var(--fs-sub); font-weight: var(--w-medium); color: var(--who); transition: background-color 120ms ease-out, border-color 120ms ease-out; }
 .chip-agent:hover { background: var(--paper); }
 .chip-agent:disabled { cursor: default; opacity: .6; }
@@ -495,7 +495,6 @@ pre, .mono { font-family: var(--mono); font-size: var(--fs-meta); line-height: 1
 .reader-flag { flex: none; font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--amber); white-space: nowrap; }
 .chat { display: grid; gap: var(--space-3); }
 .chat-stance { margin: var(--space-5) auto 0; width: min(100%, 320px); display: grid; gap: var(--space-1); font-size: var(--fs-meta); }
-.cs-head { color: var(--faint); text-align: center; margin-bottom: 2px; }
 .cs-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 28px 14px 28px 92px; align-items: center; gap: var(--space-2); color: var(--muted); }
 .cs-row img { width: 20px; height: 20px; image-rendering: pixelated; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--who); }
 .cs-name { color: var(--who); font-weight: var(--w-medium); }
@@ -959,9 +958,12 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
 .social-legend .sep { flex-basis: 100%; height: 0; }
 @media (min-width: 1101px) {
   #social-card:not([hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); padding: 0; background: none; }
-  .social-panel { min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--inner-x); background: var(--hover); border-radius: var(--radius-card); }
+  /* The plot spans the same height as the stance chart's; the hint shares the legend's row below it. */
+  .social-panel { min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1) var(--inner-x) var(--space-2); background: var(--hover); border-radius: var(--radius-card); }
   .social-panel > .social-body { flex: 1; }
-  #social-card .social-legend { flex: none; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3); overflow: visible; }
+  .social-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+  .social-foot > .panel-hint { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #social-card .social-legend { flex: none; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1) var(--space-3); overflow: visible; }
 }
 
 /* ---------- whisper chart ---------- */
@@ -1089,21 +1091,15 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 /* Knowledge: every agent's memories on one map, by meaning or by topic over time. */
 #p-refl:has(> .kn-card) { display: flex; flex-direction: column; overflow: hidden; }
 .kn-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-/* Along the map's bottom: the dials at the left, then the key and the zoom at the right. */
+/* Along the map's bottom right: the dials. */
 .kn-foot { position: absolute; left: var(--inner-x); right: var(--inner-x); bottom: var(--space-2); z-index: 2; display: flex; align-items: flex-end; gap: var(--space-3); pointer-events: none; }
 .kn-foot > * { pointer-events: auto; }
-.kn-foot .pm-mini, .kn-foot .pm-zoom { position: relative; left: auto; right: auto; bottom: auto; flex: none; }
-.kn-foot .pm-zoom { margin-left: auto; }
-.kn-ctls { flex: none; display: flex; align-items: flex-end; gap: var(--space-3); }
+.kn-ctls { flex: none; margin-left: auto; display: flex; align-items: flex-end; gap: var(--space-3); }
 /* The arc is open at the bottom, so the name tucks up into it. */
 .kn-dial-box { display: flex; flex-direction: column; align-items: center; }
 .kn-dial-box > .kn-ctl-name { position: relative; z-index: 1; margin-top: -7px; }
 .kn-dial-box.off { opacity: .4; }
 .kn-ctl-name { font-size: var(--fs-axis); color: var(--muted); white-space: nowrap; }
-/* The key, right-aligned by the zoom on the dials' names' line; short of room it wraps upward, still right-aligned. */
-.kn-foot > .kn-key { margin-left: auto; min-width: 0; line-height: 1.1; justify-content: flex-end; row-gap: 3px; white-space: nowrap; }
-.kn-foot > .kn-key + .pm-zoom { margin-left: 0; }
-.kn-sized-n { margin-right: calc(var(--space-1) - var(--space-2)); }
 /* The dials' names with a tight line box, so the text sits as low as the zoom buttons' bottom. */
 .kn-foot .kn-ctl-name { line-height: 1.1; }
 .kn-r2 { display: grid; gap: 2px; }
@@ -1118,7 +1114,8 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 .kn-r2-track input:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { background: var(--ink); }
 .kn-r2-track input::-moz-range-track { background: none; }
 .kn-r2-track input::-moz-range-thumb { pointer-events: auto; width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--muted); cursor: grab; }
-.kn-dial { align-self: center; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: grab; touch-action: none; outline: none; }
+/* 82px: three 26px buttons and their gaps, so a zoom stack beside a dial matches its height. */
+.kn-dial { align-self: center; width: 82px; height: 82px; border-radius: 50%; background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: grab; touch-action: none; outline: none; }
 .kn-dial:active { cursor: grabbing; }
 .kn-dial:focus-visible { box-shadow: 0 0 0 2px var(--faint); }
 .kn-dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1128,17 +1125,17 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 .kn-dial-v { fill: var(--ink); font-size: 11px; font-weight: var(--w-medium); font-variant-numeric: tabular-nums; }
 /* Until a topic or idea is picked, the Closest dial is there but does nothing. */
 .kn-dial.off { cursor: default; }
-/* The mini map at the map's top right, under the filter button, as wide as the zoom buttons. */
+/* The mini map at the map's top right, under the filter button. */
 .kn-stage > .kn-mini { left: auto; right: var(--kn-edge); top: var(--space-2); bottom: auto; }
 .kn-lit { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; margin-left: var(--space-2); font-size: var(--fs-meta); color: var(--muted); }
 .kn-lit > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kn-lit .w-link { flex: none; }
 .kn-scope { flex: 1; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-:is(.kn-scope, .kn-who) > button:not(.kn-lens-focus) { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; opacity: .45; }
+:is(.kn-scope, .kn-who) > button:not(.kn-lens-clear) { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; opacity: .45; }
 :is(.kn-scope, .kn-who) > button[aria-pressed="true"] { opacity: 1; }
 /* Faces, whose, and Focus span the Lens column below, Focus's right edge level with When's handle at full range. */
 .kn-who { flex: none; width: calc(236px - var(--space-1)); display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.kn-who > .kn-lens-focus { margin-left: auto; }
+.kn-who > .kn-lens-clear { margin-left: auto; }
 .kn-scope .faces { padding: 0; min-width: 0; }
 .kn-scope .faces img { width: 24px; height: 24px; }
 .kn-scope .faces.pack { --pack: 28px; margin: 0; }
@@ -1159,7 +1156,7 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 .kn-trace { display: inline-flex; gap: var(--space-2); align-items: baseline; font-size: var(--fs-meta); color: var(--muted); }
 /* The Lens and the topics in a rail down the left; the map takes the rest, out to the card's right edge. */
 .kn-body { flex: 1; min-height: 180px; display: grid; grid-template-columns: 236px minmax(0, 1fr); margin: 0 calc(-1 * var(--inner-x)) var(--space-2) 0; }
-/* --kn-edge: the stage runs to the card's edge; this brings the mini map and zoom in line with the filter button above. */
+/* --kn-edge: the stage runs to the card's edge; this brings the mini map and dials in line with the filter button above. */
 .kn-body .kn-stage { margin: 0; min-height: 0; --kn-edge: calc(var(--inner-x) - var(--space-2)); }
 .kn-body .kn-foot { right: var(--kn-edge); }
 .kn-rail { min-height: 0; display: flex; flex-direction: column; padding-right: var(--space-3); }
@@ -1170,6 +1167,7 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
   -webkit-mask-image: var(--fade-x), var(--fade-y); -webkit-mask-composite: source-in;
   mask-image: var(--fade-x), var(--fade-y); mask-composite: intersect; }
 .kn-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; font-size: var(--fs-axis); color: var(--muted); }
+.kn-top .kn-key { flex-wrap: nowrap; white-space: nowrap; }
 .kn-key span { display: inline-flex; align-items: center; gap: 4px; }
 .kn-sized { color: var(--faint); }
 .kn-pass { stroke: var(--amber); stroke-width: 1.5; fill: none; }
@@ -1219,7 +1217,8 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 /* The Lens fills the rail: steering on top, the topics to steer by below it, scrolling as one. */
 .kn-lens { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--fs-meta); }  /* top padding = the gap between its parts */
 .kn-lens > * { flex: none; }
-.kn-tops-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: var(--space-1); color: var(--faint); }
+.kn-tops-head { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-1); color: var(--faint); }
+.kn-tops-head > .kn-lens-focus:not([aria-disabled="true"]) { color: var(--ink); }
 /* The list scrolls on its own, under the slider, with the panes' fades: bottom while more is below, top once scrolled. */
 .kn-lens > .kn-tops { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding-bottom: var(--space-4);
   --fade-t: 0px; --fade-b: var(--space-6);
@@ -1253,7 +1252,7 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 /* The data panel, over the map's right side while something is lit. */
 @keyframes kn-in { from { opacity: 0; transform: translateX(12px); } }
 /* Provenance map: edge to edge, fading toward every edge, controls outside the fade. */
-.pm-view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pm-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }  /* not clipped: the stage runs out past it to the card edges */
 .pm-stage { position: relative; flex: 1; min-height: 160px; overflow: hidden; margin: 0 calc(-1 * var(--inner-x)) var(--space-2); cursor: grab; touch-action: none; user-select: none; }
 .pm-stage.dragging { cursor: grabbing; }
 .pm-fade { position: absolute; inset: 0; overflow: hidden;
@@ -1262,7 +1261,6 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
   mask-image: linear-gradient(to right, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent), linear-gradient(to bottom, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent);
   mask-composite: intersect; }
 .pm-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.pm-steps { color: var(--muted); font-size: var(--fs-meta); margin-right: calc(-1 * var(--space-1)); }
 .pm-svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .pm-edge { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-opacity: .6; }
 .pm-edge.on { stroke-opacity: 1; }
@@ -1270,9 +1268,12 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 .pm-dot { cursor: pointer; }
 .pm-dot.on { stroke: var(--ink); stroke-width: 2; }
 /* Zoom bottom right, its right edge in line with Back; the mini map bottom left. */
-.pm-zoom { position: absolute; right: var(--inner-x); bottom: var(--space-2); z-index: 2; display: flex; align-items: center; gap: 2px; }
-.pm-zoom > .w-link { margin-right: var(--space-3); }
-.pm-zoom .btn { height: var(--control-sm); min-width: var(--control-sm); padding: 0 var(--space-2); font-size: var(--fs-meta); }
+.pm-nodes button { display: grid; place-items: center; height: 20px; padding-block: 0; }  /* the text switch's height beside it */
+.pm-nodes .tool-icon { width: 14px; height: 14px; }
+/* The Steps dial at the bottom right; the zoom stacked at the bottom left. */
+.pm-zoom { position: absolute; left: var(--inner-x); bottom: var(--space-2); z-index: 2; display: flex; flex-direction: column; gap: 2px; }
+.pm-zoom .btn { display: grid; place-items: center; width: 26px; padding: 0; font-size: var(--fs-meta); line-height: 1; }
+.pm-dials { position: absolute; right: var(--inner-x); bottom: var(--space-2); z-index: 2; }
 .pm-mini { position: absolute; left: var(--inner-x); bottom: var(--space-2); z-index: 2; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-inner); background: var(--panel); cursor: pointer; }
 .pm-mini[hidden] { display: none; }
 .pm-mini-canvas, .pm-mini-canvas .pm-box { pointer-events: none; }
@@ -1283,7 +1284,8 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
   background: var(--hover); text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .pm-box .convo-top .pair { font-size: var(--fs-body); }
 .pm-box .convo-sum { display: block; overflow: visible; }
-.pm-more { justify-self: end; font-size: var(--fs-meta); color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+.pm-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); font-size: var(--fs-axis); color: var(--faint); }
+.pm-more { flex: none; font-size: var(--fs-meta); color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
 .pm-closed { fill: none; stroke: var(--faint); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
 .pm-top .kn-scope { gap: var(--space-2); }
 .pm-head { min-width: 0; display: grid; }
@@ -1292,32 +1294,40 @@ dialog p { margin: 0 0 16px; color: var(--muted); font-size: var(--fs-sub); }
 /* One header for both maps: the same height, face, title and filter button in the same places. */
 #activity .reader > .reader-bar.pm-top { height: 48px; padding: 10px 0 0; align-items: flex-start; }
 #activity .reader > .reader-bar:is(.pm-top, .kn-top) :is(.convo-date, .pm-title) { line-height: 24px; margin-left: var(--space-1); }
-#activity .reader > .reader-bar.pm-top :is(.reader-acts, .convo-tools) { margin-top: -1px; }
+/* Controls 8px from the top and 8px apart, as in the memory map's header. */
+#activity .reader > .reader-bar.pm-top .reader-acts { margin-top: -2px; gap: var(--space-2); }
 .pm-title { flex: none; }
 .pm-meta { min-width: 0; margin: -4px 0 0 var(--space-1); line-height: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-axis); color: var(--faint); }
-.convo-menu.pm-menu { display: block; width: 240px; max-height: none; }
-.pm-menu .seg { display: flex; margin: 0 var(--space-1) var(--space-1); }
-.pm-menu .seg button { flex: 1; white-space: nowrap; }
-.pm-menu .menu-head { padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--faint); }
-.pm-menu-sum { padding: var(--space-2); font-size: var(--fs-meta); color: var(--muted); }
-.pm-box:hover { background: var(--paper); }
 .pm-box.root, .pm-box.on { box-shadow: inset 0 0 0 1.5px var(--who); }
+/* The reflection or reading the map is about: tinted in the agent's colour, so it never reads as one of its sources. */
+.pm-box.root { background: color-mix(in srgb, var(--who) 18%, var(--hover)); }
+.pm-root-ring { fill: color-mix(in srgb, var(--who) 22%, transparent); stroke: var(--who); stroke-width: 1.5; pointer-events: none; }
+/* What the search box found; the rest fade. */
+.pm-box.found { box-shadow: inset 0 0 0 2px var(--ink); }
+.pm-dot.found { stroke: var(--ink); stroke-width: 2; }
 .pm-box.lit { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--who) 55%, var(--line)); }
 .pm-box:is(.reflection, .reading) .convo-top .pair { color: var(--who); }
-/* The grid: shaded columns by time, 56px apart for the arrows. */
+/* The grid: columns by time, 56px apart for the arrows. */
 .pm-grid .pm-cols { position: relative; display: flex; align-items: center; gap: 56px; width: max-content; padding: var(--space-5); }
 .pm-col { display: flex; flex-direction: column; gap: var(--space-1); }
 .pm-axis { position: relative; flex: none; height: 19px; margin: 0 calc(-1 * var(--inner-x)) var(--space-1); overflow: hidden; }
 .pm-axis span { position: absolute; top: 0; line-height: 13px; transform: translateX(-50%); font-size: var(--fs-axis); color: var(--faint); white-space: nowrap; }
 .pm-axis span::after { content: ""; position: absolute; left: 50%; top: 14px; height: 5px; border-left: 1px solid var(--faint); }
 .pm-axis span[hidden] { display: none; }
-.pm-group { display: flex; flex-direction: column; gap: var(--space-2); width: 200px; padding: var(--space-2); border-radius: var(--radius-card); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+/* A day's cards stand on their own, 20px apart so links can thread between them. */
+.pm-group { display: flex; flex-direction: column; gap: 20px; width: 200px; }
 .pm-grid .pm-box { position: static; width: auto; }
 .pm-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .pm-links path { fill: none; stroke: var(--faint); stroke-width: 1.5; }
 .pm-links path.on { stroke: var(--who); }
 .pm-links .head { fill: var(--faint); stroke: none; }
 .pm-links .head.on { fill: var(--who); }
+/* A solid connector just outside the card's edge (the card would hide half), ringed in panel so it stands off any line under it. */
+.pm-links .port { fill: var(--muted); stroke: var(--panel); stroke-width: 2; }
+.pm-links .port.on { fill: var(--who); }
+/* Off the picked memory's path: faded, so the path reads on its own. */
+:is(.pm-links .dim, .pm-edge.dim) { opacity: .2; }
+:is(.pm-box, .pm-dot).dim { opacity: .35; }
 .reader-acts .seg button { white-space: nowrap; }
 .pm-head-links { margin: 0 0 0 auto; flex: none; }
 /* The pinned row already names the first section. */
@@ -1506,9 +1516,12 @@ body { background: var(--panel); }
 #activity .pane :is(.pill, .convo-tools .btn.icon, .log-tools .btn.icon, .w-bar .btn.icon, .reader-bar .back, .pm-zoom .btn, .kn-lens-focus) {
   height: 26px; border: 1px solid var(--line); border-radius: 8px; background: var(--lift);
 }
-#activity .pane :is(.convo-tools .btn.icon, .log-tools .btn.icon, .w-bar .btn.icon, .pm-zoom .btn.icon) { width: 26px; min-width: 26px; padding: 0; }
+#activity .pane :is(.convo-tools .btn.icon, .log-tools .btn.icon, .w-bar .btn.icon) { width: 26px; min-width: 26px; padding: 0; }
 /* A reflection's or stance reading's map: its zoom in the same spot as the memory map's. */
-#p-refl :not(.kn-foot) > .pm-zoom { right: calc(var(--inner-x) - var(--space-2)); }
+#p-refl .pm-dials { right: calc(var(--inner-x) - var(--space-2)); }
+/* The zoom stack in the corner, the mini map just right of it. */
+#p-refl .pm-stage > .pm-zoom { left: calc(var(--inner-x) - var(--space-2)); }
+#p-refl .pm-stage > .pm-mini { left: calc(var(--inner-x) - var(--space-2) + 26px + var(--space-2)); }
 #activity .pane .pill button { border-radius: 6px; }
 /* Tab-row search: closed it looks like a tab; open it's a field in the same spot with no clear button. */
 #activity .tabs-search > .search-line:not(.open):hover,
@@ -1725,7 +1738,7 @@ body { background: var(--panel); }
         <div class="social-head">
           <h2 id="social-heading">Who talks with whom</h2>
         </div>
-        <div class="social-panel"><div class="panel-hint" id="social-hint">Select two agents to read their conversations.</div><div class="social-body"><div id="social-network"></div></div><div class="social-legend" id="social-legend"></div></div>
+        <div class="social-panel"><div class="social-body"><div id="social-network"></div></div><div class="social-foot"><div class="panel-hint" id="social-hint">Select two agents to read their conversations.</div><div class="social-legend" id="social-legend"></div></div></div>
       </section>
       <section class="wf" id="whisper-form-card" hidden aria-labelledby="w-heading">
         <div class="stance-head"><h2 id="w-heading">New whisper</h2></div>
@@ -1749,7 +1762,7 @@ body { background: var(--panel); }
           <div class="search-line" data-for="p-convos" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Search</span><input class="log-search" id="convo-q" type="search" placeholder="Search" aria-label="Search conversations"></div>
           <div class="search-line" data-for="p-console" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Search</span><input class="log-search" id="c-q" type="search" placeholder="Search" aria-label="Search console results"></div>
           <div class="search-line" data-for="p-events" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Search</span><input class="log-search" id="w-q" type="search" placeholder="Search" aria-label="Search whispers"></div>
-          <div class="search-line" data-for="p-refl" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Steer map</span><input class="log-search" id="mem-q" type="search" placeholder="Steer map" aria-label="Search memories; Enter steers the map by it"></div>
+          <div class="search-line" data-for="p-refl" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label" id="mem-q-label">Steer map</span><input class="log-search" id="mem-q" type="search" placeholder="Steer map" aria-label="Search memories; Enter steers the map by it"></div>
           <div class="search-line" data-for="p-log" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Search</span><input class="log-search" id="log-q" type="search" placeholder="Search" aria-label="Search the log"></div>
           <div class="u-kpis" id="usage-kpis"></div>
         </span>
@@ -2426,7 +2439,7 @@ function convoStances(c, speakers) {
     const v = (x, r) => `<span class="cs-v" data-tip="${esc(`${x ?? "–"} · ${netStanceWord(x)}\n${when(r)}`)}">${x ?? "–"}</span>`;
     return `<div class="cs-row" style="--who:${agentColor(n)}"><img src="${sprite(n)}" alt=""><span class="cs-name">${esc(firstName(n))}</span>${v(b, before)}<span class="cs-arrow">→</span>${v(a, after)}<span class="cs-d${d > 0 ? " up" : d < 0 ? " down" : ""}">${d == null ? (after ? "" : "no reading after yet") : d ? `${d > 0 ? "+" : ""}${d}` : "no change"}</span></div>`;
   }).join("");
-  return rows ? `<div class="chat-stance"><div class="cs-head" data-tip="${esc("Before and after\nEach one's last stance reading before the conversation and their first after it, 0 (against) to 100 (for). Other things happen in between, so a change isn't the talk's doing alone.")}">Stance before → after</div>${rows}</div>` : "";
+  return rows ? `<div class="chat-stance" data-tip="${esc("Stance before and after\nEach one's last stance reading before the conversation and their first after it, 0 (against) to 100 (for). Other things happen in between, so a change isn't the talk's doing alone.")}">${rows}</div>` : "";
 }
 
 
@@ -2552,7 +2565,9 @@ function loadReflections() {
 // sources goes back in time. Meaning: placed by what they say (see dashboard_meaning); near is
 // similar wording or topic, not cause. Arrows are only the recorded links, in either layout.
 const MAP_KIND = {reading: "Stance reading", reflection: "Reflection", thought: "Thought", chat: "Conversation", event: "Event"};
-let mapDepth = 2, mapLayout = "time", mapNodes = "boxes", mapPick = null, mapMenu = false;
+let mapDepth = 2, mapLayout = "time", mapNodes = "boxes", mapPick = null;
+let mapMaxDepth = 1;  // the open map's furthest step back: the Steps dial's top, which shows it all
+let mapSteps = false;  // whether the open map goes back more than one step; if not, the dial rests
 // Nodes opened by a click past the depth; kept for one root at a time.
 const mapOpened = new Set();
 let mapOpenedRoot = null;
@@ -2596,13 +2611,14 @@ function loadMeaning(ids) {
 
 // Dots show the shape of it; boxes carry each memory's words, laid out wider to make room.
 const MAP_BOX = {w: 200, h: 96};
-const MAP_WHOLE_UNDER = 30;  // a map with fewer memories than this, all steps back, is shown whole
+const MAP_STOP = new Set("the and for with that this from about are was were has have had his her their they them its not but you".split(" "));
 const MAP_READABLE = 0.62;  // below this a box's text is too small to read
 function provMap(root, sources, cos = {}) {
   const byId = new Map(mem.nodes.map((n) => [n.id, n]));
-  // A small tree is shown whole, with no step switch; nor is there one when nothing lies past the first step.
+  // The Steps dial works whenever there's more than one step back, whatever the map's size.
   const whole = provenance(root, sources, byId, 0);
-  const steps = whole.nodes.size > MAP_WHOLE_UNDER && Math.max(...[...whole.nodes.values()].map((x) => x.level)) > 1;
+  mapMaxDepth = Math.max(...[...whole.nodes.values()].map((x) => x.level));
+  const steps = mapSteps = mapMaxDepth > 1;
   const {nodes, edges, beyond} = steps ? provenance(root, sources, byId) : whole;
   const color = agentColor(openAgent), boxes = mapNodes === "boxes";
   const W = Math.max(320, $("p-refl").clientWidth - 24);
@@ -2613,7 +2629,8 @@ function provMap(root, sources, cos = {}) {
   const half = (x) => boxes ? MAP_BOX.w / 2 : R(x);  // half a node's width, for packing and arrow ends
   const kindOf = (x) => whisperIds.has(x.n.id) ? "Whisper ◆" : MAP_KIND[x.level === 0 ? root.kind : x.n.kind] || x.n.kind;
   const pos = new Map();
-  let CW, CH, axis = "", note = "";
+  let CW, CH, axis = "";
+  let lanes = [], rowGap = 0;  // dots over time: the y of each free line between rows, for arrows to run along
   let focus = null, timeScale = null;  // [x0, x1] on the canvas to open framed on
   const ticks = [];  // [x on the canvas, label]: the time axis, drawn above the map and moved with its camera
 
@@ -2628,14 +2645,22 @@ function provMap(root, sources, cos = {}) {
     const gut = 0, pad = 8, sx = (t) => gut + 8 + pad + ((t - t0) / (t1 - t0)) * (CW - gut - 24 - 2 * pad);
     // Only time is an axis: each node says its own kind. They pack into as many rows as it takes
     // for none to cover another, the root first so it keeps the top row.
-    const rowH = 18, rows = [];
-    const placed = list.map((x) => ({x, cx: sx(when(x.n).getTime())})).sort((a, b) => (b.x.level === 0) - (a.x.level === 0) || a.cx - b.cx);
+    // From the root back in time, each memory takes the free row nearest the rows of what it's already linked to,
+    // so a chain of sources stays on one line and arrows run level instead of crossing.
+    const rowH = 26, rows = [], rowOf = new Map(), nbr = new Map(list.map((x) => [x.n.id, []]));
+    for (const [a, b] of edges) if (nbr.has(a) && nbr.has(b)) { nbr.get(a).push(b); nbr.get(b).push(a); }
+    const placed = list.map((x) => ({x, cx: sx(when(x.n).getTime())})).sort((a, b) => (b.x.level === 0) - (a.x.level === 0) || b.cx - a.cx);
     for (const d of placed) {
-      let r = rows.findIndex((end) => end.every(([l, h]) => d.cx + half(d.x) + 4 <= l || h + 4 <= d.cx - half(d.x)));
-      if (r < 0) { r = rows.length; rows.push([]); }
-      rows[r].push([d.cx - half(d.x), d.cx + half(d.x)]);
+      const fits = (r) => !rows[r] || rows[r].every(([l, h]) => d.cx + half(d.x) + 4 <= l || h + 4 <= d.cx - half(d.x));
+      const linked = nbr.get(d.x.n.id).filter((id) => rowOf.has(id)).map((id) => rowOf.get(id));
+      const want = linked.length ? linked.reduce((t, v) => t + v, 0) / linked.length : 0;
+      let r = -1;  // of the free rows (a new one at the bottom always is), the nearest to where it wants to be
+      for (let i = 0; i <= rows.length; i++) if (fits(i) && (r < 0 || Math.abs(i - want) < Math.abs(r - want))) r = i;
+      (rows[r] ||= []).push([d.cx - half(d.x), d.cx + half(d.x)]);
+      rowOf.set(d.x.n.id, r);
       pos.set(d.x.n.id, {x: d.cx, y: 6 + rowH / 2 + r * rowH});
     }
+    lanes = Array.from({length: rows.length + 1}, (_, r) => 6 + r * rowH); rowGap = rowH;
     let y = 6 + rows.length * rowH + 4;
     timeScale = [t0, sx(t0), (sx(t1) - sx(t0)) / (t1 - t0)];  // the axis's ticks are made per view (mapAxis)
     CH = y;
@@ -2643,15 +2668,16 @@ function provMap(root, sources, cos = {}) {
   } else if (mapLayout === "meaning") {
     const ids = [...nodes.keys()].filter((id) => id !== root.id && byId.has(id));
     const pts = loadMeaning(ids);
-    if (!pts) return mapShell(nodes.size, edges.length, beyond, steps, `<div class="convo-empty">Placing memories by meaning…</div>`);
+    if (!pts) return mapShell(`<div class="convo-empty">Placing memories by meaning…</div>`);
     const have = ids.filter((id) => pts[id]);
-    if (have.length < 3) return mapShell(nodes.size, edges.length, beyond, steps, `<div class="convo-empty">These memories have no saved embeddings to place by meaning (a rebuilt memory has none). Time still works.</div>`);
+    if (have.length < 3) return mapShell(`<div class="convo-empty">These memories have no saved embeddings to place by meaning (a rebuilt memory has none). Time still works.</div>`);
     CW = boxes ? Math.max(W, Math.sqrt(have.length) * 260) : W;
     CH = boxes ? Math.max(360, Math.sqrt(have.length) * 160) : 320;
     const m = boxes ? MAP_BOX.w / 2 + 8 : 16;
-    const xs = have.map((id) => pts[id][0]), ys = have.map((id) => pts[id][1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    for (const id of have) pos.set(id, {x: m + ((pts[id][0] - x0) / (x1 - x0 || 1)) * (CW - 2 * m), y: m + ((pts[id][1] - y0) / (y1 - y0 || 1)) * (CH - 2 * m)});
+    // By rank on each axis, not distance: the order holds, and a far-off memory can't squash the rest into a corner.
+    const rank = (k) => new Map([...have].sort((a, b) => pts[a][k] - pts[b][k]).map((id, i) => [id, i / Math.max(1, have.length - 1)]));
+    const rx = rank(0), ry = rank(1);
+    for (const id of have) pos.set(id, {x: m + rx.get(id) * (CW - 2 * m), y: m + ry.get(id) * (CH - 2 * m)});
     // The root has no embedding of its own: it sits among what it drew on.
     const near = sources.map((x) => pos.get(x.id)).filter(Boolean);
     if (near.length) pos.set(root.id, {x: near.reduce((a, p) => a + p.x, 0) / near.length, y: near.reduce((a, p) => a + p.y, 0) / near.length});
@@ -2673,8 +2699,6 @@ function provMap(root, sources, cos = {}) {
       for (const p of ps) { p.x -= minX; p.y -= minY; }
       CW = Math.max(...ps.map((p) => p.x)) + bw / 2; CH = Math.max(...ps.map((p) => p.y)) + bh / 2;
     }
-    const left = ids.length - have.length;
-    if (left) note = `${left} without a saved embedding left out`;
   }
 
   if (!nodes.has(mapPick)) mapPick = root.id;
@@ -2682,18 +2706,53 @@ function provMap(root, sources, cos = {}) {
   const fedInto = new Set(edges.map(([, b]) => b));
   const hidden = (x) => x.level > 0 && !fedInto.has(x.n.id) ? (x.n.filling || []).filter((id) => byId.has(id)).length : 0;
   const openAttr = (x) => hidden(x) ? ` data-map-open="${esc(x.n.id)}"` : mapOpened.has(x.n.id) ? ` data-map-close="${esc(x.n.id)}"` : "";
-  const lit = new Set([mapPick, ...edges.filter(([a, b]) => a === mapPick || b === mapPick).flat()]);
+  // Picking a memory lights its path: everything it came from and everything it fed, up to the root, and fades the rest.
+  // The root itself lights just its own sources (its path is the whole map).
+  const follow = (from, to) => { const got = new Set([mapPick]); for (let grew = true; grew;) { grew = false; for (const e of edges) if (got.has(e[from]) && !got.has(e[to])) { got.add(e[to]); grew = true; } } return got; };
+  const up = mapPick === root.id ? new Set([root.id, ...sources.map((x) => x.id)]) : follow(1, 0), down = mapPick === root.id ? new Set([root.id]) : follow(0, 1);
+  const lit = new Set([...up, ...down]), dimRest = mapPick !== root.id;
+  // The search box over a map: the memories closest in meaning (those within a whisker of the best, at most 8). Without
+  // the embedding model, by shared words instead (each word by its first five letters, so "hire" finds "hiring").
+  // The rest fade, bar the picked path.
+  const q = memQuery.trim().toLowerCase(), inMap = [...nodes.keys()];
+  const sem = q && knowHits ? inMap.map((id) => [id, knowHits.get(knowKey(openAgent, id))]).filter(([, c]) => c != null) : [];
+  if (q && !sem.length) {
+    const stems = [...new Set(q.match(/[a-z0-9]{3,}/g) || [])].filter((w) => !MAP_STOP.has(w)).map((w) => w.slice(0, 5));
+    for (const id of inMap) { const d = (nodes.get(id).n.description || "").toLowerCase(), c = stems.filter((w) => d.includes(w)).length / (stems.length || 1); if (c >= 0.5) sem.push([id, c]); }
+  }
+  sem.sort((a, b) => b[1] - a[1]);
+  const found = q ? new Set(sem.filter(([, c]) => c >= sem[0][1] - 0.04).slice(0, 8).map(([id]) => id)) : null;
+  const faded = (id) => found ? !found.has(id) && !(dimRest && lit.has(id)) : dimRest && !lit.has(id);
+  const onPath = ([a, b]) => mapPick === root.id ? b === root.id : up.has(a) && up.has(b) || down.has(a) && down.has(b);
+  const edgeList = esc(edges.map((e) => `${e[0]}>${e[1]}${onPath(e) ? ">1" : ""}`).join(" "));
+  // Dots over time: an arrow that would cross another dot drops into the free line between two rows and runs along it,
+  // so it never passes through a memory it doesn't link. Of the lines that are clear, the one nearest its two ends.
+  const others = [...pos].map(([id, v]) => ({id, x: v.x, y: v.y, r: (nodes.get(id) ? R(nodes.get(id)) : 6) + 3}));
+  const bez = (a, b, out) => { const mx = (a[0] + b[0]) / 2; for (let t = 0.05; t < 1; t += 0.05) { const u = 1 - t; out.push([u * u * u * a[0] + 3 * u * t * mx + t * t * t * b[0], u * u * u * a[1] + 3 * u * u * t * a[1] + 3 * u * t * t * b[1] + t * t * t * b[1]]); } };
+  const curveTo = (a, b) => { const mx = ((a[0] + b[0]) / 2).toFixed(1); return ` C${mx},${a[1].toFixed(1)} ${mx},${b[1].toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`; };
+  const dotRoute = (p, q, a, b) => {
+    const P = [p.x, p.y], Q = [q.x, q.y], hits = (pts) => pts.filter(([x, y]) => others.some((o) => o.id !== a && o.id !== b && Math.hypot(x - o.x, y - o.y) < o.r)).length;
+    const direct = []; bez(P, Q, direct);
+    if (!hits(direct) || q.x - p.x < 30) return `M${p.x.toFixed(1)},${p.y.toFixed(1)}` + curveTo(P, Q);
+    // A short level stub at each end first, so the bend clears the dots stacked above and below at the same time.
+    const S = 10, P1 = [p.x + S, p.y], Q1 = [q.x - S, q.y], dx = Math.min(40, (q.x - p.x - 2 * S) / 3);
+    const lo = Math.min(p.y, q.y) - 2 * rowGap, hi = Math.max(p.y, q.y) + 2 * rowGap;  // no long detours round the whole map
+    const routes = lanes.filter((ch) => ch >= lo && ch <= hi).map((ch) => { const A = [P1[0] + dx, ch], B = [Q1[0] - dx, ch], pts = [];
+      bez(P1, A, pts); for (let x = A[0]; x < B[0]; x += 4) pts.push([x, ch]); bez(B, Q1, pts);
+      return {ch, A, B, n: hits(pts), cost: Math.abs(ch - p.y) + Math.abs(ch - q.y)}; }).sort((r, t) => r.n - t.n || r.cost - t.cost);
+    const r = routes[0];
+    if (!r || r.n >= hits(direct)) return `M${p.x.toFixed(1)},${p.y.toFixed(1)}` + curveTo(P, Q);
+    return `M${p.x.toFixed(1)},${p.y.toFixed(1)} L${P1[0].toFixed(1)},${p.y.toFixed(1)}` + curveTo(P1, r.A) + ` L${r.B[0].toFixed(1)},${r.ch.toFixed(1)}` + curveTo(r.B, Q1) + ` L${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+  };
   const lines = edges.map(([a, b]) => {
     let p = pos.get(a), q = pos.get(b);
     if (!p || !q) return "";
-    const on = a === mapPick || b === mapPick;
+    const on = onPath([a, b]);
     // On the time layout, from the right side of the source to the left side of what it fed.
     if (mapLayout === "time" && p.x < q.x) { p = {x: p.x + half(nodes.get(a)), y: p.y}; q = {x: q.x - half(nodes.get(b)) - 2, y: q.y}; }
-    const mx = (p.x + q.x) / 2;
-    const d = mapLayout === "time" ? `M${p.x.toFixed(1)},${p.y.toFixed(1)} C${mx.toFixed(1)},${p.y.toFixed(1)} ${mx.toFixed(1)},${q.y.toFixed(1)} ${q.x.toFixed(1)},${q.y.toFixed(1)}`
-      : `M${p.x.toFixed(1)},${p.y.toFixed(1)} L${q.x.toFixed(1)},${q.y.toFixed(1)}`;
-    return `<path class="pm-edge${on ? " on" : ""}" d="${d}"${on ? ` stroke="${color}"` : ""} marker-end="url(#pm-head${on ? "-on" : ""})"/>`;
-  }).join("");
+    const d = mapLayout === "time" ? dotRoute(p, q, a, b) : `M${p.x.toFixed(1)},${p.y.toFixed(1)} L${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+    return `<path class="pm-edge${on ? " on" : dimRest || found ? " dim" : ""}" d="${d}"${on ? ` stroke="${color}"` : ""} marker-end="url(#pm-head${on ? "-on" : ""})"/>`;
+  }).sort((x, y) => x.includes(' on"') - y.includes(' on"')).join("");  // the lit path drawn over the faded lines
   const tipOf = (x) => {
     const n = x.n, d = when(n), rel = cos[n.id];
     return `<b>${esc(kindOf(x))} · ${esc(d ? netDay(d) : "")}</b>${esc(n.description || "")}<span class="tip-note">${[n.poignancy != null ? `Importance ${n.poignancy}` : "", rel != null ? `Relevance ${rel.toFixed(2)}` : "", x.level ? `${x.level} step${x.level === 1 ? "" : "s"} back` : ""].filter(Boolean).join(" · ")}</span>`;
@@ -2702,25 +2761,28 @@ function provMap(root, sources, cos = {}) {
   const drawn = [...nodes.values()].filter((x) => pos.has(x.n.id)).sort((a, b) => (a.n.id === mapPick) - (b.n.id === mapPick) || R(b) - R(a));
   const dots = boxes ? "" : drawn.map((x) => {
     const n = x.n, p = pos.get(n.id), on = n.id === mapPick, rel = cos[n.id];
-    const attrs = `class="pm-dot${on ? " on" : ""}" data-map-pick="${esc(n.id)}"${openAttr(x)} data-tip-html="${esc(tipOf(x))}" fill="${color}"`;
+    const attrs = `class="pm-dot${on ? " on" : ""}${faded(n.id) ? " dim" : ""}${found?.has(n.id) ? " found" : ""}" data-map-pick="${esc(n.id)}"${openAttr(x)} data-tip-html="${esc(tipOf(x))}" fill="${color}"`;
     // A dashed ring: there's more behind it, a click away.
-    const ring = hidden(x) ? `<circle class="pm-closed" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(R(x) + 3).toFixed(1)}"/>` : "";
+    const ring = (x.level === 0 ? `<circle class="pm-root-ring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"/>` : "") + (hidden(x) ? `<circle class="pm-closed" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(R(x) + 3).toFixed(1)}"/>` : "");
     // The knowledge map's shapes: event circle, chat triangle, thought diamond, reflection (and the reading at the root) square.
     const kind = x.level === 0 ? "reflection" : x.n.kind;
     return ring + (x.level === 0 ? `<path ${attrs} d="${knowShape(kind, p.x, p.y, 6)}"/>`
       : `<path ${attrs} d="${knowShape(kind, p.x, p.y, R(x))}" fill-opacity="${lit.has(n.id) ? 1 : memDotA(n)}"${rel != null ? ` stroke="var(--ink)" stroke-width="${(0.5 + 2 * rel).toFixed(2)}"` : ""}/>`);
   }).join("");
-  const cards = !boxes ? "" : drawn.map((x) => {
-    const n = x.n, p = pos.get(n.id), d = when(n), rel = cos[n.id];
-    const meta = [rel != null ? `rel ${rel.toFixed(2)}` : "", n.poignancy != null ? `imp ${n.poignancy}` : "", d ? netDay(d) : ""].filter(Boolean).join(" · ");
-    return `<button type="button" class="pm-box ${esc(lane(x))}${x.level === 0 ? " root" : ""}${n.id === mapPick ? " on" : lit.has(n.id) ? " lit" : ""}" data-map-pick="${esc(n.id)}"${openAttr(x)} data-map-node="${esc(n.id)}" data-tip-html="${esc(tipOf(x))}"
-      style="left:${(p.x - MAP_BOX.w / 2).toFixed(1)}px;top:${(p.y - MAP_BOX.h / 2).toFixed(1)}px;width:${MAP_BOX.w}px"><span class="convo-top"><span class="pair">${esc(kindOf(x))}</span><span class="when">${esc(meta)}</span></span><span class="convo-sum">${namesHtml(n.description || "")}</span>${hidden(x) ? `<span class="pm-more">Open ${hidden(x)} source${hidden(x) === 1 ? "" : "s"}</span>` : ""}</button>`;
-  }).join("");
+  // A text card: kind and time on top, every word, then importance and relevance, and what a click opens. No tooltip:
+  // the card already says it all. Over time the column gives the day, so a card shows just the hour.
+  const card = (x, style = "") => {
+    const n = x.n, d = when(n), rel = cos[n.id], more = hidden(x);
+    const stats = [n.poignancy != null ? `Importance ${n.poignancy}` : "", rel != null ? `relevance ${rel.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+    const foot = stats || more ? `<span class="pm-foot"><span>${esc(stats)}</span>${more ? `<span class="pm-more">Open ${more} source${more === 1 ? "" : "s"}</span>` : ""}</span>` : "";
+    return `<button type="button" class="pm-box ${esc(lane(x))}${x.level === 0 ? " root" : ""}${n.id === mapPick ? " on" : lit.has(n.id) ? " lit" : ""}${faded(n.id) ? " dim" : ""}${found?.has(n.id) ? " found" : ""}" data-map-pick="${esc(n.id)}"${openAttr(x)} data-map-node="${esc(n.id)}"${style}><span class="convo-top"><span class="pair">${esc(kindOf(x))}</span><span class="when">${esc(d ? (style ? netDay(d) : d.toTimeString().slice(0, 5)) : "")}</span></span><span class="convo-sum">${namesHtml(n.description || "")}</span>${foot}</button>`;
+  };
+  const cards = !boxes ? "" : drawn.map((x) => { const p = pos.get(x.n.id); return card(x, ` style="left:${(p.x - MAP_BOX.w / 2).toFixed(1)}px;top:${(p.y - MAP_BOX.h / 2).toFixed(1)}px;width:${MAP_BOX.w}px"`); }).join("");
   const defs = `<defs><marker id="pm-head" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6Z" class="pm-headfill"/></marker><marker id="pm-head-on" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6Z" fill="${color}"/></marker></defs>`;
-  const free = boxes ? ` pm-free" data-edges="${esc(edges.map(([a, b]) => `${a}>${b}`).join(" "))}" data-pick="${esc(mapPick)}` : "";
+  const free = boxes ? ` pm-free" data-edges="${edgeList}` : "";
   let canvas = `<div class="pm-canvas${free}" style="width:${Math.ceil(CW)}px;height:${Math.ceil(CH)}px;--who:${color}">${boxes ? `<svg class="pm-links" aria-hidden="true"></svg>` : ""}<svg class="pm-svg" width="${Math.ceil(CW)}" height="${Math.ceil(CH)}" role="img" aria-label="What this drew on: each memory a node, an arrow from each source to what it fed">${defs}${axis}${boxes ? "" : lines}${dots}</svg>${cards}</div>`;
   if (boxes && mapLayout === "time") {
-    // Text over time: real boxes with all their words in shaded columns by
+    // Text over time: real boxes with all their words in columns by
     // time, each source at least a column left of what it fed; arrows are drawn once laid out (mapLinks).
     const all = [...nodes.values()].filter((x) => when(x.n)).sort((a, b) => when(a.n) - when(b.n));
     const BUCKETS = [10, 30, 60, 180, 360, 720, 1440].map((m) => m * 60000);
@@ -2735,20 +2797,30 @@ function provMap(root, sources, cos = {}) {
     }
     const byCol = [];
     for (const x of all) (byCol[col.get(x.n.id)] ||= []).push(x);
-    const box = (x) => {
-      const n = x.n, d = when(n), rel = cos[n.id];
-      const meta = [rel != null ? `rel ${rel.toFixed(2)}` : "", n.poignancy != null ? `imp ${n.poignancy}` : "", d ? d.toTimeString().slice(0, 5) : ""].filter(Boolean).join(" · ");
-      return `<button type="button" class="pm-box ${esc(lane(x))}${x.level === 0 ? " root" : ""}${n.id === mapPick ? " on" : lit.has(n.id) ? " lit" : ""}" data-map-pick="${esc(n.id)}"${openAttr(x)} data-map-node="${esc(n.id)}" data-tip-html="${esc(tipOf(x))}"><span class="convo-top"><span class="pair">${esc(kindOf(x))}</span><span class="when">${esc(meta)}</span></span><span class="convo-sum">${namesHtml(n.description || "")}</span>${hidden(x) ? `<span class="pm-more">Open ${hidden(x)} source${hidden(x) === 1 ? "" : "s"}</span>` : ""}</button>`;
-    };
-    const cols = byCol.filter(Boolean).map((xs) => `<div class="pm-col"><div class="pm-group">${xs.map(box).join("")}</div></div>`);
-    byCol.filter(Boolean).forEach((xs, i) => ticks.push([null, netDay(when(xs[0].n)), i]));
-    canvas = `<div class="pm-canvas pm-grid" style="--who:${color}" data-edges="${esc(edges.map(([a, b]) => `${a}>${b}`).join(" "))}" data-pick="${esc(mapPick)}"><svg class="pm-links" aria-hidden="true"></svg><div class="pm-cols">${cols.join("")}</div></div>`;
+    const filled = byCol.filter(Boolean);
+    // Each column ordered by where its links go (the mean place of what it's linked to, either way), swept back and forth
+    // a few times: arrows then run across instead of crossing. Columns are centred, so a card's place is its offset from the middle.
+    const nbr = new Map(all.map((x) => [x.n.id, []]));
+    for (const [a, b] of edges) if (nbr.has(a) && nbr.has(b)) { nbr.get(a).push(b); nbr.get(b).push(a); }
+    const at = new Map();
+    const place = () => filled.forEach((xs) => xs.forEach((x, i) => at.set(x.n.id, i - (xs.length - 1) / 2)));
+    place();
+    for (let pass = 0; pass < 8; pass++) {
+      for (const xs of pass % 2 ? [...filled].reverse() : filled) {
+        const key = new Map(xs.map((x, i) => { const ns = nbr.get(x.n.id); return [x, ns.length ? ns.reduce((t, id) => t + at.get(id), 0) / ns.length : i - (xs.length - 1) / 2]; }));
+        xs.sort((a, b) => key.get(a) - key.get(b));
+        xs.forEach((x, i) => at.set(x.n.id, i - (xs.length - 1) / 2));
+      }
+    }
+    const cols = filled.map((xs) => `<div class="pm-col"><div class="pm-group">${xs.map((x) => card(x)).join("")}</div></div>`);
+    filled.forEach((xs, i) => ticks.push([null, netDay(new Date(Math.min(...xs.map((x) => when(x.n).getTime())))), i]));  // each column from its earliest
+    canvas = `<div class="pm-canvas pm-grid" style="--who:${color}" data-edges="${edgeList}"><svg class="pm-links" aria-hidden="true"></svg><div class="pm-cols">${cols.join("")}</div></div>`;
   }
   const key = [root.id, mapLayout, mapNodes, mapDepth].join("|");
   const axisRow = timeScale ? `<div class="pm-axis" aria-hidden="true" data-scale="${timeScale.join(",")}"></div>`
     : ticks.length ? `<div class="pm-axis" aria-hidden="true">${ticks.map(([x, l, i]) => `<span ${x != null ? `data-x="${x.toFixed(1)}"` : `data-col="${i}"`}>${esc(l)}</span>`).join("")}</div>` : "";
   const stage = `${axisRow}<div class="pm-stage" data-map-key="${esc(key)}"${focus ? ` data-focus="${focus.map((v) => v.toFixed(1)).join(",")}"` : ""}><div class="pm-fade">${canvas}</div>
-    <div class="pm-zoom"><button class="btn icon" type="button" data-map-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button class="btn" type="button" data-map-zoom="fit" title="Fit the whole map">Fit</button><button class="btn icon" type="button" data-map-zoom="in" aria-label="Zoom in" title="Zoom in">+</button></div>
+    <div class="pm-dials">${dialHtml("steps")}</div><div class="pm-zoom"><button class="btn icon" type="button" data-map-zoom="in" aria-label="Zoom in" title="Zoom in">+</button><button class="btn" type="button" data-map-fit title="Fit the whole map">Fit</button><button class="btn icon" type="button" data-map-zoom="out" aria-label="Zoom out" title="Zoom out">−</button></div>
     <div class="pm-mini" aria-hidden="true">${canvas.replace('class="pm-canvas', 'class="pm-canvas pm-mini-canvas')}<div class="pm-mini-view"></div></div></div>`;
 
   // The picked memory in full, with where it leads.
@@ -2761,20 +2833,16 @@ function provMap(root, sources, cos = {}) {
       : `<button class="w-link" type="button" data-mem-node="${esc(n.id)}">Map this thought</button>`) : ""].join("");
   const meta = [n.poignancy != null ? `Importance ${n.poignancy}` : "", cos[n.id] != null ? `Relevance ${cos[n.id].toFixed(2)}` : "",
     x.level ? `${x.level} step${x.level === 1 ? "" : "s"} back` : "", d ? netDay(d) : ""].filter(Boolean).join(" · ");
-  return {...mapShell(nodes.size, edges.length, beyond, steps, stage, note), pick: x.level === 0 ? {links} : {title: kindOf(x), meta, links}};
+  return {...mapShell(stage), pick: x.level === 0 ? {links} : {title: kindOf(x), meta, links}};
 }
 
-// The map (or why there's none), and its controls, which sit in the reader's bar left of Back.
-function mapShell(count, links, beyond, steps, body, note = "") {
-  const seg = (attr, opts, cur) => opts.map(([v, l]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}">${l}</button>`).join("");
-  const sum = [`${count - 1} memor${count === 2 ? "y" : "ies"}`, `${links} link${links === 1 ? "" : "s"}`,
-    beyond ? `${beyond} more further back` : "", note].filter(Boolean).join(" · ");
-  const menu = mapMenu ? `<div class="convo-menu pm-menu">
-      <div class="menu-head">Place by</div><div class="seg" role="group" aria-label="Place by">${seg("data-map-layout", [["time", "Time"], ["meaning", "Meaning"]], mapLayout)}</div>
-      <div class="menu-head">Show as</div><div class="seg" role="group" aria-label="Show as">${seg("data-map-nodes", [["dots", "Dots"], ["boxes", "Text"]], mapNodes)}</div>
-      <div class="pm-menu-sum">${esc(sum)}. Click a ringed node to open what it came from.</div></div>` : "";
+// The map (or why there's none), and its controls, which sit in the reader's bar left of Back:
+// where memories are placed, and whether they show as dots or text (Lucide graph-star and type).
+const MAP_DOTS_ICON = '<svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12.342 9.316 1.764-3.527"/><path d="m12.59 14.545 2.35 3.759"/><path d="m13.982 12.332 4.03.447"/><path d="M5.414 17.586 8.88 14.12"/><path d="M9.025 9.742 5.317 5.505"/><circle cx="11" cy="12" r="3"/><circle cx="15" cy="4" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="20" cy="13" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="4" cy="4" r="2"/></svg>', MAP_TEXT_ICON = '<svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg>';
+function mapShell(body) {
+  const seg = (attr, opts, cur) => opts.map(([v, l, tip]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${tip ? ` aria-label="${tip}" title="${tip}"` : ""}>${l}</button>`).join("");
   return {html: `<div class="pm-view">${body}</div>`,
-    controls: `<span class="convo-tools">${steps ? `<span class="pm-steps">Steps</span><div class="seg" role="group" aria-label="Steps back" title="How many steps back to follow">${seg("data-map-depth", [["1", "1"], ["2", "2"], ["3", "3"], ["0", "All"]], String(mapDepth))}</div>` : ""}<button class="btn icon" type="button" data-filter-toggle data-map-menu aria-expanded="${mapMenu}" aria-label="Map options" title="Layout, dots or text"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>${menu}</span>`};
+    controls: `<span class="convo-tools"><div class="seg" role="group" aria-label="Place by">${seg("data-map-layout", [["meaning", "Meaning"], ["time", "Time"]], mapLayout)}</div><div class="seg pm-nodes" role="group" aria-label="Show as">${seg("data-map-nodes", [["dots", MAP_DOTS_ICON, "Dots"], ["boxes", MAP_TEXT_ICON, "Text"]], mapNodes)}</div></span>`};
 }
 
 // The grid's arrows, from each source's right edge to the left edge of what it fed, measured off the laid-out boxes.
@@ -2785,6 +2853,7 @@ function mapLinks(cv) {
   const box = new Map([...cv.querySelectorAll("[data-map-node]")].map((b) => [b.dataset.mapNode, at(b)]));
   svg.setAttribute("width", cv.scrollWidth); svg.setAttribute("height", cv.scrollHeight);
   const es = cv.dataset.edges.split(" ").filter(Boolean).map((e) => e.split(">")).filter(([a, b]) => box.has(a) && box.has(b));
+  const dim = cv.querySelector(".pm-box.dim") ? " dim" : "";
   // Each arrow gets its own spot down the edge it leaves and the edge it lands on, in the order of the boxes at the
   // other end, so many links into one box arrive side by side instead of on one point.
   const port = (end, other) => {
@@ -2797,12 +2866,38 @@ function mapLinks(cv) {
     return at;
   };
   const out = port(0, 1), into = port(1, 0);
-  svg.innerHTML = es.map((e) => {
+  // A link that skips columns threads through each one it crosses by the gap between two cards nearest its course
+  // (or above or below them all), never behind a card. Links through one gap are spread a few pixels apart.
+  const cols = [...cv.querySelectorAll(".pm-col")].map((c) => {
+    const r = at(c), cards = [...c.querySelectorAll("[data-map-node]")].map((el) => box.get(el.dataset.mapNode)).sort((p, q) => p.y - q.y);
+    const gaps = [{top: -Infinity, bottom: cards[0].y}, ...cards.slice(1).map((q, i) => ({top: cards[i].y + cards[i].h, bottom: q.y})), {top: cards.at(-1).y + cards.at(-1).h, bottom: Infinity}];
+    gaps.forEach((g) => { g.used = 0; });
+    return {l: r.x, r: r.x + r.w, gaps};
+  });
+  const colOf = new Map([...cv.querySelectorAll("[data-map-node]")].map((el) => [el.dataset.mapNode, [...cv.querySelectorAll(".pm-col")].indexOf(el.closest(".pm-col"))]));
+  const thread = (want, g) => {
+    const lo = g.top + 6, hi = g.bottom - 6, mid = isFinite(lo) && isFinite(hi) ? (lo + hi) / 2 : isFinite(lo) ? lo + 4 : hi - 4;
+    const y = Math.max(lo, Math.min(hi, isFinite(lo) && isFinite(hi) ? want : mid)) + (g.used % 2 ? 1 : -1) * Math.ceil(g.used / 2) * 4;
+    g.used++;
+    return Math.max(lo, Math.min(hi, y));
+  };
+  const curve = (x1, y1, x2, y2) => { const mx = (x1 + x2) / 2; return ` C${mx},${y1} ${mx},${y2} ${x2},${y2}`; };
+  const drawn = es.map((e) => {
     const [a, b] = e, p = box.get(a), q = box.get(b);
-    const on = a === cv.dataset.pick || b === cv.dataset.pick ? " on" : "";
-    const x1 = p.x + p.w, y1 = out.get(e), x2 = q.x - 7, y2 = into.get(e), mx = (x1 + x2) / 2;
-    return `<path class="${on}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/><path class="head${on}" d="M${x2},${y2 - 5} L${x2 + 7},${y2} L${x2},${y2 + 5}Z"/>`;
-  }).join("");
+    const on = e[2] ? " on" : dim;
+    const x1 = p.x + p.w, y1 = out.get(e), x2 = q.x - 7, y2 = into.get(e), ca = colOf.get(a), cb = colOf.get(b);
+    let d = `M${x1},${y1}`, px = x1, py = y1;
+    for (let k = ca + 1; k < cb; k++) {
+      const c = cols[k], want = y1 + (y2 - y1) * (k - ca) / (cb - ca);
+      const g = c.gaps.reduce((best, g) => { const dist = (v) => want < v.top ? v.top - want : want > v.bottom ? want - v.bottom : 0; return dist(g) < dist(best) ? g : best; });
+      const y = thread(want, g);
+      d += curve(px, py, c.l, y) + ` L${c.r},${y}`;
+      px = c.r; py = y;
+    }
+    d += curve(px, py, x2, y2);
+    return {on, line: `<path class="${on}" d="${d}"/>`, ends: `<circle class="port${on}" cx="${x1 + 5}" cy="${y1}" r="4.5"/><path class="head${on}" d="M${x2},${y2 - 5} L${x2 + 7},${y2} L${x2},${y2 + 5}Z"/>`};
+  });
+  svg.innerHTML = mapEnds(drawn);
 }
 
 // Text placed by meaning: boxes take their words' height, so they're pushed apart by their measured size once drawn
@@ -2841,20 +2936,25 @@ function mapSpread(cv) {
   const edge = (b, dx, dy) => { const s = Math.min(b.w / 2 / Math.abs(dx || 1e-9), b.h / 2 / Math.abs(dy || 1e-9)); return [b.x + dx * s, b.y + dy * s]; };
   const svg = cv.querySelector(".pm-links");
   svg.setAttribute("width", W); svg.setAttribute("height", H);
-  svg.innerHTML = cv.dataset.edges.split(" ").filter(Boolean).map((e) => {
-    const [a, b] = e.split(">"), p = at.get(a), q = at.get(b);
-    if (!p || !q) return "";
-    const on = a === cv.dataset.pick || b === cv.dataset.pick ? " on" : "";
+  const dim = cv.querySelector(".pm-box.dim") ? " dim" : "";
+  svg.innerHTML = mapEnds(cv.dataset.edges.split(" ").filter(Boolean).map((e) => {
+    const [a, b, path] = e.split(">"), p = at.get(a), q = at.get(b);
+    if (!p || !q) return null;
+    const on = path ? " on" : dim;
     const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
     const [x1, y1] = edge(p, dx, dy), [ex, ey] = edge(q, -dx, -dy), x2 = ex - ux * 7, y2 = ey - uy * 7;
     const head = `M${ex.toFixed(1)},${ey.toFixed(1)} L${(x2 - uy * 5).toFixed(1)},${(y2 + ux * 5).toFixed(1)} L${(x2 + uy * 5).toFixed(1)},${(y2 - ux * 5).toFixed(1)}Z`;
-    return `<path class="${on}" d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}"/><path class="head${on}" d="${head}"/>`;
-  }).join("");
+    return {on, line: `<path class="${on}" d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}"/>`, ends: `<circle class="port${on}" cx="${(x1 + ux * 5).toFixed(1)}" cy="${(y1 + uy * 5).toFixed(1)}" r="4.5"/><path class="head${on}" d="${head}"/>`};
+  }).filter(Boolean));
 }
+
+// Every line first, then every port and arrowhead on top, so no line runs through another's connector;
+// the lit path last of each, so a faded line never covers it.
+const mapEnds = (ls) => { const o = [...ls].sort((a, b) => (a.on === " on") - (b.on === " on")); return o.map((l) => l.line).join("") + o.map((l) => l.ends).join(""); };
 
 // Pan and zoom for the map; the mini map shows once part of it is out of view.
 const mapCam = {key: null, vw: 0, vh: 0, k: 1, x: 0, y: 0};
-const MAP_MINI = {w: 150, h: 100};
+const MAP_MINI = {w: 150, h: 82};  // as tall as the zoom stack it sits beside
 function mapCamera(fit = false) {
   const st = $("p-refl").querySelector(".pm-stage");
   if (!st) return;
@@ -2938,14 +3038,13 @@ function setStanceMark(m) {
 // The header names what's open; once a node on its map is picked, that node instead, in full.
 function reflReader(r, o = {}) {
   const d = r.date || memDate(r.created), size = (r.children || []).length, pk = o.map?.pick;
-  const link = mapLink(o.step ?? stepAtTime(d), r.agent);  // in the map's bottom row, left of the zoom buttons, when there's a map
   setStanceMark({agent: r.agent, step: o.step ?? stepAtTime(d), kind: r.kind === "reading" ? "reading" : "reflection"});
   const meta = pk?.meta || o.meta || [`Importance ${r.poignancy ?? "–"}`, r.cited ? `cited by ${r.cited} stance reading${r.cited === 1 ? "" : "s"}` : "",
     size ? `drawn from ${size} memor${size === 1 ? "y" : "ies"}` : "no saved sources"].filter(Boolean).join(" · ");
   return `<div class="convo-bar reader-bar pm-top"><span class="kn-scope"><span class="faces"><img src="${sprite(r.agent)}" alt="" style="--who:${agentColor(r.agent)}"></span>
       <span class="pm-head"><span class="convo-date pm-title">${esc(pk?.title || o.title || `${firstName(r.agent)} reflected`)}</span><span class="pm-meta" data-tip="${esc(o.note || REFL_NOTE)}">${esc(meta)}</span></span>${pk?.links ? `<span class="mem-links pm-head-links">${pk.links}</span>` : ""}</span>
-      <span class="reader-acts">${o.map?.html?.includes('class="pm-zoom"') ? "" : link}${o.map?.controls || ""}<button class="btn back" type="button" data-close-refl>Back</button></span></div>
-    ${(o.map?.html || "").replace('<div class="pm-zoom">', `<div class="pm-zoom">${link}`)}`;
+      <span class="reader-acts">${o.map?.controls || ""}<button class="btn back" type="button" data-close-refl>Back</button></span></div>
+    ${o.map?.html || ""}`;
 }
 
 // A stance reading as the root of a map: the memories it cited, and what each of those came from.
@@ -2991,7 +3090,7 @@ $("p-refl").addEventListener("wheel", (e) => {
 let mapDrag = null;
 $("p-refl").addEventListener("pointerdown", (e) => {
   const st = e.target.closest(".pm-stage");
-  if (!st || e.button !== 0 || e.target.closest(".pm-zoom")) return;
+  if (!st || e.button !== 0 || e.target.closest(".pm-dials, .pm-zoom")) return;
   mapDrag = {st, mini: e.target.closest(".pm-mini"), x0: e.clientX, y0: e.clientY, cx: mapCam.x, cy: mapCam.y, moved: false};
   if (mapDrag.mini) mapMiniTo(e);
 });
@@ -3023,11 +3122,15 @@ window.addEventListener("pointerup", () => {
   mapDrag = null;
 });
 $("p-refl").addEventListener("mouseleave", () => { $("chart-tip").hidden = true; });
+// No zoom buttons: the wheel zooms, a double-click fits the whole map again.
+$("p-refl").addEventListener("dblclick", (e) => { if (e.target.closest(".pm-stage") && !e.target.closest(".pm-dials, .pm-zoom, .pm-mini")) mapCamera(true); });
 $("p-refl").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-close-refl], [data-refl-whisper], [data-refl-convo], [data-mem-refl], [data-mem-node], [data-map-pick], [data-map-depth], [data-map-layout], [data-map-nodes], [data-map-zoom], [data-map-menu]");
+  const t = e.target.closest("[data-close-refl], [data-refl-whisper], [data-refl-convo], [data-mem-refl], [data-mem-node], [data-map-pick], [data-map-layout], [data-map-nodes], [data-map-fit], [data-map-zoom]");
+  // A click on the map's empty ground drops the pick, back to the root's own view.
+  if (!t && e.target.closest(".pm-view") && !e.target.closest(".pm-dials, .pm-zoom, .pm-mini") && mapPick) { mapPick = null; renderMemory(); return; }
   if (!t) return;
-  if (t.dataset.mapMenu != null) { mapMenu = !mapMenu; renderMemory(); return; }
-  if (t.dataset.mapZoom) { const z = t.dataset.mapZoom; if (z === "fit") mapCamera(true); else mapZoomAt(z === "in" ? 1.25 : 0.8, mapCam.vw / 2, mapCam.vh / 2); return; }
+  if (t.dataset.mapFit != null) { mapCamera(true); return; }
+  if (t.dataset.mapZoom) { mapZoomAt(t.dataset.mapZoom === "in" ? 1.25 : 0.8, mapCam.vw / 2, mapCam.vh / 2); return; }
   if (t.dataset.mapNodes) { mapNodes = t.dataset.mapNodes; renderMemory(); return; }
   if (t.dataset.memNode) {
     if (!reflOpen && readingOpen == null && !nodeOpen) reflListScroll = $("p-refl").scrollTop;
@@ -3040,7 +3143,6 @@ $("p-refl").addEventListener("click", (e) => {
     else if (t.dataset.mapClose && t.classList.contains("on")) mapOpened.delete(t.dataset.mapClose);  // a second click on an opened one
     renderMemory(); return;
   }
-  if (t.dataset.mapDepth) { mapDepth = +t.dataset.mapDepth; renderMemory(); return; }
   if (t.dataset.mapLayout) { mapLayout = t.dataset.mapLayout; renderMemory(); return; }
   if (t.dataset.memRefl) { const n = mem?.nodes.find((x) => x.id === t.dataset.memRefl); if (n) showReflection(openAgent, n.description); return; }
   // Back to the list, scrolled where it was; a reading's cited memories stay lit there.
@@ -4891,7 +4993,7 @@ function renderNetwork() {
     return a == null || b == null ? "unknown" : socialSide(a) * socialSide(b) === -1 ? "across" : "same";
   };
   paint($("social-legend"), `<span><i class="line across"></i>Across sides: one against, one for</span><span><i class="line same"></i>Same side</span><span><i class="diamond"></i>Passed on a whisper</span>`);
-  // The hint up top says what to do, or, with a conversation open, which moment is shown.
+  // The hint by the legend says what to do, or, with a conversation open, which moment is shown.
   $("social-hint").textContent = then != null ? `Stances at the start of the conversation · ${netWhen(openC.time)}` : "Select two agents to read their conversations.";
 
   const placedAt = nodes.map((n) => ({...n, score: scoreOf.get(n.name), scale: 100, scoring_version: "rubric_v1"}));
@@ -5066,6 +5168,7 @@ function renderMemory() {
   // A tree open over the list: a reflection or stance reading of the open agent's.
   if (reflOpen && !reflOpen.startsWith(`${openAgent}|`)) reflOpen = null;
   if (readingOpen != null && memFocus?.name !== openAgent) readingOpen = null;
+  memSearchFor(!!(reflOpen || readingOpen != null || nodeOpen));
   if (reflOpen) {
     const r = reflById.get(reflOpen);
     memSig = null;
@@ -5090,6 +5193,7 @@ function renderMemory() {
   }
   nodeOpen = null;
   readingOpen = null;
+  memSearchFor(false);
   // Only redraw when the memories, the logs or the controls change.
   loadKnowledge();
   const sig = [memKey, mem.saved_time, mem.nodes.length, mem.readings.length, memQuery, JSON.stringify(memFocus), knowSig(),
@@ -5103,11 +5207,18 @@ function renderMemory() {
   knowTrend();  // the Topics chart follows the Lens's topics and Focus
 }
 
+// Over a reflection or stance reading's map the box searches that map; over the memory map, Enter steers it.
+function memSearchFor(map) {
+  const label = map ? "Search map" : "Steer map", q = $("mem-q");
+  if (q.placeholder === label) return;
+  $("mem-q-label").textContent = q.placeholder = label;
+  q.setAttribute("aria-label", map ? "Search this map's memories by meaning" : "Search memories; Enter steers the map by it");
+}
 $("mem-q").addEventListener("input", (e) => { memQuery = e.target.value; knowSearch(memQuery); });
 // Enter makes the search an idea for the Lens, and clears the box for the next.
 $("mem-q").addEventListener("keydown", (e) => {
   const q = e.target.value.trim();
-  if (e.key !== "Enter" || !q || !know?.points) return;
+  if (e.key !== "Enter" || !q || !know?.points || $("mem-q").placeholder !== "Steer map") return;
   e.preventDefault();
   e.target.value = memQuery = ""; knowSearch("");
   lensAdd(`text:${q}`, q);
@@ -7193,11 +7304,12 @@ function lensEase() {
 }
 // The track's fill, from the left to the thumb (the share kept, 1..100).
 // What's on the map: all of it, or once the Lens steers, how many of it pass.
-const lensCount = () => lens.score ? `${Math.round(lens.shownN).toLocaleString()} of ${lens.of.toLocaleString()}` : know?.points ? knowShown().shown.length.toLocaleString() : "";
-// Dials along the map's bottom: the Lens's "show the closest" share (does nothing until a topic or idea is picked) and
-// the lowest importance shown. Drag round one, scroll on it, or use the arrow keys; a 270° sweep from bottom left over the top.
+// Dials in a map's bottom right: the Lens's "show the closest" share (does nothing until a topic or idea is picked),
+// the lowest importance shown, and on a reflection or reading map, how many steps back to follow (the top is all). Drag round one, scroll on it, or use the arrow keys; a 270° sweep from bottom left over the top.
 const DIALS = {
   keep: {name: "Closest", aria: "Show the closest share of memories", min: 1, max: 100, get: () => lens.keep, set: (v) => { lens.keep = v; }, on: () => !!lens.score, text: (v) => `${v}%`},
+  steps: {name: "Steps back", aria: "Steps back to follow", min: 1, get max() { return Math.max(2, mapMaxDepth); }, get: () => mapSteps ? Math.min(mapDepth || mapMaxDepth, mapMaxDepth) : Math.max(2, mapMaxDepth),
+    set: (v) => { mapDepth = v >= mapMaxDepth ? 0 : v; }, on: () => mapSteps, off: " (only one step back)", text: (v) => `${v}`},
   imp: {name: "Importance", aria: "Lowest importance shown", min: 1, max: 10, get: () => knowImp, set: (v) => { knowImp = v; }, on: () => true, text: (v) => v > 1 ? `≥ ${v}` : "All"},
 };
 const DIAL_R = 20, DIAL_A0 = -135, DIAL_SWEEP = 270;
@@ -7209,7 +7321,7 @@ function dialArc(a0, a1) {
 }
 function dialHtml(key) {
   const d = DIALS[key], on = d.on(), v = d.get(), [kx, ky] = dialPt(dialAngle(d, v));
-  return `<div class="kn-dial-box${on ? "" : " off"}"><div class="kn-dial" data-dial="${key}" role="slider" tabindex="${on ? 0 : -1}" aria-label="${d.aria}${on ? "" : " (pick a topic first)"}" aria-valuemin="${d.min}" aria-valuemax="${d.max}" aria-valuenow="${v}"${on ? "" : ` aria-disabled="true"`}>
+  return `<div class="kn-dial-box${on ? "" : " off"}"><div class="kn-dial" data-dial="${key}" role="slider" tabindex="${on ? 0 : -1}" aria-label="${d.aria}${on ? "" : d.off || " (pick a topic first)"}" aria-valuemin="${d.min}" aria-valuemax="${d.max}" aria-valuenow="${v}"${on ? "" : ` aria-disabled="true"`}>
     <svg viewBox="-26 -26 52 52" aria-hidden="true"><path class="kn-dial-track" d="${dialArc(DIAL_A0, DIAL_A0 + DIAL_SWEEP)}"/><path class="kn-dial-fill" d="${dialArc(DIAL_A0, dialAngle(d, v) + 0.01)}"/><circle class="kn-dial-knob" cx="${kx.toFixed(2)}" cy="${ky.toFixed(2)}" r="4"/>
     <text class="kn-dial-v" y="4" text-anchor="middle">${on ? d.text(v) : "–"}</text></svg></div><span class="kn-ctl-name">${d.name}</span></div>`;
 }
@@ -7314,7 +7426,7 @@ function lensTopics() {
     const c = lens.chips.find((x) => lensIsTopic(x) && x.topicId === t.id), k = n.get(t.id), ps = pass.get(t.id) || 0, label = t.label || `topic ${t.id}`;
     return `<button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}" title="${esc(label)} · ${k.toLocaleString()} memories${lens.score ? ` · ${ps.toLocaleString()} pass the Lens` : ""}"><i></i><span>${esc(label)}</span><b>${(lens.score ? ps : k).toLocaleString()}</b></button>`;
   }).join("");
-  return rows ? `<div class="kn-tops-head"><span>Topics</span>${lens.chips.length ? `<button class="w-link" type="button" data-lens-clear>Clear</button>` : ""}</div><div class="kn-tops" role="group" aria-label="Topics">${rows}</div>` : "";
+  return rows ? `<div class="kn-tops-head"><span>Topics</span>${focusBtn()}</div><div class="kn-tops" role="group" aria-label="Topics">${rows}</div>` : "";
 }
 function lensAddTopic(id) {
   const t = know.topics.find((x) => x.id === id), on = lens.chips.find((c) => lensIsTopic(c) && c.topicId === id);
@@ -7487,7 +7599,7 @@ function knowCard() {
   const ref = know.ref || knowRef;
   // Whose: the open agent's face, or everyone packed in one round badge, as the Whispers tab shows a group.
   const scope = `<span class="kn-scope"><span class="kn-who"><button type="button" data-know-scope="all" aria-pressed="${knowScope === "all"}" title="Every agent's memories">${faceStack(agents)}</button><button type="button" data-know-scope="agent" aria-pressed="${knowScope === "agent"}" title="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button>
-    <span class="convo-date" data-tip="${esc(tip)}">${knowScope === "all" ? "All agents" : esc(firstName(openAgent))}</span>${focusBtn()}</span>${focusCrumb()}${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}${knowNote ? `<span class="kn-lit"><span data-tip="${esc(knowNote)}">${esc(knowNote)}</span></span>` : ""}</span>`;
+    <span class="convo-date" data-tip="${esc(tip)}">${knowScope === "all" ? "All agents" : esc(firstName(openAgent))}</span>${lens.chips.length ? `<button class="w-link kn-lens-clear" type="button" data-lens-clear>Clear</button>` : ""}</span>${focusCrumb()}${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}${knowNote ? `<span class="kn-lit"><span data-tip="${esc(knowNote)}">${esc(knowNote)}</span></span>` : ""}</span>`;
   // The rest in the filter menu: size, kinds, agents, another run's map.
   const opt = (attr, v, on, inner, extra = "") => `<button class="who-opt" type="button" ${attr}="${esc(v)}" aria-pressed="${on}"${extra}>${inner}</button>`;
   const runs = (know.runs || []).filter((r) => r !== knowSim);
@@ -7497,11 +7609,7 @@ function knowCard() {
       ${knowScope === "all" ? `<div class="menu-head">Agents</div>${agents.map((a) => opt("data-know-who", a, !knowOff.has(a), `<img src="${sprite(a)}" alt=""><span>${esc(a)}</span>`, ` style="--who:${agentColor(a)}"`)).join("")}` : ""}
       ${runs.length ? `<div class="menu-head" data-tip="${esc(`Place on another run's map\nThis run's memories placed where that run's layout puts them, so two conditions can be compared side by side.`)}">Place on</div>${opt("data-know-ref", "", !knowRef, `<span>This run's own map</span>`)}${runs.map((r) => opt("data-know-ref", r, r === knowRef, `<span>${esc(r)}</span>`)).join("")}` : ""}
     </div>` : "";
-  const filtered = knowSize !== "importance" || knowHidden.size !== 1 || !knowHidden.has("event:object") || knowOff.size || knowWhisper || knowRef;
-  const sized = `<span class="tool-count kn-sized-n">${knowSize === "influence" ? "Sized by influence (stance citations)" : "Sized by importance"} ·</span>`;
-  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools">${sized}<span class="tool-count kn-lens-n" title="Memories shown on the map, of all it holds">${lensCount()}</span>${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}
-    <button class="btn icon${filtered ? " on" : ""}" type="button" data-filter-toggle data-know-menu aria-expanded="${knowMenu}" aria-label="Map options" title="Size, kinds, agents, other runs"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>${menu}</div></div>`;
-  // The key, along the bottom: shapes, then the colour in use, the size, and notes on what's lit or missing.
+  // The key, in the header: the shapes, then notes on what's lit or missing.
   const shapes = MEM_KINDS.filter(([k]) => !knowHidden.has(k)).map(([k, l]) => `<span>${glyph(k, "var(--muted)")}${esc(l)}</span>`).join("");
   const notes = [
     knowCurve?.error === 503 && `<span class="kn-sized" data-tip="${esc(`The closeness curve needs the OpenAI key\n${KNOW_KEY_NOTE}`)}">Closeness curve needs the key</span>`,
@@ -7510,12 +7618,14 @@ function knowCard() {
   const trNote = tr ? `<span class="kn-trace">Whisper: ${tr.targets.size} sent it · passed on ${tr.arrows.length} time${tr.arrows.length === 1 ? "" : "s"}<button class="w-link" type="button" data-know-untrace>Clear</button></span>`
     : topic ? `<span class="kn-trace">${esc(topic.label)}<button class="w-link" type="button" data-know-untopic>Clear</button></span>` : "";
   const key = `<div class="kn-key">${shapes}${notes}${trNote}</div>`;
+  const filtered = knowSize !== "importance" || knowHidden.size !== 1 || !knowHidden.has("event:object") || knowOff.size || knowWhisper || knowRef;
+  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools">${key}${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}
+    <button class="btn icon${filtered ? " on" : ""}" type="button" data-filter-toggle data-know-menu aria-expanded="${knowMenu}" aria-label="Map options" title="Size, kinds, agents, other runs"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>${menu}</div></div>`;
   return `${bar}
     <div class="kn-body"><aside class="kn-rail">${lensHtml()}</aside><div class="kn-stage${knowHits || tr || topic ? " searching" : ""}"><canvas class="kn-canvas" aria-hidden="true"></canvas><svg class="kn-map" aria-label="Knowledge map"></svg><svg class="kn-over" aria-hidden="true"></svg>${knowCurveCard()}
       <div class="pm-mini kn-mini" aria-hidden="true" hidden><canvas></canvas><div class="pm-mini-view"></div></div>
       <div class="kn-foot">
-        <div class="kn-ctls">${dialHtml("keep")}${dialHtml("imp")}</div>
-        ${key}<div class="pm-zoom"><button class="btn icon" type="button" data-know-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button class="btn" type="button" data-know-zoom="fit" title="Fit the whole map">Fit</button><button class="btn icon" type="button" data-know-zoom="in" aria-label="Zoom in" title="Zoom in">+</button></div></div></div></div>`;
+        <div class="kn-ctls">${dialHtml("keep")}${dialHtml("imp")}</div></div></div></div>`;
 }
 
 // Redrawn from the camera on every zoom, so marks and names keep their size. The marks go on a canvas;
@@ -7528,8 +7638,8 @@ function knowDraw() {
   lensCompute();  // the threshold follows what's shown (scope, kinds), so it's worked out each draw (~1 ms)
   if (lensEase()) knowRedraw();  // still easing: another frame
   const W = st.clientWidth, H = st.clientHeight, c = knowCam;
-  // FOOT keeps the fitted map clear of the key and zoom row along the bottom; ZX/ZY leaves room around it, so it opens a little zoomed out.
-  const FOOT = 40, ZX = W * 0.07, ZY = H * 0.07, L = 24 + ZX, T = 16 + ZY, B = 16 + FOOT + ZY, R = 24 + ZX;
+  // FOOT keeps the fitted map clear of the dials along the bottom; ZX/ZY leaves room around it, so it opens a little zoomed out.
+  const FOOT = 66, ZX = W * 0.07, ZY = H * 0.07, L = 24 + ZX, T = 16 + ZY, B = 16 + FOOT + ZY, R = 24 + ZX;
   const shown = knowShown().shown, live = lens.score ? shown.filter(lensPass) : shown;
   // What's shown fills the map: one agent's memories, or just those the Lens lets through, rather than sitting in
   // their corner of everyone's. The bounds ease to the new set, so the map grows smoothly into the room left.
@@ -7592,8 +7702,6 @@ function knowDraw() {
     g.fill();
   }
   g.globalAlpha = 1;
-  const lab = lens.score && $("p-refl").querySelector(".kn-lens-n");
-  if (lab) lab.textContent = lensCount();
   know.at = at; know.drawn = drawn;
   // A whisper's path: from whoever passed it on to whoever heard it from them.
   const arrows = (tr?.arrows || []).map(([a, b]) => {
@@ -7706,7 +7814,7 @@ function knowSearch(q) {
   knowHits = know?.byKey && knowQ ? knowMatch(knowQ) : null;
   knowRev++;
   renderMemory();
-  if (!knowQ || !know?.byKey) return;
+  if (!knowQ || !knowSim) return;
   const sim = knowSim, asked = knowQ;
   knowTimer = setTimeout(() => {
     fetch(`/dashboard/knowledge/${encodeURIComponent(sim)}/?q=${encodeURIComponent(asked)}`).then((r) => r.json().then((d) => [r.status, d])).then(([status, d]) => {
@@ -7741,7 +7849,7 @@ function knowClickMark(key, e) {
 }
 $("p-refl").addEventListener("click", (e) => {
   if (knowDragged) { knowDragged = false; return; }
-  const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-scope], [data-know-untrace], [data-know-untopic], [data-know-kind], [data-know-zoom], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
+  const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-scope], [data-know-untrace], [data-know-untopic], [data-know-kind], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
   // A canvas mark has no element: the one under the pointer is the one clicked.
   if (!t) { if (knowHover && e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-curve, .kn-lens")) knowClickMark(knowHover, e); return; }
   if (t.getAttribute("aria-disabled") === "true") return;
@@ -7764,11 +7872,6 @@ $("p-refl").addEventListener("click", (e) => {
     reset();
   }
   else if (t.dataset.knowKind) knowHidden.has(t.dataset.knowKind) ? knowHidden.delete(t.dataset.knowKind) : knowHidden.add(t.dataset.knowKind);
-  else if (t.dataset.knowZoom) {
-    const st = t.closest(".kn-stage"), z = t.dataset.knowZoom;
-    if (z === "fit") { reset(); knowRedraw(); } else knowZoomAt(z === "in" ? 1.25 : 0.8, st.clientWidth / 2, st.clientHeight / 2);
-    return;
-  }
   else { knowClickMark(t.dataset.know, e); return; }
   renderMemory();
 });
@@ -7794,10 +7897,9 @@ $("p-refl").addEventListener("click", (e) => {
 // The menus close on a click elsewhere, or Escape; a click inside re-renders one, leaving the target detached.
 document.addEventListener("click", (e) => {
   if (knowMenu && e.target.isConnected && !e.target.closest("#p-refl .kn-top .convo-tools")) { knowMenu = false; renderMemory(); }
-  if (mapMenu && e.target.isConnected && !e.target.closest("#p-refl .reader-acts .convo-tools")) { mapMenu = false; renderMemory(); }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && (knowMenu || mapMenu)) { knowMenu = false; mapMenu = false; renderMemory(); }
+  if (e.key === "Escape" && knowMenu) { knowMenu = false; renderMemory(); }
 });
 $("p-refl").addEventListener("mouseover", (e) => {
   const hot = e.target.closest("[data-know-hot]")?.dataset.knowHot ?? null;
@@ -7842,6 +7944,11 @@ function knowTrendWheel(e) {
   knowTZoom = n1 - n0 >= full - 1 ? null : [Math.max(g.F0, n0), n1];
   if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; knowTrend(); });
 }
+// No zoom buttons: the wheel zooms, a double-click fits the whole map again.
+$("p-refl").addEventListener("dblclick", (e) => {
+  if (!e.target.closest(".kn-stage") || e.target.closest(".kn-foot, .kn-curve, .kn-mini")) return;
+  Object.assign(knowCam, {k: 1, x: 0, y: 0}); knowRedraw();
+});
 $("topics-card").addEventListener("dblclick", () => { if (knowTZoom) { knowTZoom = null; knowTrend(); } });
 $("topics-card").addEventListener("click", knowTrendClick);
 $("topics-card").addEventListener("mousemove", knowTrendHover);
@@ -7856,7 +7963,12 @@ function knowZoomAt(f, cx, cy) {
   knowRedraw();
 }
 // The mini map is as wide as the zoom buttons, and the map's shape.
-const knowMiniW = (st) => st.querySelector(".kn-foot .pm-zoom")?.offsetWidth || MAP_MINI.w;
+// The mini map runs from the Agent / Topic switcher's left edge to its own right edge, under the filter button.
+const knowMiniW = (st) => {
+  const seg = $("p-refl").querySelector(".kn-top [data-know-color]")?.parentElement, mini = st.querySelector(".kn-mini");
+  if (!seg || !mini) return MAP_MINI.w;
+  return Math.round(st.getBoundingClientRect().right - parseFloat(getComputedStyle(mini).right) - seg.getBoundingClientRect().left) || MAP_MINI.w;
+};
 // On the mini map, the view jumps to where you point.
 function knowMiniTo(e, st) {
   const mini = st.querySelector(".kn-mini"), r = mini.getBoundingClientRect(), W = st.clientWidth, H = st.clientHeight, c = knowCam;
@@ -7868,7 +7980,7 @@ function knowMiniTo(e, st) {
 let knowDrag = null, knowDragged = false;
 $("p-refl").addEventListener("pointerdown", (e) => {
   const st = e.target.closest(".kn-stage");
-  if (!st || e.button || e.target.closest(".pm-zoom, .kn-curve, .kn-lens, .kn-ctls, .kn-key")) return;
+  if (!st || e.button || e.target.closest(".kn-curve, .kn-lens, .kn-ctls, .kn-key")) return;
   knowDrag = {x: e.clientX, y: e.clientY, cx: knowCam.x, cy: knowCam.y, st, mini: !!e.target.closest(".kn-mini")};
   if (knowDrag.mini) knowMiniTo(e, st);
 });
