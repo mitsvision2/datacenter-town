@@ -23,7 +23,7 @@ const context = vm.createContext({
   parseGameTime: () => new Date("2023-02-13T00:00:00"),
   spanLabel: () => "1h", showConvo() {}, selectAgent() {},
   // Defined outside the slice under test.
-  focus: {whisper: null, step: null}, onFocus() {}, setFocus() {}, chartTipMove() {}, trailSent: () => [],
+  stanceMark: null, focus: {whisper: null, step: null}, onFocus() {}, setFocus() {}, chartTipMove() {}, trailSent: () => [],
   sprite: (name) => `/static/${name}.png`, emptyMsg: (t) => t, openConvo: null,
 });
 vm.runInContext(script, context);
@@ -36,10 +36,10 @@ assert.match(element("stance").innerHTML, /No stance readings in this run\./);
 context.view = null;
 context.data = null;
 assert.equal(run('stanceY({score:0,scale:100,scoring_version:"rubric_v1"})'), 250);
-assert.equal(run('stanceY({score:100,scale:100,scoring_version:"rubric_v1"})'), 12);
-assert.equal(run('stanceY({score:50,scale:100,scoring_version:"rubric_v1"})'), 131);
+assert.equal(run('stanceY({score:100,scale:100,scoring_version:"rubric_v1"})'), 4);
+assert.equal(run('stanceY({score:50,scale:100,scoring_version:"rubric_v1"})'), 127);
 assert.equal(run('stanceY({score:1,scale:100})'), 250);
-assert.equal(run('stanceY({score:10,scale:10})'), 12);
+assert.equal(run('stanceY({score:10,scale:10})'), 4);
 assert.equal(run('stanceY({score:null,scale:100})'), null);
 const nodes = ["Maya", "Rachel", "Elena"].map((name) => ({name, color: "#9299A4", score: null}));
 context.data = {sim: {persona_order: nodes.map((n) => n.name)}, network: {nodes, edges: []}};

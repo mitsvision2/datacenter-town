@@ -5,6 +5,7 @@ Talks to reverie.py through files in temp_storage/dashboard/ (see
 reverie/backend_server/dashboard_bridge.py). Paths are relative to
 environment/frontend_server, like the rest of translator/views.py.
 """
+import bisect
 import collections
 import datetime
 import functools
@@ -515,6 +516,846 @@ def dashboard_memory(request, sim):
   if name not in agents:
     return JsonResponse({"error": "No such run or agent."}, status=404)
   return JsonResponse(agent_memory(sim, name))
+
+
+_embed_cache = collections.OrderedDict()  # path -> (mtime, embeddings); a file is ~30 MB
+EMBEDS_CACHED = 4
+MEANING_MAX = 400  # memories per request; a map larger than this isn't readable anyway
+
+
+def _embeddings(path, mtime):
+  hit = _embed_cache.get(path)
+  if not hit or hit[0] != mtime:
+    emb = _read_json(path)
+    if not isinstance(emb, dict):
+      return None
+    hit = _embed_cache[path] = (mtime, emb)
+  _embed_cache.move_to_end(path)
+  while len(_embed_cache) > EMBEDS_CACHED:
+    _embed_cache.popitem(last=False)
+  return hit[1]
+
+
+def _embed_key(node):
+  # A rebuilt memory (memory.REBUILT) has no embedding_key; the saved embeddings are keyed by
+  # the text that was embedded, which for most memories is the description.
+  return node.get("embedding_key") or node.get("description")
+
+
+def dashboard_meaning(request, sim):
+  """2-D positions for some of one agent's memories by what they say: the first two
+  principal components of just those memories' embeddings. Near means similar wording or
+  topic, not that one led to the other. Memories with no saved embedding (a rebuilt
+  memory has none) are left out, and the page says how many."""
+  import numpy as np  # only this view needs it
+  name = request.GET.get("agent", "")
+  try:
+    agents = os.listdir(f"storage/{sim}/personas") if SIM_NAME.match(sim) else []
+  except OSError:
+    agents = []
+  if name not in agents:
+    return JsonResponse({"error": "No such run or agent."}, status=404)
+  ids = [i for i in request.GET.get("ids", "").split(",") if i][:MEANING_MAX]
+  path = f"storage/{sim}/personas/{name}/bootstrap_memory/associative_memory/embeddings.json"
+  try:
+    mtime = os.path.getmtime(path)
+  except OSError:
+    return JsonResponse({"points": {}})
+  emb = _embeddings(path, mtime)
+  if emb is None:
+    return JsonResponse({"points": {}})  # caught mid-save
+  by_id = _saved_nodes(sim, name)
+  rows = [(i, emb[k]) for i in ids if (k := _embed_key(by_id.get(i) or {})) in emb]
+  if len(rows) < 3:
+    return JsonResponse({"points": {}})
+  x = np.array([v for _, v in rows], dtype=float)
+  x -= x.mean(axis=0)
+  _, _, vt = np.linalg.svd(x, full_matrices=False)
+  xy = x @ vt[:2].T
+  return JsonResponse({"points": {i: [round(float(a), 5), round(float(b), 5)] for (i, _), (a, b) in zip(rows, xy)}})
+
+
+# The knowledge map: every agent's memories in one picture, placed by what they say (seeded UMAP
+# of the saved embeddings, so a run always draws the same) and grouped into topics (HDBSCAN on a
+# 10-d UMAP, which leaves stray memories out of any topic: topic -1). A memory repeated word for
+# word (an agent is idle, the bed is in use) is one point. The first open of a run takes a couple
+# of minutes; the answer and the fitted model are then kept in temp_storage/dashboard/knowledge/
+# until a memory file changes, so a restart doesn't repeat it.
+_knowledge = {}  # sim -> entry: {sig, answer, x, keys, model, args_mtime}
+_knowledge_lock = threading.Lock()
+KNOWLEDGE_DIR = f"{DASH_DIR}/knowledge"
+KNOWLEDGE_VERSION = 4  # bump when a change below would draw a cached map differently
+KNOWLEDGE_UMAP = {"n_neighbors": 15, "min_dist": 0.05, "metric": "cosine", "seed": 0, "optimizer": "adam"}
+KNOWLEDGE_TOPIC_DIMS = 10
+KNOWLEDGE_MIN = 30  # memories needed to draw a map
+KNOWLEDGE_HITS = 300  # search results sent back
+KNOWLEDGE_TEXT = 400  # characters of each memory sent to the page
+KNOWLEDGE_KEPT = 3  # runs held in memory: the open one, a reference run, one more
+# Words nearly every memory in this study shares, so they'd name every topic; plus filler.
+RUN_WIDE = {"datacenter", "data", "center", "community", "proposal", "proposed", "local", "town",
+            "conversing", "idle", "used", "being", "surrounding", "remember", "focusing", "interesting", "getting"}
+LLM_SCRIPT = "dashboard_llm.py"
+VECTORS_FILE = f"{KNOWLEDGE_DIR}/vectors.json"  # embedded whispers and the stance question
+ARGUE_BATCH = 200  # memories labelled per model job, so progress can be shown
+ARGUE_MODEL = "gpt-4o-mini"  # dashboard_llm.py's argue job asks this model
+
+
+def _dashboard_llm(job, items, timeout):
+  """Runs a model job in the backend (which holds the key); None if it can't (no key, no network)."""
+  try:
+    out = subprocess.run([sys.executable, LLM_SCRIPT, job], cwd=BACKEND_DIR, input=json.dumps(items),
+                         capture_output=True, text=True, timeout=timeout)
+    return json.loads(out.stdout) if out.returncode == 0 else None
+  except (OSError, ValueError, subprocess.TimeoutExpired):
+    return None
+
+
+def _write_json(path, data):
+  os.makedirs(os.path.dirname(path), exist_ok=True)
+  with open(f"{path}.tmp", "w") as f:
+    json.dump(data, f, separators=(",", ":"))
+  os.replace(f"{path}.tmp", path)
+
+
+_vector_tried = {}  # text -> when it last failed; with no key every try fails, so don't retry each request
+
+
+def _vector(text, job="embed"):
+  """One sentence's embedding, kept on disk: whispers and the stance question are embedded once."""
+  cache = _read_json(VECTORS_FILE, {}) or {}
+  if text in cache:
+    return cache[text]
+  if time.time() - _vector_tried.get(text, 0) < 60:
+    return None
+  v = _dashboard_llm(job, [text], timeout=30)
+  if not v:
+    _vector_tried[text] = time.time()
+    return None
+  cache[text] = v[0]
+  _write_json(VECTORS_FILE, cache)
+  return v[0]
+
+
+def _topic_words(texts_by_topic, names):
+  """Fallback topic names: each topic's three most telling words (TF-IDF across topics), leaving
+  out names and words most topics share (they'd name every topic, like "datacenter")."""
+  from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+  stop = list(ENGLISH_STOP_WORDS | {w.lower() for n in names for w in n.split()} | RUN_WIDE)
+  tf = TfidfVectorizer(stop_words=stop, max_features=4000, token_pattern=r"(?u)\b[a-zA-Z][a-zA-Z]{3,}\b",
+                       max_df=0.25 if len(texts_by_topic) >= 8 else 1.0)
+  m = tf.fit_transform([" ".join(t) for t in texts_by_topic])
+  words = tf.get_feature_names_out()
+  return [", ".join(words[j] for j in row.toarray()[0].argsort()[::-1][:3] if row[0, j] > 0) or "misc" for row in m]
+
+
+def _cited_counts(readings, by_agent):
+  """(agent, text) -> how many stance readings cited a memory of that agent's with that text."""
+  out = collections.Counter()
+  for r in readings:
+    nodes = by_agent.get(r.get("name")) or {}
+    for k in {_embed_key(nodes[i]) for i in r.get("evidence") or [] if i in nodes}:
+      out[(r.get("name"), k)] += 1
+  return out
+
+
+def _knowledge_sig(sim, names):
+  sig = [KNOWLEDGE_VERSION]
+  for name in names:
+    for path in (f"storage/{sim}/personas/{name}/bootstrap_memory/associative_memory/embeddings.json",
+                 f"storage/{sim}/personas/{name}/bootstrap_memory/associative_memory/nodes.json",
+                 f"storage/{sim}/experiment/memory.REBUILT/{name}.json"):
+      try:
+        sig.append(os.path.getmtime(path))
+      except OSError:
+        sig.append(None)
+  try:
+    sig.append(os.path.getmtime(f"storage/{sim}/experiment/opinions.jsonl"))
+  except OSError:
+    sig.append(None)
+  return sig
+
+
+def _build_knowledge(sim, names):
+  import numpy as np
+  import umap
+  from sklearn.cluster import HDBSCAN
+  t0 = time.time()
+  readings_rows = _read_jsonl(f"storage/{sim}/experiment/opinions.jsonl")
+  by_agent = {name: _saved_nodes(sim, name) for name in names}
+  cited = _cited_counts(readings_rows, by_agent)
+  points, vecs, keys, skipped, coverage = [], [], [], {}, {}
+  for name in names:
+    path = f"storage/{sim}/personas/{name}/bootstrap_memory/associative_memory/embeddings.json"
+    try:
+      emb = _embeddings(path, os.path.getmtime(path))
+    except OSError:
+      emb = None
+    by_id = by_agent[name]
+    seen, missing, texts = {}, 0, set()
+    # What a memory went on to shape: a stance reading cited it, or a thought or reflection was drawn from it.
+    fed = {i for n in by_id.values() for i in n.get("filling") or [] if isinstance(i, str)}
+    for nid, n in sorted(by_id.items(), key=lambda kv: kv[1].get("created") or ""):
+      k = _embed_key(n)
+      texts.add(k)
+      if not emb or k not in emb:
+        missing += 1
+        continue
+      used = nid in fed or cited[(name, k)] > 0
+      if k in seen:
+        seen[k]["count"] += 1
+        seen[k]["fed"] = seen[k]["fed"] or used
+        continue
+      kind = "reflection" if _is_reflection(n, by_id) else n.get("type")
+      seen[k] = p = {"id": nid, "agent": name, "kind": kind, "created": n.get("created"),
+                     "poignancy": n.get("poignancy"), "count": 1, "fed": used, "cited": cited[(name, k)],
+                     "stance": None, "qsim": None, "arg": None,
+                     "description": (n.get("description") or k)[:KNOWLEDGE_TEXT]}
+      points.append(p)
+      vecs.append(emb[k])
+      keys.append(f"{name}|{k}")
+    if missing:
+      skipped[name] = missing
+    coverage[name] = {"placed": len(seen), "total": len(texts)}
+  params = {"version": KNOWLEDGE_VERSION, "umap": dict(KNOWLEDGE_UMAP),
+            "built": datetime.datetime.now().isoformat(timespec="seconds")}
+  answer = {"points": [], "topics": [], "labels": "words", "argument": None, "coverage": coverage,
+            "skipped": skipped, "params": params}
+
+  def empty():
+    for c in coverage.values():
+      c["placed"] = 0
+    return answer, np.zeros((0, 1), dtype=np.float32), [], None
+  if len(points) < KNOWLEDGE_MIN:  # too few to lay out (a base run has saved embeddings but no memories)
+    return empty()
+  x = np.array(vecs, dtype=np.float32)
+  x /= np.linalg.norm(x, axis=1, keepdims=True) + 1e-9
+  u = KNOWLEDGE_UMAP
+  common = dict(n_neighbors=u["n_neighbors"], metric=u["metric"], random_state=u["seed"],
+                optimizer=u["optimizer"], compatibility_layout=False)
+  # Adam, seeded: the same picture on every build and in parallel (the 0.5-style layout, seeded, wasn't).
+  try:
+    model = umap.UMAP(min_dist=u["min_dist"], **common).fit(x)
+    high = umap.UMAP(n_components=KNOWLEDGE_TOPIC_DIMS, min_dist=0.0, **common).fit_transform(x)
+  except ValueError:  # UMAP fails on some degenerate sets (the mock runs' made-up embeddings)
+    log.exception("knowledge map for %s", sim)
+    return empty()
+  xy = model.embedding_
+  min_size = max(15, len(points) // 150)
+  labels = HDBSCAN(min_cluster_size=min_size).fit_predict(high)
+  topics = []
+  for t in sorted(set(labels) - {-1}):
+    idx = np.where(labels == t)[0]
+    centre = high[idx].mean(axis=0)
+    near = idx[np.argsort(((high[idx] - centre) ** 2).sum(axis=1))]
+    topics.append({"id": int(t), "size": int(len(idx)),
+                   "x": round(float(np.median(xy[idx, 0])), 3), "y": round(float(np.median(xy[idx, 1])), 3),
+                   "agents": dict(collections.Counter(points[i]["agent"] for i in idx)),
+                   "sample": [_anon(points[i]["description"][:200], names) for i in near[:12]]})
+  names_ = _dashboard_llm("name_topics", [t["sample"] for t in topics], timeout=240) if topics else []
+  if names_ is None or len(names_) != len(topics) or not all(names_):
+    names_, how = _topic_words([[points[i]["description"] for i in np.where(labels == t["id"])[0]] for t in topics], names) if topics else [], "words"
+  else:
+    how = "model"
+  for t, label in zip(topics, names_):
+    t["label"] = label
+    del t["sample"]
+  for p, (a, b), t in zip(points, xy, labels):
+    p["x"], p["y"], p["topic"] = round(float(a), 3), round(float(b), 3), int(t)
+  # Each memory's agent's stance when it formed: their last scored reading at or before it (None before the first).
+  readings = collections.defaultdict(list)
+  for r in readings_rows:
+    try:
+      at = datetime.datetime.strptime(r.get("time") or "", "%B %d, %Y, %H:%M:%S")
+    except ValueError:
+      continue
+    if r.get("score") is not None:
+      readings[r.get("name")].append((at, r["score"] * 100 / (r.get("scale") or 100)))
+  for rs in readings.values():
+    rs.sort()
+  for p in points:
+    rs = readings.get(p["agent"]) or []
+    try:
+      i = bisect.bisect_right(rs, (datetime.datetime.strptime(p["created"] or "", "%Y-%m-%d %H:%M:%S"), float("inf")))
+    except ValueError:
+      i = 0
+    p["stance"] = round(rs[i - 1][1]) if i else None
+  params.update(topics={"method": "hdbscan", "dims": KNOWLEDGE_TOPIC_DIMS, "min_cluster_size": min_size},
+                seconds=round(time.time() - t0))
+  answer.update(points=points, topics=topics, labels=how)
+  return answer, x, keys, model
+
+
+def _with_question(entry):
+  """qsim: each memory's closeness to the question the stance probe asks. Needs the key once."""
+  import numpy as np
+  answer = entry["answer"]
+  if not answer["points"] or any(p["qsim"] is not None for p in answer["points"]):
+    return False
+  q = _vector("stance_question", job="question")
+  if not q:
+    return False
+  q = np.array(q, dtype=np.float32)
+  for p, c in zip(answer["points"], entry["x"] @ (q / (np.linalg.norm(q) + 1e-9))):
+    p["qsim"] = round(float(c), 3)
+  return True
+
+
+_names_tried = {}  # sim -> when naming its topics last failed, so a missing model isn't asked every request
+
+
+def _anon(text, names):
+  """The agents' names, whole or first or last, as "someone": so topic names say what, not who."""
+  parts = sorted({w for n in names for w in [n, *n.split()]}, key=len, reverse=True)
+  return re.sub(r"\b(?:%s)\b" % "|".join(map(re.escape, parts)), "someone", text) if parts else text
+
+
+def _with_names(sim, entry, names):
+  """Model-written topic names for a map built when no model answered (word lists): asked once one does."""
+  import numpy as np
+  answer = entry["answer"]
+  if answer.get("labels") != "words" or not answer["topics"] or time.time() - _names_tried.get(sim, 0) < 300:
+    return False
+  tid = np.array([p["topic"] for p in answer["points"]])
+  samples = []
+  for t in answer["topics"]:
+    idx = np.where(tid == t["id"])[0]
+    near = idx[np.argsort(((entry["x"][idx] - entry["x"][idx].mean(axis=0)) ** 2).sum(axis=1))]
+    samples.append([_anon(answer["points"][i]["description"][:200], names) for i in near[:12]])
+  got = _dashboard_llm("name_topics", samples, timeout=240)
+  if got is None or len(got) != len(samples) or not all(got):
+    _names_tried[sim] = time.time()
+    return False
+  for t, name in zip(answer["topics"], got):
+    t["label"] = name
+  answer["labels"] = "model"
+  return True
+
+
+def _argue_file(sim):
+  return f"{KNOWLEDGE_DIR}/{sim}.argue.json"
+
+
+def _with_args(sim, entry):
+  try:
+    mtime = os.path.getmtime(_argue_file(sim))
+  except OSError:
+    mtime = None
+  if mtime != entry.get("args_mtime"):
+    labels = _read_json(_argue_file(sim), {}) or {}
+    for p, k in zip(entry["answer"]["points"], entry["keys"]):
+      p["arg"] = labels.get(k)
+    entry["args_mtime"] = mtime
+  pts = entry["answer"]["points"]
+  entry["answer"]["argument"] = ("model" if any(p["arg"] for p in pts) else
+                                 "question" if any(p["qsim"] is not None for p in pts) else None)
+
+
+def _knowledge_entry(sim, names):
+  """The run's map: from memory, else from disk, else built (one build at a time)."""
+  import pickle
+  sig = _knowledge_sig(sim, names)
+  with _knowledge_lock:
+    entry = _knowledge.get(sim)
+    if not entry or entry["sig"] != sig:
+      entry = None
+      answer = _read_json(f"{KNOWLEDGE_DIR}/{sim}.json")
+      if answer and answer.get("sig") == sig:
+        try:
+          # Our own file, written below into the gitignored temp_storage; nothing else writes it.
+          with open(f"{KNOWLEDGE_DIR}/{sim}.umap.pkl", "rb") as f:
+            saved = pickle.load(f)
+          if saved["sig"] == sig:
+            del answer["sig"]
+            entry = {"sig": sig, "answer": answer, "x": saved["x"], "keys": saved["keys"], "model": saved["model"]}
+        except (OSError, pickle.UnpicklingError, EOFError, KeyError, AttributeError):
+          pass
+      if not entry:
+        answer, x, keys, model = _build_knowledge(sim, names)
+        entry = {"sig": sig, "answer": answer, "x": x, "keys": keys, "model": model}
+        _with_question(entry)
+        os.makedirs(KNOWLEDGE_DIR, exist_ok=True)
+        with open(f"{KNOWLEDGE_DIR}/{sim}.umap.pkl.tmp", "wb") as f:
+          pickle.dump({"sig": sig, "x": x, "keys": keys, "model": model}, f)
+        os.replace(f"{KNOWLEDGE_DIR}/{sim}.umap.pkl.tmp", f"{KNOWLEDGE_DIR}/{sim}.umap.pkl")
+        _write_json(f"{KNOWLEDGE_DIR}/{sim}.json", {**answer, "sig": sig})
+      _knowledge[sim] = entry
+      while len(_knowledge) > KNOWLEDGE_KEPT:
+        _knowledge.pop(next(iter(_knowledge)))
+    elif _with_question(entry):  # the key was added since the build
+      _write_json(f"{KNOWLEDGE_DIR}/{sim}.json", {**entry["answer"], "sig": sig})
+    if _with_names(sim, entry, names):  # a model answers now, and didn't at the build
+      _write_json(f"{KNOWLEDGE_DIR}/{sim}.json", {**entry["answer"], "sig": sig})
+    _with_args(sim, entry)
+    return entry
+
+
+def _run_agents(sim):
+  try:
+    return sorted(os.listdir(f"storage/{sim}/personas")) if SIM_NAME.match(sim or "") else []
+  except OSError:
+    return []
+
+
+def _knowledge_runs():
+  """Runs with saved embeddings, less those already built into an empty map (too few or unusable memories)."""
+  def mappable(sim):
+    path = f"{KNOWLEDGE_DIR}/{sim}.json"
+    if not os.path.exists(path):
+      return True  # ponytail: not built yet, so listed; picking it builds it, and an empty one drops off
+    return os.path.getsize(path) > 65536 or bool(_read_json(path, {}).get("points"))
+  sims = {p.split("/")[1] for p in glob.glob("storage/*/personas/*/bootstrap_memory/associative_memory/embeddings.json")}
+  return sorted(s for s in sims if mappable(s))
+
+
+_placed = {}  # (sim, its sig, ref, its sig) -> answer placed in the ref run's map
+
+
+def _in_ref(sim, entry, ref, ref_entry):
+  """This run's memories placed in another run's map, with that run's topics (the nearest one's
+  centre), so two runs can be compared in one space."""
+  import numpy as np
+  key = (sim, tuple(entry["sig"]), ref, tuple(ref_entry["sig"]))
+  with _knowledge_lock:
+    if key not in _placed:
+      xy = ref_entry["model"].transform(entry["x"])
+      topics = [dict(t, agents={}, size=0) for t in ref_entry["answer"]["topics"]]
+      centres = np.array([[t["x"], t["y"]] for t in topics]) if topics else np.zeros((0, 2))
+      points = []
+      for p, (a, b) in zip(entry["answer"]["points"], xy):
+        t = int(((centres - (a, b)) ** 2).sum(axis=1).argmin()) if topics else -1
+        if t >= 0:
+          topics[t]["size"] += 1
+          topics[t]["agents"][p["agent"]] = topics[t]["agents"].get(p["agent"], 0) + 1
+        points.append(dict(p, x=round(float(a), 3), y=round(float(b), 3), topic=topics[t]["id"] if t >= 0 else -1))
+      _placed.clear()  # ponytail: one placement kept; a dict per pair if people flip between several
+      _placed[key] = {**entry["answer"], "points": points, "topics": topics, "labels": ref_entry["answer"]["labels"],
+                      "ref": ref}
+    return _placed[key]
+
+
+def _whisper_uptake(sim, entry, whisper_id):
+  import numpy as np
+  w = next((w for w in _whispers(sim) if w.get("id") == whisper_id), None)
+  if not w:
+    return JsonResponse({"error": "No such whisper."}, status=404)
+  times = []
+  for r in (w.get("received") or {}).values():
+    try:
+      times.append(datetime.datetime.strptime(r.get("time") or "", "%B %d, %Y, %H:%M:%S"))
+    except ValueError:
+      pass
+  if not times:
+    return JsonResponse({"error": "This whisper hasn't been sent yet."}, status=409)
+  v = _vector(w.get("text") or "")
+  if not v:
+    return JsonResponse({"error": "Tracing a whisper by meaning needs the OpenAI key in reverie/backend_server/utils.py."}, status=503)
+  v = np.array(v, dtype=np.float32)
+  cos = entry["x"] @ (v / (np.linalg.norm(v) + 1e-9))
+  sent = min(times).strftime("%Y-%m-%d %H:%M:%S")  # the format memories' created uses, so strings compare
+  curve, before = collections.defaultdict(list), []
+  # The memory the whisper itself wrote into each recipient is left out: it matches by construction.
+  own = {(a, r.get("node_id")) for a, r in (w.get("received") or {}).items()}
+  for p, c in zip(entry["answer"]["points"], cos):
+    if (p["agent"], p["id"]) in own:
+      continue
+    if (p["created"] or "") > sent:
+      curve[p["agent"]].append([p["created"], round(float(c), 3), p["id"]])
+    else:
+      before.append(c)
+  for rows in curve.values():
+    rows.sort()
+  # A reference line, not evidence of influence: closer than 95% of the memories formed before it was sent.
+  threshold = round(float(np.percentile(before, 95)), 3) if before else None
+  return JsonResponse({"whisper": whisper_id, "text": w.get("text"), "sent": sent, "curve": curve, "threshold": threshold})
+
+# ---------- steering: the map explored by likeness, by the Lens (each idea scored against every memory), and by asking ----------
+# Two vector spaces: "saved" is the memories' own (OpenAI) embeddings, comparable with nothing else unless
+# the key is there; "local" is every placed memory embedded again by Ollama on this machine (nomic-embed-text),
+# free and offline, so typed words can be compared without the key. A comparison stays inside one space.
+
+_local = {}  # sim -> {done, total, running, error}
+_local_lock = threading.Lock()
+LOCAL_BATCH = 256  # memories per local embed job, so progress shows
+ASK_SAMPLE = 40  # memories one question reads
+
+
+def _local_files(sim):
+  return f"{KNOWLEDGE_DIR}/{sim}.local.npy", f"{KNOWLEDGE_DIR}/{sim}.local.json"
+
+
+def _local_x(sim, entry):
+  """The local space's matrix, rows in the points' order; None until the job has run for this map."""
+  import numpy as np
+  if entry.get("local") is not None:
+    return entry["local"]
+  npy, meta = _local_files(sim)
+  try:
+    mtime = os.path.getmtime(meta)
+  except OSError:
+    return None
+  if entry.get("local_miss") == mtime:  # already read and found stale; don't re-read the key list each request
+    return None
+  m = _read_json(meta, {}) or {}
+  if m.get("sig") != entry["sig"] or m.get("keys") != entry["keys"]:
+    entry["local_miss"] = mtime
+    return None
+  try:
+    entry["local"] = np.load(npy)
+  except (OSError, ValueError):
+    return None
+  return entry["local"]
+
+
+def _local_run(sim, entry):
+  import numpy as np
+  texts = ["search_document: " + k.split("|", 1)[1] for k in entry["keys"]]
+  out = []
+  for i in range(0, len(texts), LOCAL_BATCH):
+    v = _dashboard_llm("local_embed", texts[i:i + LOCAL_BATCH], timeout=600)
+    if not v or len(v) != len(texts[i:i + LOCAL_BATCH]):
+      with _local_lock:
+        _local[sim].update(running=False, error="Ollama stopped answering; is it running (ollama serve)?")
+      return
+    out += v
+    with _local_lock:
+      _local[sim]["done"] = len(out)
+  x = np.array(out, dtype=np.float32)
+  x /= np.linalg.norm(x, axis=1, keepdims=True) + 1e-9
+  npy, meta = _local_files(sim)
+  np.save(npy, x)
+  _write_json(meta, {"sig": entry["sig"], "keys": entry["keys"], "model": "nomic-embed-text"})
+  entry["local"] = x
+  with _local_lock:
+    _local[sim]["running"] = False
+
+
+@require_POST
+def dashboard_knowledge_local(request, sim):
+  """Embeds every placed memory with Ollama once, in the background, for typed words without the key."""
+  names = _run_agents(sim)
+  if not names:
+    return JsonResponse({"error": "No such run."}, status=404)
+  entry = _knowledge_entry(sim, names)
+  if _local_x(sim, entry) is not None:
+    return JsonResponse({"started": False, "ready": True})
+  with _local_lock:
+    if (_local.get(sim) or {}).get("running"):
+      return JsonResponse({"started": False, **_local[sim]}, status=409)
+    if not _dashboard_llm("local_embed", ["search_document: test"], timeout=30):
+      return JsonResponse({"error": "Local embedding needs Ollama running with nomic-embed-text (ollama pull nomic-embed-text)."}, status=503)
+    _local[sim] = {"done": 0, "total": len(entry["keys"]), "running": True, "error": None}
+  threading.Thread(target=_local_run, args=(sim, entry), daemon=True).start()
+  return JsonResponse({"started": True, "total": len(entry["keys"])})
+
+
+def _parse_pole(s):
+  """"topic:<id>" | "point:<agent>|<id>" | "points:<agent>|<id>,..." | "text:<words>" -> a tuple, or None."""
+  kind, _, rest = (s or "").partition(":")
+  rest = rest.strip()
+  if kind == "topic" and re.fullmatch(r"-?\d+", rest):
+    return ("topic", int(rest))
+  if kind == "point" and "|" in rest:
+    agent, _, nid = rest.partition("|")
+    return ("point", agent, nid) if agent and nid else None
+  if kind == "points":
+    keys = [tuple(k.split("|", 1)) for k in rest.split(",") if "|" in k]
+    return ("points", keys[:200]) if keys and all(a and n for a, n in keys) else None
+  if kind == "text" and rest:
+    return ("text", rest[:300])
+  return None
+
+
+def _pole_vector(x, pts, index, pole):
+  """A topic's, a memory's or several memories' mean direction in x, unit length; None if none of it is on the map."""
+  import numpy as np
+  if pole[0] == "topic":
+    rows = [i for i, q in enumerate(pts) if q["topic"] == pole[1]]
+  elif pole[0] == "point":
+    rows = [index[(pole[1], pole[2])]] if (pole[1], pole[2]) in index else []
+  else:
+    rows = [index[k] for k in pole[1] if k in index]
+  if not rows:
+    return None
+  v = x[rows].mean(axis=0)
+  return v / (np.linalg.norm(v) + 1e-9)
+
+
+def _order_sig(answer):
+  """Which points list a score array lines up with: the map's build and its length."""
+  return f"{(answer.get('params') or {}).get('built', '')}|{len(answer['points'])}"
+
+
+def _point_index(entry):
+  if "index" not in entry:
+    entry["index"] = {(p["agent"], p["id"]): i for i, p in enumerate(entry["answer"]["points"])}
+  return entry["index"]
+
+
+def _text_space(sim, entry):
+  """Where typed words can be compared: ("local", matrix) once Ollama's job has run, else ("saved", matrix)
+  if OpenAI answers (checked when embedding)."""
+  lx = _local_x(sim, entry) if os.environ.get("DASH_LLM") != "openai" else None
+  return ("local", lx) if lx is not None else ("saved", entry["x"])
+
+
+def _embed_text(space, text):
+  import numpy as np
+  v = (_dashboard_llm("local_embed", ["search_query: " + text], timeout=30) if space == "local"
+       else _dashboard_llm("embed", [text], timeout=30))
+  if not v:
+    return None
+  v = np.array(v[0], dtype=np.float32)
+  return v / (np.linalg.norm(v) + 1e-9)
+
+
+def _score(sim, entry, pole_s, want_local):
+  """One idea's closeness to every placed memory, in the points' order, for the Lens. Typed words go in the
+  local space when it's ready (else OpenAI's saved one); topics and memories in the saved space, or in the
+  local one when asked, so they compare with typed words."""
+  pole = _parse_pole(pole_s)
+  if not pole:
+    return JsonResponse({"error": "A pole is topic:<id>, point:<agent>|<id>, points:<agent>|<id>,..., or text:<words>."}, status=400)
+  answer, pts = entry["answer"], entry["answer"]["points"]
+  if pole[0] == "text" or want_local:
+    space, x = _text_space(sim, entry)
+  else:
+    space, x = "saved", entry["x"]
+  if pole[0] == "text":
+    v, label = _embed_text(space, pole[1]), pole[1]
+    if v is None:
+      return JsonResponse({"error": "Typed ideas need a model: start Ollama or add the OpenAI key."}, status=503)
+  else:
+    v = _pole_vector(x, pts, _point_index(entry), pole)
+    if v is None:
+      return JsonResponse({"error": "That isn't on the map."}, status=404)
+    topics = {t["id"]: t.get("label") for t in answer["topics"]}
+    label = (topics.get(pole[1]) or f"topic {pole[1]}" if pole[0] == "topic"
+             else pts[_point_index(entry)[(pole[1], pole[2])]]["description"][:60] if pole[0] == "point"
+             else f"{len(pole[1])} picked memories")
+  cos = x @ v
+  return JsonResponse({"pole": pole_s, "label": label, "space": space, "order": _order_sig(answer),
+                       "scores": [round(float(c), 3) for c in cos]})
+
+
+def _cited(answer, n):
+  """The memory numbers an answer cites, in order, once each: [3], and the lists a model writes, [1, 2, 5]."""
+  found = (int(m) for g in re.findall(r"\[([\d,\s]+)\]", answer) for m in re.findall(r"\d+", g))
+  return [k for k in dict.fromkeys(found) if 1 <= k <= n]
+
+
+@require_POST
+def dashboard_knowledge_ask(request, sim):
+  """A question about a set of memories (a selection, a topic), answered by the chat model from a sample of them."""
+  import random
+  names = _run_agents(sim)
+  if not names:
+    return JsonResponse({"error": "No such run."}, status=404)
+  try:
+    body = json.loads(request.body or b"{}")
+    question = str(body.get("question") or "").strip()[:500]
+    keys = [(str(k[1]), str(k[0])) for k in body.get("keys") or [] if isinstance(k, list) and len(k) == 2]
+  except (ValueError, TypeError, AttributeError):
+    return JsonResponse({"error": "Send JSON {question, keys: [[id, agent], ...]}."}, status=400)
+  if not question or not keys:
+    return JsonResponse({"error": "A question and some memories are needed."}, status=400)
+  entry = _knowledge_entry(sim, names)
+  index, pts = _point_index(entry), entry["answer"]["points"]
+  rows = sorted({index[k] for k in keys if k in index})
+  if not rows:
+    return JsonResponse({"error": "None of those memories are on the map."}, status=404)
+  # Seeded, so asking the same thing of the same selection reads the same memories.
+  sample = sorted(random.Random(0).sample(rows, min(ASK_SAMPLE, len(rows))))
+  out = _dashboard_llm("ask", {"question": question, "memories": [pts[i]["description"] for i in sample]}, timeout=300)
+  if not out:
+    return JsonResponse({"error": "Asking needs Ollama running (ollama serve) or the OpenAI key."}, status=503)
+  cites = [[pts[sample[n - 1]]["id"], pts[sample[n - 1]]["agent"]] for n in _cited(out["answer"], len(sample))]
+  return JsonResponse({"answer": out["answer"], "cites": cites, "backend": out["backend"], "n": len(sample),
+                       "of": len(rows), "sample": [[pts[i]["id"], pts[i]["agent"]] for i in sample]})
+
+
+_focus = collections.OrderedDict()  # cache key -> answer; ponytail: an LRU of FOCUS_KEPT, per process
+_focus_locks = collections.defaultdict(threading.Lock)  # one re-map at a time per run
+FOCUS_MIN = 30  # memories needed to re-map a subset
+FOCUS_KEPT = 8
+
+
+def _focus_scale(n):
+  """UMAP neighbours and HDBSCAN's smallest topic, scaled so a few hundred memories still split into topics."""
+  return min(15, max(5, n // 20)), max(5, n // 40)
+
+
+def _focus_key(sim, sig, space, keys):
+  """Ignores key order: the same set focuses to the same answer."""
+  import hashlib
+  return (sim, tuple(sig), space, hashlib.sha1("\n".join(sorted(f"{a}|{i}" for i, a in keys)).encode()).hexdigest())
+
+
+def _focus_layout(x, pts, names):
+  """The map's own recipe on just these memories: seeded 2-D UMAP for places, HDBSCAN on a 10-D one for topics,
+  topic names from the model (Mistral when Ollama runs), else the words that set each apart within the set."""
+  import numpy as np
+  import umap
+  from sklearn.cluster import HDBSCAN
+  nn, min_size = _focus_scale(len(pts))
+  u = KNOWLEDGE_UMAP
+  common = dict(n_neighbors=nn, metric=u["metric"], random_state=u["seed"], optimizer=u["optimizer"], compatibility_layout=False)
+  xy = umap.UMAP(min_dist=u["min_dist"], **common).fit_transform(x)
+  high = umap.UMAP(n_components=min(KNOWLEDGE_TOPIC_DIMS, len(pts) - 2), min_dist=0.0, **common).fit_transform(x)
+  labels = HDBSCAN(min_cluster_size=min_size).fit_predict(high)
+  topics = []
+  for t in sorted(set(labels) - {-1}):
+    idx = np.where(labels == t)[0]
+    near = idx[np.argsort(((high[idx] - high[idx].mean(axis=0)) ** 2).sum(axis=1))]
+    topics.append({"id": int(t), "size": int(len(idx)),
+                   "x": round(float(np.median(xy[idx, 0])), 3), "y": round(float(np.median(xy[idx, 1])), 3),
+                   "agents": dict(collections.Counter(pts[i]["agent"] for i in idx)),
+                   "sample": [_anon(pts[i]["description"][:200], names) for i in near[:12]]})
+  got = _dashboard_llm("name_topics", [t.pop("sample") for t in topics], timeout=90) if topics else []
+  how = "model"
+  if got is None or len(got) != len(topics) or not all(got):
+    got, how = _topic_words([[pts[i]["description"] for i in np.where(labels == t["id"])[0]] for t in topics], names) if topics else [], "words"
+  for t, w in zip(topics, got):
+    t["label"] = w
+  return xy, labels, topics, how, {"n_neighbors": nn, "min_cluster_size": min_size}
+
+
+@require_POST
+def dashboard_knowledge_focus(request, sim):
+  """The Lens's drill-down: only the memories sent, laid out and split into topics again among themselves."""
+  names = _run_agents(sim)
+  if not names:
+    return JsonResponse({"error": "No such run."}, status=404)
+  try:
+    body = json.loads(request.body or b"{}")
+    keys = [(str(k[0]), str(k[1])) for k in body.get("keys") or [] if isinstance(k, list) and len(k) == 2]
+    space = "local" if body.get("space") == "local" else "saved"
+  except (ValueError, TypeError, AttributeError):
+    return JsonResponse({"error": "Send JSON {keys: [[id, agent], ...], space}."}, status=400)
+  entry = _knowledge_entry(sim, names)
+  index, pts = _point_index(entry), entry["answer"]["points"]
+  rows = sorted({index[(a, i)] for i, a in keys if (a, i) in index})
+  if len(rows) < FOCUS_MIN:
+    return JsonResponse({"error": f"Focus needs at least {FOCUS_MIN} memories; {len(rows)} pass the Lens. Show more of the closest."}, status=400)
+  x = _local_x(sim, entry) if space == "local" else entry["x"]
+  if x is None:
+    return JsonResponse({"error": "The local index isn't built yet."}, status=409)
+  key = _focus_key(sim, entry["sig"], space, [(pts[r]["id"], pts[r]["agent"]) for r in rows])
+  with _focus_locks[sim]:
+    if key not in _focus:
+      t0 = time.time()
+      sub = [pts[r] for r in rows]
+      try:
+        xy, labels, topics, how, scale = _focus_layout(x[rows], sub, names)
+      except ValueError:
+        log.exception("focus for %s", sim)
+        return JsonResponse({"error": "Couldn't lay these memories out; try more of them."}, status=400)
+      _focus[key] = {"keys": [[p["id"], p["agent"]] for p in sub], "x": [round(float(v), 3) for v in xy[:, 0]],
+                     "y": [round(float(v), 3) for v in xy[:, 1]], "topic": [int(t) for t in labels], "topics": topics,
+                     "labels": how, "n": len(sub),
+                     "params": {"umap": {**KNOWLEDGE_UMAP, "n_neighbors": scale["n_neighbors"]},
+                                "topics": {"method": "hdbscan", "dims": KNOWLEDGE_TOPIC_DIMS, "min_cluster_size": scale["min_cluster_size"]},
+                                "space": space, "seconds": round(time.time() - t0, 2)}}
+      while len(_focus) > FOCUS_KEPT:
+        _focus.popitem(last=False)
+    _focus.move_to_end(key)
+    return JsonResponse(_focus[key])
+
+
+def dashboard_knowledge(request, sim):
+  """All agents' memories as one map, with topics. ?q=<sentence> instead returns how close each
+  memory is to it in meaning (the sentence embedded by the backend's model, like the memories were);
+  ?whisper=<id> how close each agent's later memories came to a whisper; ?ref=<run> places this
+  run's memories in that run's map."""
+  import numpy as np
+  names = _run_agents(sim)
+  if not names:
+    return JsonResponse({"error": "No such run."}, status=404)
+  if request.GET.get("argue") == "status":
+    with _argue_lock:
+      return JsonResponse(_argue.get(sim) or {"done": 0, "total": 0, "running": False, "error": None})
+  entry = _knowledge_entry(sim, names)
+  if request.GET.get("local") == "status":
+    with _local_lock:
+      st = dict(_local.get(sim) or {"done": 0, "total": len(entry["keys"]), "running": False, "error": None})
+    ready = _local_x(sim, entry) is not None
+    # A finished index read from disk after a restart never ran a job here; report it as done.
+    return JsonResponse({**st, **({"done": st["total"]} if ready else {}), "ready": ready})
+  if request.GET.get("score"):
+    return _score(sim, entry, request.GET["score"], request.GET.get("space") == "local")
+  if request.GET.get("whisper"):
+    return _whisper_uptake(sim, entry, request.GET["whisper"])
+  q = request.GET.get("q", "").strip()[:500]
+  if q:
+    space, x = _text_space(sim, entry)
+    v = _embed_text(space, q)
+    if v is None:
+      return JsonResponse({"error": "Sentence search needs Ollama's local embeddings or the OpenAI key in reverie/backend_server/utils.py."}, status=503)
+    cos = x @ v
+    top = np.argsort(cos)[::-1][:KNOWLEDGE_HITS]
+    pts = entry["answer"]["points"]
+    return JsonResponse({"hits": [[pts[i]["id"], pts[i]["agent"], round(float(cos[i]), 4)] for i in top], "space": space})
+  ref = request.GET.get("ref", "")
+  answer = entry["answer"]
+  if ref and ref != sim:
+    ref_names = _run_agents(ref)
+    if not ref_names:
+      return JsonResponse({"error": "No such reference run."}, status=404)
+    ref_entry = _knowledge_entry(ref, ref_names)
+    if not ref_entry["model"] or not entry["answer"]["points"]:
+      return JsonResponse({"error": "One of these runs has too few memories to map."}, status=409)
+    answer = _in_ref(sim, entry, ref, ref_entry)
+  return JsonResponse({**answer, "runs": _knowledge_runs()})
+
+
+_argue = {}  # sim -> {done, total, running, error}
+_argue_lock = threading.Lock()
+
+
+def _argue_run(sim, todo, first):
+  labels = _read_json(_argue_file(sim), {}) or {}
+  labels.update((k, a) for k, a in first.items() if a)
+  _write_json(_argue_file(sim), labels)
+  for i in range(0, len(todo), ARGUE_BATCH):
+    batch = todo[i:i + ARGUE_BATCH]
+    out = _dashboard_llm("argue", [k.split("|", 1)[1] for k in batch], timeout=600)
+    if not out or len(out) != len(batch):
+      with _argue_lock:
+        _argue[sim].update(running=False, error="The model stopped answering; what's done is kept.")
+      return
+    labels.update((k, a) for k, a in zip(batch, out) if a)
+    _write_json(_argue_file(sim), labels)
+    with _argue_lock:
+      _argue[sim]["done"] += len(batch)
+  with _argue_lock:
+    _argue[sim]["running"] = False
+
+
+@require_POST
+def dashboard_knowledge_argue(request, sim):
+  """Labels each memory pro, against or neutral on the datacenter, by the model. Costs money,
+  so only when asked; labels are kept, and a second press only does what's new."""
+  names = _run_agents(sim)
+  if not names:
+    return JsonResponse({"error": "No such run."}, status=404)
+  entry = _knowledge_entry(sim, names)
+  with _argue_lock:
+    if (_argue.get(sim) or {}).get("running"):
+      return JsonResponse({"started": False, **_argue[sim]}, status=409)
+    _argue[sim] = {"done": 0, "total": 0, "running": True, "error": None}
+  done = _read_json(_argue_file(sim), {}) or {}
+  todo = [k for k in entry["keys"] if k not in done]
+  chars = sum(len(k) for k in todo)
+  estimate = _llm_usage.cost(ARGUE_MODEL, chars // 4 + 60 * (len(todo) // 20 + 1), 0, 3 * len(todo))
+  # The first few go now, so a missing key is said at once instead of in the background.
+  first = _dashboard_llm("argue", [k.split("|", 1)[1] for k in todo[:20]], timeout=60) if todo else []
+  if first is None or len(first) != len(todo[:20]):
+    with _argue_lock:
+      _argue[sim].update(running=False, error="Labelling needs the OpenAI key in reverie/backend_server/utils.py.")
+    return JsonResponse({"error": _argue[sim]["error"]}, status=503)
+  with _argue_lock:
+    _argue[sim].update(total=len(todo), done=len(first))
+  threading.Thread(target=_argue_run, args=(sim, todo[20:], dict(zip(todo, first))), daemon=True).start()
+  return JsonResponse({"started": True, "count": len(todo), "estimate_usd": round(estimate or 0, 4)})
 
 
 REFLECTION_DEPTH = 6  # deep enough for reflections on reflections; guards a cycle

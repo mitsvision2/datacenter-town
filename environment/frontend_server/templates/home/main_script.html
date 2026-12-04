@@ -88,7 +88,13 @@
 
 	// Creating the game instance and setting up the main Phaser variables that  
 	// will be used in it. 
+	// In the dashboard's iframe the town takes the frame's shape: 1500 px across, as tall as the frame's
+	// aspect needs, kept in step as the frame resizes (it starts hidden in a tab, at no size at all).
+	const embedded = window.self !== window.top;
+	const frameHeight = () => innerWidth < 50 ? 800 : Math.round(config.width * innerHeight / innerWidth);
+	if (embedded) config.height = frameHeight();
 	const game = new Phaser.Game(config);
+	if (embedded) addEventListener("resize", () => { config.height = frameHeight(); game.scale.resize(config.width, config.height); });
 	let cursors;
 	let player;
 	let camera, mapW, mapH;
@@ -142,16 +148,24 @@
 	// Tail tip just above the peg's head; the peg's feet sit on the tile's bottom edge.
 	function placeBubble(name) {
 	  const b = personas[name].body;
-	  pronunciatios[name].setPosition(b.x + tile_width / 2 - 6, b.y + tile_width - 72 - 2)
+	  pronunciatios[name].setPosition(b.x + tile_width / 2 - 6 + spreadX(name), b.y + tile_width - 72 - 2)
 	    .setDepth(3 + b.y * 1e-6);
 	}
 	const PEG_FACING = {d: 0, l: 1, r: 2, u: 3};
 	const pegRow = (i, d) => (i % 8) * 4 + PEG_FACING[d || "d"];
 	const pegIndex = (name) => Object.keys(spawn_tile_loc).indexOf(name);
-	// Feet on the bottom edge of the persona's tile, centered on it.
+	// Agents on the same tile stand side by side, a body's width apart in roster order, so none hides behind another.
+	const SPREAD = 28;  // px between neighbours; pegs are 48px wide drawn, their bodies about this
+	// ponytail: O(n²) per call, fine for a town of 8; index by tile if the cast grows to hundreds.
+	function spreadX(name) {
+	  const b = personas[name].body;
+	  const here = Object.keys(personas).filter((n) => personas[n].body.x === b.x && personas[n].body.y === b.y);
+	  return (here.indexOf(name) - (here.length - 1) / 2) * SPREAD;
+	}
+	// Feet on the bottom edge of the persona's tile, centered on it (or spread across it, see spreadX).
 	function syncPeg(name) {
 	  const b = personas[name].body;
-	  pegs[name].setPosition(b.x + tile_width / 2, b.y + tile_width)
+	  pegs[name].setPosition(b.x + tile_width / 2 + spreadX(name), b.y + tile_width)
 	    .setDepth(2.5 + b.y * 1e-6);   // lower on the map draws in front
 	}
 
@@ -301,6 +315,8 @@
 	    placed.push(pick);
 	    const key = `${pick.align}|${pick.lift}`;
 	    if (b.sayKey !== key) { b.setText(text, pick.align, pick.lift); b.sayKey = key; }
+	    // A raised bubble draws over the ones below, so its stem stays visible down to its own agent's head.
+	    b.setDepth((pick.lift ? 3.5 : 3) + b.y * 1e-6);
 	    b.setVisible(true);
 	  }
 	}
@@ -628,6 +644,7 @@
 	    player.body.setVelocityY(camera_speed);
 	  }
 
+	  for (const n of Object.keys(pegs)) { syncPeg(n); placeBubble(n); }  // an arrival shifts whoever already stood on that tile
 	  if (overview) return;
 	  renderSays(performance.now());
 	  if (night.out) {

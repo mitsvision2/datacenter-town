@@ -246,7 +246,7 @@ const stats = element("trail-summary").innerHTML;
 assert.match(stats, /Reached <b>2<\/b>/);
 assert.match(stats, /Secondhand <b>1<\/b>/);
 assert.match(stats, /Missed <b>1<\/b>/);
-assert.match(element("trail-text").innerHTML, /data-trail-open="w"/);
+assert.match(element("trail-text").innerHTML, /&lt;b&gt;The vote moved/);
 assert.match(element("trail-summary").title, /Told to 2 people\. 1 more heard it/);
 // The picker omits scheduled whispers nobody has heard yet.
 assert.doesNotMatch(element("trail-select").innerHTML, /scheduled-only/);
@@ -261,15 +261,15 @@ assert.equal((quietChart.match(/class="tr-quiet"/g) || []).length, 2);
 assert.match(quietChart, /data-trail-convo="[^"]+"/);
 assert.match(quietChart, /Not detected/);
 // Every clickable mark is focusable and has a complete aria-label.
-const marksG = quietChart.match(/<g [^>]*data-trail-(agent|refl|convo|open)=[^>]*>/g) || [];
-assert.ok(marksG.length >= 7);
+const marksG = quietChart.match(/<g [^>]*data-trail-(agent|refl|convo)=[^>]*>/g) || [];
+assert.ok(marksG.length >= 6);
 for (const g of marksG) assert.match(g, /tabindex="0" role="button" aria-label="[^"]+\."/);
 assert.doesNotMatch(quietChart, /aria-label="[^"]*(, \.|\. \.|: \.)/);
-// The Whisper pill comes first in Tab order, then each lane with its own marks.
-assert.ok(quietChart.indexOf('class="tr-you"') < quietChart.indexOf("data-trail-hop"));
+// The Whisper pill is a label, not a control.
+assert.doesNotMatch(quietChart, /class="tr-you"[^>]*tabindex/);
 // The tick's tooltip and the key's entries each explain themselves.
 assert.match(quietChart, /Not detected\. · /);
-assert.match(quietChart, /Reflection via a talk/);
+assert.match(quietChart, /Hollow: built from a conversation/);
 
 // The trail follows the shared whisper focus.
 context.data.whispers = [told(), told({id: "second", text: "A second one", received: {[cast[3]]: {step: 350, time: "February 13, 2023, 13:00:00"}}})];
@@ -279,7 +279,7 @@ run("setFocus({whisper: 'second'}); renderTrail()");
 assert.match(element("trail-summary").innerHTML, /Reached <b>1<\/b>/);
 // No focus: the newest sent whisper.
 run("setFocus({whisper: null}); renderTrail()");
-assert.match(element("trail-text").innerHTML, /data-trail-open="second"/);
+assert.match(element("trail-text").innerHTML, /A second one/);
 
 // Empty states say what to do.
 state("idle");
