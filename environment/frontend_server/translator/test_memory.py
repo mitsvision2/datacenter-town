@@ -49,7 +49,7 @@ class MemoryTests(SimpleTestCase):
   def test_each_reading_carries_its_evidence_cosines(self):
     r = dashboard.agent_memory("test", "Maya")["readings"][0]
     self.assertEqual(r["cos"], {"node_1": 0.61, "node_3": 0.48})
-    self.assertEqual(r["quoted"], [0.22])
+    self.assertEqual(r["quoted"], [{"cos": 0.22, "created": "t"}])  # each line with its conversation's time
 
   def test_the_endpoint_only_serves_this_runs_agents(self):
     from django.test import RequestFactory
