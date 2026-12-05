@@ -66,6 +66,7 @@ jobs:
           python scripts/ci/check_dashboard_js.py
           node scripts/ci/check_stance_graph.js
           node scripts/ci/check_whisper_composer.js
+          node scripts/ci/check_run_name.js
 
   secrets:
     runs-on: ubuntu-latest

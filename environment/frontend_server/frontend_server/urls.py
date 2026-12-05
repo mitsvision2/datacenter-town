@@ -46,6 +46,7 @@ urlpatterns = [
     url(r'^dashboard/whispers/$', dashboard.dashboard_whispers, name='dashboard_whispers'),
     url(r'^dashboard/whispers/(?P<whisper_id>[\w-]+)/cancel/$', dashboard.dashboard_whisper_cancel, name='dashboard_whisper_cancel'),
     url(r'^dashboard/launch/$', dashboard.dashboard_launch, name='dashboard_launch'),
+    url(r'^dashboard/stop/$', dashboard.dashboard_stop, name='dashboard_stop'),
     url(r'^dashboard/settings/$', dashboard.dashboard_settings, name='dashboard_settings'),
     # Common misspellings of the simulator page (incl. trailing slash).
     url(r'^(?:simulation_home|simulator_home/|simulation_home/)$',

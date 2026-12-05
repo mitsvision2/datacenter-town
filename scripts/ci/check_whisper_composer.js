@@ -152,9 +152,8 @@ assert.match(pane, /data-w-id="gone" data-status="cancelled"/);
 assert.match(pane, /data-w-id="done" data-status="sent"/);
 // Tab badge: scheduled count plus a clock icon.
 assert.match(element("n-events").innerHTML, /^2<svg[^]*<\/svg>$/);
-assert.equal(element("n-events").title, "0 sent, 2 scheduled");
 assert.equal(element("w-new").hidden, false);
-assert.match(pane, /Game time only moves during a run/);
+assert.match(pane, /Sent when a run reaches their time/);
 // The status filter hides unchecked statuses.
 run(`whisperShow.delete("cancelled"); renderEvents(); whisperShow.add("cancelled")`);
 assert.doesNotMatch(element("w-list").innerHTML, /data-w-id="gone"/);
@@ -166,12 +165,12 @@ run("renderEvents()");
 const sent = element("w-list").innerHTML;
 assert(sent.indexOf("second") < sent.indexOf("first"));
 assert.match(sent, /Maya, Luis/);
-assert.doesNotMatch(sent, /Game time only moves/);
+assert.doesNotMatch(sent, /Sent when a run reaches/);
 
-// No run loaded: says what to do instead of offering a button that can't work.
+// No run loaded: says so instead of offering a button that can't work.
 context.data = {status: "stopped", sim: null};
 run("renderEvents()");
-assert.match(element("w-list").innerHTML, /Start a run to plant whispers/);
+assert.match(element("w-list").innerHTML, /Open or start a run\./);
 assert.equal(element("w-new").hidden, true);
 
 // ---- the whisper chart
@@ -195,8 +194,6 @@ assert.deepEqual(asJson(s.passedOn), [cast[2], cast[3]]);
 assert.equal(s.heard[cast[2]].from, cast[0]);
 assert.equal(s.heard[cast[2]].step, 200);
 assert.equal(s.ups.length, 2);
-assert.equal(run(`whisperSummary(${JSON.stringify(s)})`),
-  "Told to 2 people. 2 more heard it in conversation. It came up in 2 of the 2 conversations they've had since.");
 // One told directly keeps that, even if a conversation also carried it later.
 s = story(told(), [mentionRow(200, [cast[0], cast[1]], "w", {new_hearers: []})], []);
 assert.equal(s.heard[cast[1]].told, true);
@@ -204,7 +201,6 @@ assert.deepEqual(asJson(s.passedOn), []);
 // Another whisper's mention is someone else's story.
 s = story(told(), [mentionRow(200, speakers, "other")], []);
 assert.equal(s.ups.length, 0);
-assert.equal(run(`whisperSummary(${JSON.stringify(s)})`), "Told to 2 people. They haven't had a conversation since.");
 
 // A grey conversation only claims what was actually established.
 const talk = (step, ppl) => ({step, time: "t", speakers: ppl, utterances: []});
@@ -241,15 +237,15 @@ assert.doesNotMatch(chart, /class="sub"/);
 // Hostile text stays text.
 assert.doesNotMatch(chart, /<b>boom|<i>vote/);
 assert.match(chart, /&amp;lt;i&amp;gt;vote/);
-// Stat chips, with the full summary as the tooltip.
+// Stat chips.
 const stats = element("trail-summary").innerHTML;
 assert.match(stats, /Reached <b>2<\/b>/);
 assert.match(stats, /Secondhand <b>1<\/b>/);
-assert.match(stats, /Missed <b>1<\/b>/);
+assert.match(stats, /Didn't reach <b>1<\/b>/);
 assert.match(element("trail-text").innerHTML, /&lt;b&gt;The vote moved/);
-assert.match(element("trail-summary").title, /Told to 2 people\. 1 more heard it/);
-// The picker omits scheduled whispers nobody has heard yet.
-assert.doesNotMatch(element("trail-select").innerHTML, /scheduled-only/);
+// A whisper nobody has heard yet is listed under Upcoming with its actions, but can't be picked to follow.
+assert.doesNotMatch(element("trail-select").innerHTML, /data-trail-opt="scheduled-only"/);
+assert.match(element("trail-select").innerHTML, /Upcoming<\/div><div class="trail-opt"><div class="run-opt trail-up-opt"/);
 assert.match(element("trail-select").innerHTML, /&lt;b&gt;The vote moved/);
 assert.doesNotMatch(element("trail-select").innerHTML, /<b>The vote/);
 // A checked conversation that didn't bring it up: a tick on the lane of each person who knew it.
@@ -267,9 +263,9 @@ for (const g of marksG) assert.match(g, /tabindex="0" role="button" aria-label="
 assert.doesNotMatch(quietChart, /aria-label="[^"]*(, \.|\. \.|: \.)/);
 // The Whisper pill is a label, not a control.
 assert.doesNotMatch(quietChart, /class="tr-you"[^>]*tabindex/);
-// The tick's tooltip and the key's entries each explain themselves.
-assert.match(quietChart, /Not detected\. · /);
-assert.match(quietChart, /Hollow: built from a conversation/);
+// The tick's tooltip explains itself; the key's meanings are in the card's ⓘ.
+assert.doesNotMatch(quietChart, /Not detected\. · /);  // rows, not dot-joined text
+assert.doesNotMatch(quietChart, /Hollow: built from a conversation/);
 
 // The trail follows the shared whisper focus.
 context.data.whispers = [told(), told({id: "second", text: "A second one", received: {[cast[3]]: {step: 350, time: "February 13, 2023, 13:00:00"}}})];
@@ -281,14 +277,15 @@ assert.match(element("trail-summary").innerHTML, /Reached <b>1<\/b>/);
 run("setFocus({whisper: null}); renderTrail()");
 assert.match(element("trail-text").innerHTML, /A second one/);
 
-// Empty states say what to do.
+// Empty states: the same short wording as every other card.
 state("idle");
 context.data.whispers = [];
 run("renderTrail()");
-assert.match(element("trail-chart").innerHTML, /Once a whisper has gone out/);
-assert.equal(element("trail-select").hidden, true);
+assert.match(element("trail-chart").innerHTML, /No whispers sent yet\./);
+assert.match(element("trail-select").innerHTML, /disabled><span class="dd-name">No whispers</);  // the same dropdown, empty
+assert.match(element("trail-summary").innerHTML, /Didn't reach <b>0<\/b>/);
 context.data = {status: "stopped", sim: null};
 run("renderTrail()");
-assert.match(element("trail-chart").innerHTML, /Start a run/);
+assert.match(element("trail-chart").innerHTML, /Open or start a run\./);
 
 console.log("Whisper labels, hints, grouping, row actions, ordering, chart, keyboard, escaping: passed");

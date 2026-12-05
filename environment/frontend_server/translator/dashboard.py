@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -24,10 +25,23 @@ import uuid
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
+from urllib.parse import urlparse
 
 from translator.views import _pid_alive as _alive
 from translator.social_network import network_summary, broadcast_summary
 from translator.activity_timeline import activity_timeline
+
+
+def dashboard_post(view):
+  """POST only, and only from the dashboard's own pages. CSRF middleware is off project-wide (the upstream
+  frontend posts without tokens), so a cross-site page could otherwise start, stop or whisper to a run."""
+  @functools.wraps(view)
+  def wrapped(request, *args, **kwargs):
+    origin = request.headers.get("Origin")
+    if origin and urlparse(origin).netloc != request.get_host():
+      return JsonResponse({"error": "Cross-site request refused."}, status=403)
+    return view(request, *args, **kwargs)
+  return require_POST(wrapped)
 
 log = logging.getLogger("frontend.dashboard")
 
@@ -498,7 +512,8 @@ def agent_memory(sim, name):
           readings.append({"step": r.get("step"), "time": r.get("time"), "score": r.get("score"),
                            "scale": r.get("scale"), "evidence": r["evidence"],
                            "cos": {m["id"]: m.get("cos") for m in sel.get("memories") or [] if m.get("id")},
-                           "quoted": [q.get("cos") for q in sel.get("quoted") or []]})
+                           # Each quoted line's cosine and its conversation's time (the line itself isn't logged).
+                           "quoted": [{"cos": q.get("cos"), "created": q.get("created")} for q in sel.get("quoted") or []]})
   except OSError:
     pass
   meta = _read_json(f"storage/{sim}/reverie/meta.json", {})
@@ -584,11 +599,12 @@ def dashboard_meaning(request, sim):
 _knowledge = {}  # sim -> entry: {sig, answer, x, keys, model, args_mtime}
 _knowledge_lock = threading.Lock()
 KNOWLEDGE_DIR = f"{DASH_DIR}/knowledge"
-KNOWLEDGE_VERSION = 4  # bump when a change below would draw a cached map differently
+KNOWLEDGE_VERSION = 5  # bump when a change below would draw a cached map differently
 KNOWLEDGE_UMAP = {"n_neighbors": 15, "min_dist": 0.05, "metric": "cosine", "seed": 0, "optimizer": "adam"}
 KNOWLEDGE_TOPIC_DIMS = 10
+KNOWLEDGE_PCA = 50  # dimensions kept before UMAP: much quicker, and the shape it finds hardly changes
+KNOWLEDGE_ABSORB = 10  # a memory left out of every topic joins the nearest one if as close as this percentile of its members
 KNOWLEDGE_MIN = 30  # memories needed to draw a map
-KNOWLEDGE_HITS = 300  # search results sent back
 KNOWLEDGE_TEXT = 400  # characters of each memory sent to the page
 KNOWLEDGE_KEPT = 3  # runs held in memory: the open one, a reference run, one more
 # Words nearly every memory in this study shares, so they'd name every topic; plus filler.
@@ -648,6 +664,46 @@ def _topic_words(texts_by_topic, names):
   return [", ".join(words[j] for j in row.toarray()[0].argsort()[::-1][:3] if row[0, j] > 0) or "misc" for row in m]
 
 
+def _absorb(x, labels):
+  """Memories HDBSCAN left out of every topic join the topic whose middle they're closest to in meaning, if they're
+  as close to it as most of its own members are (BERTopic's embedding strategy); the rest stay out. x is unit-length."""
+  import numpy as np
+  ids, out = sorted(set(labels) - {-1}), np.where(labels == -1)[0]
+  if not ids or not len(out):
+    return labels
+  cent = np.stack([x[labels == t].mean(axis=0) for t in ids])
+  cent /= np.linalg.norm(cent, axis=1, keepdims=True) + 1e-9
+  floor = np.array([np.percentile(x[labels == t] @ cent[k], KNOWLEDGE_ABSORB) for k, t in enumerate(ids)])
+  sims = x[out] @ cent.T
+  best = sims.argmax(axis=1)
+  ok = sims[np.arange(len(out)), best] >= floor[best]
+  labels = labels.copy()
+  labels[out[ok]] = np.array(ids)[best[ok]]
+  return labels
+
+
+def _topic_list(x, xy, labels, pts, names, timeout):
+  """Each topic's size, middle on the map, agents, telling words (TF-IDF across the topics) and the memories nearest
+  its middle in meaning, named BERTopic's way: words and those memories go to the model; the words stand in without one."""
+  import numpy as np
+  topics, texts, samples = [], [], []
+  for t in sorted(set(labels) - {-1}):
+    idx = np.where(labels == t)[0]
+    near = idx[np.argsort(-(x[idx] @ x[idx].mean(axis=0)))]
+    texts.append([pts[i]["description"] for i in idx])
+    samples.append(list(dict.fromkeys(_anon(pts[i]["description"][:200], names) for i in near[:24]))[:12])
+    topics.append({"id": int(t), "size": int(len(idx)),
+                   "x": round(float(np.median(xy[idx, 0])), 3), "y": round(float(np.median(xy[idx, 1])), 3),
+                   "agents": dict(collections.Counter(pts[i]["agent"] for i in idx)),
+                   "examples": list(dict.fromkeys(pts[i]["description"][:160] for i in near[:12]))[:3]})  # agents often word a memory alike
+  words = _topic_words(texts, names) if topics else []
+  got = _dashboard_llm("name_topics", [{"words": w, "memories": m} for w, m in zip(words, samples)], timeout=timeout) if topics else []
+  how = "model" if got and len(got) == len(topics) and all(got) else "words"
+  for t, w, g in zip(topics, words, got if how == "model" else words):
+    t["words"], t["label"] = w, g
+  return topics, how
+
+
 def _cited_counts(readings, by_agent):
   """(agent, text) -> how many stance readings cited a memory of that agent's with that text."""
   out = collections.Counter()
@@ -679,6 +735,8 @@ def _build_knowledge(sim, names):
   import numpy as np
   import umap
   from sklearn.cluster import HDBSCAN
+  from sklearn.decomposition import PCA
+  from sklearn.pipeline import make_pipeline
   t0 = time.time()
   readings_rows = _read_jsonl(f"storage/{sim}/experiment/opinions.jsonl")
   by_agent = {name: _saved_nodes(sim, name) for name in names}
@@ -734,31 +792,18 @@ def _build_knowledge(sim, names):
                 optimizer=u["optimizer"], compatibility_layout=False)
   # Adam, seeded: the same picture on every build and in parallel (the 0.5-style layout, seeded, wasn't).
   try:
-    model = umap.UMAP(min_dist=u["min_dist"], **common).fit(x)
-    high = umap.UMAP(n_components=KNOWLEDGE_TOPIC_DIMS, min_dist=0.0, **common).fit_transform(x)
+    # PCA then UMAP, kept as one model so another run's memories can be placed on this map the same way.
+    model = make_pipeline(PCA(n_components=min(KNOWLEDGE_PCA, *x.shape), random_state=0), umap.UMAP(min_dist=u["min_dist"], **common))
+    xy = model.fit_transform(x)
+    high = umap.UMAP(n_components=KNOWLEDGE_TOPIC_DIMS, min_dist=0.0, **common).fit_transform(model[0].transform(x))
   except ValueError:  # UMAP fails on some degenerate sets (the mock runs' made-up embeddings)
     log.exception("knowledge map for %s", sim)
     return empty()
-  xy = model.embedding_
   min_size = max(15, len(points) // 150)
   labels = HDBSCAN(min_cluster_size=min_size).fit_predict(high)
-  topics = []
-  for t in sorted(set(labels) - {-1}):
-    idx = np.where(labels == t)[0]
-    centre = high[idx].mean(axis=0)
-    near = idx[np.argsort(((high[idx] - centre) ** 2).sum(axis=1))]
-    topics.append({"id": int(t), "size": int(len(idx)),
-                   "x": round(float(np.median(xy[idx, 0])), 3), "y": round(float(np.median(xy[idx, 1])), 3),
-                   "agents": dict(collections.Counter(points[i]["agent"] for i in idx)),
-                   "sample": [_anon(points[i]["description"][:200], names) for i in near[:12]]})
-  names_ = _dashboard_llm("name_topics", [t["sample"] for t in topics], timeout=240) if topics else []
-  if names_ is None or len(names_) != len(topics) or not all(names_):
-    names_, how = _topic_words([[points[i]["description"] for i in np.where(labels == t["id"])[0]] for t in topics], names) if topics else [], "words"
-  else:
-    how = "model"
-  for t, label in zip(topics, names_):
-    t["label"] = label
-    del t["sample"]
+  left = int((labels == -1).sum())
+  labels = _absorb(x, labels)
+  topics, how = _topic_list(x, xy, labels, points, names, 240)
   for p, (a, b), t in zip(points, xy, labels):
     p["x"], p["y"], p["topic"] = round(float(a), 3), round(float(b), 3), int(t)
   # Each memory's agent's stance when it formed: their last scored reading at or before it (None before the first).
@@ -779,7 +824,8 @@ def _build_knowledge(sim, names):
     except ValueError:
       i = 0
     p["stance"] = round(rs[i - 1][1]) if i else None
-  params.update(topics={"method": "hdbscan", "dims": KNOWLEDGE_TOPIC_DIMS, "min_cluster_size": min_size},
+  params.update(topics={"method": "hdbscan", "dims": KNOWLEDGE_TOPIC_DIMS, "min_cluster_size": min_size, "pca": KNOWLEDGE_PCA,
+                        "outside": left, "absorbed": left - int((labels == -1).sum()), "absorb_percentile": KNOWLEDGE_ABSORB},
                 seconds=round(time.time() - t0))
   answer.update(points=points, topics=topics, labels=how)
   return answer, x, keys, model
@@ -820,7 +866,7 @@ def _with_names(sim, entry, names):
   for t in answer["topics"]:
     idx = np.where(tid == t["id"])[0]
     near = idx[np.argsort(((entry["x"][idx] - entry["x"][idx].mean(axis=0)) ** 2).sum(axis=1))]
-    samples.append([_anon(answer["points"][i]["description"][:200], names) for i in near[:12]])
+    samples.append({"words": t.get("words", ""), "memories": [_anon(answer["points"][i]["description"][:200], names) for i in near[:12]]})
   got = _dashboard_llm("name_topics", samples, timeout=240)
   if got is None or len(got) != len(samples) or not all(got):
     _names_tried[sim] = time.time()
@@ -946,12 +992,16 @@ def _whisper_uptake(sim, entry, whisper_id):
       pass
   if not times:
     return JsonResponse({"error": "This whisper hasn't been sent yet."}, status=409)
-  v = _vector(w.get("text") or "")
-  if not v:
-    return JsonResponse({"error": "Tracing a whisper by meaning needs the OpenAI key in reverie/backend_server/utils.py."}, status=503)
-  v = np.array(v, dtype=np.float32)
-  cos = entry["x"] @ (v / (np.linalg.norm(v) + 1e-9))
   sent = min(times).strftime("%Y-%m-%d %H:%M:%S")  # the format memories' created uses, so strings compare
+  # The links need no model, so they come back even when the closeness can't be worked out.
+  tree = _whisper_tree(sim, w, entry["answer"]["points"])
+  # The local space when it's built (as typed search uses), else OpenAI's saved one.
+  space, x = _text_space(sim, entry)
+  v = _embed_text(space, w.get("text") or "")
+  if v is None:
+    return JsonResponse({"error": "Tracing a whisper by meaning needs a model: start Ollama or add the OpenAI key.",
+                         "whisper": whisper_id, "text": w.get("text"), "sent": sent, "tree": tree}, status=503)
+  cos = x @ v
   curve, before = collections.defaultdict(list), []
   # The memory the whisper itself wrote into each recipient is left out: it matches by construction.
   own = {(a, r.get("node_id")) for a, r in (w.get("received") or {}).items()}
@@ -966,7 +1016,94 @@ def _whisper_uptake(sim, entry, whisper_id):
     rows.sort()
   # A reference line, not evidence of influence: closer than 95% of the memories formed before it was sent.
   threshold = round(float(np.percentile(before, 95)), 3) if before else None
-  return JsonResponse({"whisper": whisper_id, "text": w.get("text"), "sent": sent, "curve": curve, "threshold": threshold})
+  return JsonResponse({"whisper": whisper_id, "text": w.get("text"), "sent": sent, "curve": curve, "threshold": threshold,
+                       "tree": tree})
+
+
+WHISPER_TREE_MAX = 2000
+
+
+def _whisper_tree(sim, w, points):
+  """What came of a whisper, by recorded links only: the memory it wrote into each recipient ("sent"), the chat of
+  each conversation the judge found it retold in ("told"), memories that list one of these among their sources
+  ("built"), and, where the run has experiment/recalls.jsonl, the memory an agent wrote right after recalling one
+  ("recalled", by order: see scripts/index_recalls.py). Each as its place on the map, with the one it came from."""
+  names = {p["agent"] for p in points}
+  nodes = {n: _saved_nodes(sim, n) for n in names}
+  # Placed memories are one per text per agent: a node is found by its text.
+  place = {}
+  for p in points:
+    n = nodes[p["agent"]].get(p["id"])
+    if n:
+      place[(p["agent"], _embed_key(n))] = p["id"]
+  at = lambda a, i: place.get((a, _embed_key(nodes[a][i]))) if i in nodes.get(a, {}) else None
+  def when(t):
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%B %d, %Y, %H:%M:%S"):
+      try:
+        return datetime.datetime.strptime((t or "").replace("T", " "), fmt)
+      except ValueError:
+        pass
+    return None
+  got, out = {}, []
+
+  def add(a, i, how, parent):
+    pid = at(a, i)
+    if not pid or (a, pid) in got or len(out) >= WHISPER_TREE_MAX:
+      return False
+    got[(a, pid)] = i
+    out.append({"agent": a, "id": pid, "how": how, "from": list(parent) if parent else None,
+                "created": nodes[a][i].get("created")})
+    return True
+
+  for a, r in (w.get("received") or {}).items():
+    if r.get("node_id"):
+      add(a, r["node_id"], "sent", None)
+
+  def chat_near(a, t):
+    best, gap = None, 3600
+    for i, n in nodes.get(a, {}).items():
+      c = when(n.get("created")) if n.get("type") == "chat" else None
+      if c and t and abs((c - t).total_seconds()) <= gap:
+        best, gap = i, abs((c - t).total_seconds())
+    return best
+
+  for row in _mentions(sim, 0):
+    t = when(row.get("time"))
+    for m in row.get("mentions") or []:
+      if m.get("whisper_id") != w.get("id"):
+        continue
+      hearers = m.get("new_hearers") or []
+      teller = next((x for x in row.get("speakers") or [] if x not in hearers), m.get("speaker"))
+      mine = next(((teller, pid) for (a, pid) in got if a == teller), None)
+      if not mine and teller in nodes and (c := chat_near(teller, t)) and add(teller, c, "told", None):
+        mine = (teller, at(teller, c))
+      for h in hearers:
+        if (c := chat_near(h, t)):
+          add(h, c, "told", mine)
+
+  # Outward from what's found until nothing new: sources, then recalls.
+  recalls = _read_jsonl(f"storage/{sim}/experiment/recalls.jsonl")
+  grew = True
+  while grew and len(out) < WHISPER_TREE_MAX:
+    grew = False
+    ids = {}
+    for (a, pid), i in got.items():
+      ids.setdefault(a, {})[i] = pid
+    for a, by_id in nodes.items():
+      mine = ids.get(a)
+      if not mine:
+        continue
+      for i, n in by_id.items():
+        if n.get("type") == "thought":  # a chat's filling is its lines, an event's the chat it's part of
+          src = next((f for f in n.get("filling") or [] if isinstance(f, str) and f in mine), None)
+          if src and add(a, i, "built", (a, mine[src])):
+            grew = True
+    for r in recalls:
+      mine, a = ids.get(r.get("agent")), r.get("agent")
+      src = mine and r.get("made") and next((i for i in r.get("ids") or [] if i in mine), None)
+      if src and add(a, r["made"], "recalled", (a, mine[src])):
+        grew = True
+  return out
 
 # ---------- steering: the map explored by likeness, by the Lens (each idea scored against every memory), and by asking ----------
 # Two vector spaces: "saved" is the memories' own (OpenAI) embeddings, comparable with nothing else unless
@@ -979,8 +1116,17 @@ LOCAL_BATCH = 256  # memories per local embed job, so progress shows
 ASK_SAMPLE = 40  # memories one question reads
 
 
+# The local embedding model (dashboard_llm.py reads the same DASH_EMBED), and what it wants before a search and before
+# a memory, as each was trained. Each model's index is its own file; nomic's keeps the original name.
+LOCAL_MODEL = os.environ.get("DASH_EMBED", "nomic-embed-text")
+LOCAL_PREFIX = {"nomic-embed-text": ("search_query: ", "search_document: "),
+                "mxbai-embed-large": ("Represent this sentence for searching relevant passages: ", ""),
+                "embeddinggemma": ("task: search result | query: ", "title: none | text: ")}.get(LOCAL_MODEL.split(":")[0], ("", ""))
+
+
 def _local_files(sim):
-  return f"{KNOWLEDGE_DIR}/{sim}.local.npy", f"{KNOWLEDGE_DIR}/{sim}.local.json"
+  tag = "" if LOCAL_MODEL.split(":")[0] == "nomic-embed-text" else "." + re.sub(r"[^\w.-]", "_", LOCAL_MODEL)
+  return f"{KNOWLEDGE_DIR}/{sim}.local{tag}.npy", f"{KNOWLEDGE_DIR}/{sim}.local{tag}.json"
 
 
 def _local_x(sim, entry):
@@ -996,7 +1142,7 @@ def _local_x(sim, entry):
   if entry.get("local_miss") == mtime:  # already read and found stale; don't re-read the key list each request
     return None
   m = _read_json(meta, {}) or {}
-  if m.get("sig") != entry["sig"] or m.get("keys") != entry["keys"]:
+  if m.get("sig") != entry["sig"] or m.get("keys") != entry["keys"] or m.get("model", "nomic-embed-text") != LOCAL_MODEL:
     entry["local_miss"] = mtime
     return None
   try:
@@ -1008,7 +1154,7 @@ def _local_x(sim, entry):
 
 def _local_run(sim, entry):
   import numpy as np
-  texts = ["search_document: " + k.split("|", 1)[1] for k in entry["keys"]]
+  texts = [LOCAL_PREFIX[1] + k.split("|", 1)[1] for k in entry["keys"]]
   out = []
   for i in range(0, len(texts), LOCAL_BATCH):
     v = _dashboard_llm("local_embed", texts[i:i + LOCAL_BATCH], timeout=600)
@@ -1023,13 +1169,13 @@ def _local_run(sim, entry):
   x /= np.linalg.norm(x, axis=1, keepdims=True) + 1e-9
   npy, meta = _local_files(sim)
   np.save(npy, x)
-  _write_json(meta, {"sig": entry["sig"], "keys": entry["keys"], "model": "nomic-embed-text"})
+  _write_json(meta, {"sig": entry["sig"], "keys": entry["keys"], "model": LOCAL_MODEL})
   entry["local"] = x
   with _local_lock:
     _local[sim]["running"] = False
 
 
-@require_POST
+@dashboard_post
 def dashboard_knowledge_local(request, sim):
   """Embeds every placed memory with Ollama once, in the background, for typed words without the key."""
   names = _run_agents(sim)
@@ -1041,19 +1187,20 @@ def dashboard_knowledge_local(request, sim):
   with _local_lock:
     if (_local.get(sim) or {}).get("running"):
       return JsonResponse({"started": False, **_local[sim]}, status=409)
-    if not _dashboard_llm("local_embed", ["search_document: test"], timeout=30):
-      return JsonResponse({"error": "Local embedding needs Ollama running with nomic-embed-text (ollama pull nomic-embed-text)."}, status=503)
+    if not _dashboard_llm("local_embed", [LOCAL_PREFIX[1] + "test"], timeout=30):
+      return JsonResponse({"error": f"Local embedding needs Ollama running with {LOCAL_MODEL} (ollama pull {LOCAL_MODEL})."}, status=503)
     _local[sim] = {"done": 0, "total": len(entry["keys"]), "running": True, "error": None}
   threading.Thread(target=_local_run, args=(sim, entry), daemon=True).start()
   return JsonResponse({"started": True, "total": len(entry["keys"])})
 
 
 def _parse_pole(s):
-  """"topic:<id>" | "point:<agent>|<id>" | "points:<agent>|<id>,..." | "text:<words>" -> a tuple, or None."""
+  """"topic:<id>[,<id>...]" (several: topics merged on the page) | "point:<agent>|<id>" | "points:<agent>|<id>,..."
+  | "text:<words>" -> a tuple, or None."""
   kind, _, rest = (s or "").partition(":")
   rest = rest.strip()
-  if kind == "topic" and re.fullmatch(r"-?\d+", rest):
-    return ("topic", int(rest))
+  if kind == "topic" and re.fullmatch(r"-?\d+(,-?\d+)*", rest):
+    return ("topic", tuple(int(t) for t in rest.split(",")))
   if kind == "point" and "|" in rest:
     agent, _, nid = rest.partition("|")
     return ("point", agent, nid) if agent and nid else None
@@ -1069,7 +1216,7 @@ def _pole_vector(x, pts, index, pole):
   """A topic's, a memory's or several memories' mean direction in x, unit length; None if none of it is on the map."""
   import numpy as np
   if pole[0] == "topic":
-    rows = [i for i, q in enumerate(pts) if q["topic"] == pole[1]]
+    rows = [i for i, q in enumerate(pts) if q["topic"] in pole[1]]
   elif pole[0] == "point":
     rows = [index[(pole[1], pole[2])]] if (pole[1], pole[2]) in index else []
   else:
@@ -1100,7 +1247,7 @@ def _text_space(sim, entry):
 
 def _embed_text(space, text):
   import numpy as np
-  v = (_dashboard_llm("local_embed", ["search_query: " + text], timeout=30) if space == "local"
+  v = (_dashboard_llm("local_embed", [LOCAL_PREFIX[0] + text], timeout=30) if space == "local"
        else _dashboard_llm("embed", [text], timeout=30))
   if not v:
     return None
@@ -1129,7 +1276,7 @@ def _score(sim, entry, pole_s, want_local):
     if v is None:
       return JsonResponse({"error": "That isn't on the map."}, status=404)
     topics = {t["id"]: t.get("label") for t in answer["topics"]}
-    label = (topics.get(pole[1]) or f"topic {pole[1]}" if pole[0] == "topic"
+    label = (" + ".join(topics.get(t) or f"topic {t}" for t in pole[1]) if pole[0] == "topic"
              else pts[_point_index(entry)[(pole[1], pole[2])]]["description"][:60] if pole[0] == "point"
              else f"{len(pole[1])} picked memories")
   cos = x @ v
@@ -1143,7 +1290,7 @@ def _cited(answer, n):
   return [k for k in dict.fromkeys(found) if 1 <= k <= n]
 
 
-@require_POST
+@dashboard_post
 def dashboard_knowledge_ask(request, sim):
   """A question about a set of memories (a selection, a topic), answered by the chat model from a sample of them."""
   import random
@@ -1191,35 +1338,23 @@ def _focus_key(sim, sig, space, keys):
 
 
 def _focus_layout(x, pts, names):
-  """The map's own recipe on just these memories: seeded 2-D UMAP for places, HDBSCAN on a 10-D one for topics,
+  """The map's own recipe on just these memories: PCA, seeded 2-D UMAP for places, HDBSCAN on a 10-D one for topics,
   topic names from the model (Mistral when Ollama runs), else the words that set each apart within the set."""
-  import numpy as np
   import umap
+  from sklearn.decomposition import PCA
   from sklearn.cluster import HDBSCAN
   nn, min_size = _focus_scale(len(pts))
   u = KNOWLEDGE_UMAP
   common = dict(n_neighbors=nn, metric=u["metric"], random_state=u["seed"], optimizer=u["optimizer"], compatibility_layout=False)
-  xy = umap.UMAP(min_dist=u["min_dist"], **common).fit_transform(x)
-  high = umap.UMAP(n_components=min(KNOWLEDGE_TOPIC_DIMS, len(pts) - 2), min_dist=0.0, **common).fit_transform(x)
-  labels = HDBSCAN(min_cluster_size=min_size).fit_predict(high)
-  topics = []
-  for t in sorted(set(labels) - {-1}):
-    idx = np.where(labels == t)[0]
-    near = idx[np.argsort(((high[idx] - high[idx].mean(axis=0)) ** 2).sum(axis=1))]
-    topics.append({"id": int(t), "size": int(len(idx)),
-                   "x": round(float(np.median(xy[idx, 0])), 3), "y": round(float(np.median(xy[idx, 1])), 3),
-                   "agents": dict(collections.Counter(pts[i]["agent"] for i in idx)),
-                   "sample": [_anon(pts[i]["description"][:200], names) for i in near[:12]]})
-  got = _dashboard_llm("name_topics", [t.pop("sample") for t in topics], timeout=90) if topics else []
-  how = "model"
-  if got is None or len(got) != len(topics) or not all(got):
-    got, how = _topic_words([[pts[i]["description"] for i in np.where(labels == t["id"])[0]] for t in topics], names) if topics else [], "words"
-  for t, w in zip(topics, got):
-    t["label"] = w
+  xp = PCA(n_components=min(KNOWLEDGE_PCA, *x.shape), random_state=0).fit_transform(x)
+  xy = umap.UMAP(min_dist=u["min_dist"], **common).fit_transform(xp)
+  high = umap.UMAP(n_components=min(KNOWLEDGE_TOPIC_DIMS, len(pts) - 2), min_dist=0.0, **common).fit_transform(xp)
+  labels = _absorb(x, HDBSCAN(min_cluster_size=min_size).fit_predict(high))
+  topics, how = _topic_list(x, xy, labels, pts, names, 90)
   return xy, labels, topics, how, {"n_neighbors": nn, "min_cluster_size": min_size}
 
 
-@require_POST
+@dashboard_post
 def dashboard_knowledge_focus(request, sim):
   """The Lens's drill-down: only the memories sent, laid out and split into topics again among themselves."""
   names = _run_agents(sim)
@@ -1262,11 +1397,12 @@ def dashboard_knowledge_focus(request, sim):
 
 
 def dashboard_knowledge(request, sim):
-  """All agents' memories as one map, with topics. ?q=<sentence> instead returns how close each
-  memory is to it in meaning (the sentence embedded by the backend's model, like the memories were);
-  ?whisper=<id> how close each agent's later memories came to a whisper; ?ref=<run> places this
+  """All agents' memories as one map, with topics. ?score=<pole> instead returns how close each memory is to an idea
+  (the page's search and the Lens); ?whisper=<id> how close each agent's later memories came to a whisper; ?ref=<run> places this
   run's memories in that run's map."""
-  import numpy as np
+  # Scores and whisper uptake can call a paid embedding model, so another site's page can't trigger them.
+  if request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+    return JsonResponse({"error": "Cross-site request refused."}, status=403)
   names = _run_agents(sim)
   if not names:
     return JsonResponse({"error": "No such run."}, status=404)
@@ -1284,16 +1420,6 @@ def dashboard_knowledge(request, sim):
     return _score(sim, entry, request.GET["score"], request.GET.get("space") == "local")
   if request.GET.get("whisper"):
     return _whisper_uptake(sim, entry, request.GET["whisper"])
-  q = request.GET.get("q", "").strip()[:500]
-  if q:
-    space, x = _text_space(sim, entry)
-    v = _embed_text(space, q)
-    if v is None:
-      return JsonResponse({"error": "Sentence search needs Ollama's local embeddings or the OpenAI key in reverie/backend_server/utils.py."}, status=503)
-    cos = x @ v
-    top = np.argsort(cos)[::-1][:KNOWLEDGE_HITS]
-    pts = entry["answer"]["points"]
-    return JsonResponse({"hits": [[pts[i]["id"], pts[i]["agent"], round(float(cos[i]), 4)] for i in top], "space": space})
   ref = request.GET.get("ref", "")
   answer = entry["answer"]
   if ref and ref != sim:
@@ -1330,7 +1456,7 @@ def _argue_run(sim, todo, first):
     _argue[sim]["running"] = False
 
 
-@require_POST
+@dashboard_post
 def dashboard_knowledge_argue(request, sim):
   """Labels each memory pro, against or neutral on the datacenter, by the model. Costs money,
   so only when asked; labels are kept, and a second press only does what's new."""
@@ -1425,6 +1551,15 @@ def dashboard_timeline(request, sim):
   return JsonResponse(activity_timeline(sim))
 
 
+def _is_launched(launch):
+  """Whether launch.json's pid is still the reverie it started: the file outlives restarts, and a pid can be reused."""
+  try:
+    cmd = subprocess.run(["ps", "-o", "command=", "-p", str(int(launch["pid"]))], capture_output=True, text=True, timeout=5).stdout
+  except (KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired):
+    return False
+  return "reverie.py" in cmd and f" {launch.get('sim')}" in cmd
+
+
 def _backend_status(state):
   """running / idle / finished come from reverie itself; starting and
   stopped are inferred from process liveness."""
@@ -1434,9 +1569,34 @@ def _backend_status(state):
   launch = _read_json(LAUNCH_FILE, {})
   # A launched process that hasn't written its own state yet is starting;
   # one that already reported "finished" is just exiting.
-  if _alive(launch.get("pid")) and launch.get("pid") != pid:
+  if _alive(launch.get("pid")) and launch.get("pid") != pid and _is_launched(launch):
     return "starting"
   return "stopped"
+
+
+START_ERRORS = {"OpenAIError": "No API key is set in utils.py. Add one, then start again.",
+                "AuthenticationError": "The API key in utils.py was rejected. Fix it, then start again.",
+                "APIConnectionError": "Couldn't reach the API. Check the connection, then start again.",
+                "RateLimitError": "The API refused for rate or quota. Check the account, then start again."}
+
+
+def _start_error(launch, log_path=f"{BACKEND_DIR}/logs/reverie_console.log"):
+  """Why a launched run that never reported in has stopped short: reverie prints the traceback
+  and waits at its prompt, still alive. None while it's still loading, or recovered and loading on."""
+  if launch.get("log_at") is None:
+    return None  # launched before offsets were recorded: the log's old errors aren't this run's
+  try:
+    with open(log_path, errors="replace") as f:
+      f.seek(launch["log_at"])
+      text = f.read(2_000_000)
+  except OSError:
+    return None
+  if "Traceback (most recent call last)" not in text or not text.rstrip().endswith("Enter option:"):
+    return None
+  # The exception's class only: its message can quote part of the key.
+  names = re.findall(r"^(?:[\w.]+\.)?(\w+(?:Error|Exception)):", text, re.M)
+  name = names[-1] if names else "Error"
+  return START_ERRORS.get(name, f"It stopped with {name}. See reverie/backend_server/logs/reverie_console.log.")
 
 
 def dashboard(request):
@@ -1471,6 +1631,8 @@ def dashboard_state(request):
           "run_env": _run_env(),
           "results": _tail_jsonl(RESULT_FILE, 40),
           "launch": _read_json(LAUNCH_FILE, {})}
+  if status == "starting":
+    data["launch"]["error"] = _start_error(data["launch"])
   # state.json outlives its run: only an idle or running one is live; a stopped one opens from the run menu.
   if state and status not in ("idle", "running"):
     state = None
@@ -1539,10 +1701,13 @@ def _add(t, r):
 
 
 def _bucket(sums, at, r):
-  s = sums.setdefault(at, [0, 0, 0])
-  s[0] += r["cost"] or 0
-  s[1] += r.get("in", 0) + r.get("out", 0)
-  s[2] += 1
+  """[cost, tokens, calls, {model: [cost, tokens, calls]}] for one bucket; the split is the time chart's hover."""
+  s = sums.setdefault(at, [0, 0, 0, {}])
+  m = s[3].setdefault(r.get("model") or "other", [0, 0, 0])
+  for t in (s, m):
+    t[0] += r["cost"] or 0
+    t[1] += r.get("in", 0) + r.get("out", 0)
+    t[2] += 1
 
 
 class _UsageTotals:
@@ -1594,9 +1759,13 @@ class _UsageTotals:
 
   def game_series(self, sec_per_step):
     sums = {}
-    for step, (cost, tokens, calls) in self.steps.items():
-      s = sums.setdefault(int(step * sec_per_step // 3600) * 3600, [0, 0, 0])
+    for step, (cost, tokens, calls, models) in self.steps.items():
+      s = sums.setdefault(int(step * sec_per_step // 3600) * 3600, [0, 0, 0, {}])
       s[0] += cost; s[1] += tokens; s[2] += calls
+      for name, v in models.items():
+        m = s[3].setdefault(name, [0, 0, 0])
+        for i in range(3):
+          m[i] += v[i]
     return {"kind": "game", "size": 3600, "sec_per_step": sec_per_step,
             "points": _fill(sums, 3600, False)}
 
@@ -1676,13 +1845,13 @@ def _hour_day(hour):
 
 
 def _fill(sums, size, local_days=False):
-  """[[bucket start, cost, tokens, calls], ...] from {bucket start: sums},
+  """[[bucket start, cost, tokens, calls, {model: [cost, tokens, calls]}], ...] from {bucket start: sums},
   zero-filled between the first and last bucket."""
   if not sums:
     return []
   out, b = [], min(sums)
   while b <= max(sums):
-    out.append([b, *sums.get(b, [0, 0, 0])])
+    out.append([b, *sums.get(b, [0, 0, 0, {}])])
     # Days can be 23 or 25 hours across a DST change.
     b = _local_day(b + 26 * 3600) if local_days else b + size
   return out
@@ -1800,7 +1969,7 @@ def dashboard_log(request):
   return JsonResponse({"lines": _tail_lines(BACKEND_LOG, 2000, max_bytes=1024 * 1024)})
 
 
-@require_POST
+@dashboard_post
 def dashboard_command(request):
   cmd = json.loads(request.body or "{}").get("cmd", "").strip()
   if not cmd:
@@ -1872,7 +2041,7 @@ def _live_state():
   return state if _backend_status(state) in ("idle", "running") else None
 
 
-@require_POST
+@dashboard_post
 def dashboard_whispers(request):
   """Plans whispers for the live run, all of them or none. The simulation picks
   them up from the file, including in the middle of a run."""
@@ -1908,7 +2077,7 @@ def dashboard_whispers(request):
   return JsonResponse({"whispers": _whispers(sim)})
 
 
-@require_POST
+@dashboard_post
 def dashboard_whisper_cancel(request, whisper_id):
   """Stops a whisper that hasn't finished going out, or dismisses a failed one."""
   state = _live_state()
@@ -2003,7 +2172,7 @@ def dashboard_settings(request):
   return JsonResponse(new)
 
 
-@require_POST
+@dashboard_post
 def dashboard_launch(request):
   body = json.loads(request.body or "{}")
   fork, sim = body.get("fork", ""), body.get("sim", "").strip()
@@ -2031,6 +2200,11 @@ def dashboard_launch(request):
   if not 0 <= run_steps <= 100000:
     return JsonResponse({"error": "Steps must be between 0 and 100000."}, status=400)
 
+  # Checked in the backend, which holds the key; a run without one only fails once it's loaded.
+  key = _dashboard_llm("key", None, timeout=20) or {}
+  if not key.get("ok"):
+    return JsonResponse({"error": START_ERRORS.get(key.get("error"), "The API key couldn't be checked. Check utils.py and the connection.")}, status=400)
+
   args = [sys.executable, "-u", "reverie.py", fork, sim]
   if history:
     args += ["--history", history]
@@ -2038,6 +2212,7 @@ def dashboard_launch(request):
     args += ["--run", str(run_steps)]
   os.makedirs(f"{BACKEND_DIR}/logs", exist_ok=True)
   out = open(f"{BACKEND_DIR}/logs/reverie_console.log", "a")
+  log_at = out.tell()  # where this run's output starts, for _start_error
   proc = subprocess.Popen(args, cwd=BACKEND_DIR, stdin=subprocess.DEVNULL,
                           stdout=out, stderr=subprocess.STDOUT,
                           start_new_session=True)
@@ -2047,7 +2222,22 @@ def dashboard_launch(request):
   os.makedirs(DASH_DIR, exist_ok=True)
   with open(LAUNCH_FILE, "w") as f:
     json.dump({"pid": proc.pid, "fork": fork, "sim": sim, "history": history,
-               "at": time.time()}, f)
+               "at": time.time(), "log_at": log_at}, f)
   log.info("launched reverie pid=%s fork=%s sim=%s history=%s run_steps=%s",
            proc.pid, fork, sim, history, run_steps)
   return JsonResponse({"pid": proc.pid, "sim": sim})
+
+
+@dashboard_post
+def dashboard_stop(request):
+  """Ends a run that is still starting (loading, or stuck after an error): it has nothing to save yet.
+  A loaded run is stopped with its own "fin" command instead, which saves it first."""
+  launch = _read_json(LAUNCH_FILE, {})
+  if _backend_status(_read_json(STATE_FILE)) != "starting":
+    return JsonResponse({"error": "No run is starting."}, status=409)
+  try:
+    os.killpg(launch["pid"], signal.SIGTERM)  # its own session (start_new_session), so its children go too
+  except (KeyError, OSError) as e:
+    return JsonResponse({"error": f"Couldn't stop it: {e}"}, status=500)
+  log.info("stopped starting run pid=%s sim=%s", launch.get("pid"), launch.get("sim"))
+  return JsonResponse({"sim": launch.get("sim")})

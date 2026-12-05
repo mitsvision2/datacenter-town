@@ -6,12 +6,14 @@
 
 
 
-The screenshots are from the `mock-ui` saved run (mock data run)
+The overview and the [Memory map and runs](#memory-map-and-runs) screenshots are from the
+`stg-the_ville_with_trace_n8_diffusion_of_jobs` saved run; the older section screenshots are from the `mock-ui` mock run.
 
 ![Dashboard overview](images/dashboard-overview.png)
 
 ## Contents
 
+0. [Memory map and runs (after PR #6)](#memory-map-and-runs)
 1. [Layout ](#layout)
 2. [Charts](#charts)
 3. [Agent panel](#agent-panel)
@@ -22,6 +24,63 @@ The screenshots are from the `mock-ui` saved run (mock data run)
 8. [Tests and checks](#tests-and-checks)
 9. [Changes to whisper (PR #5)](#changes-to-whisper)
 10. [Open items](#open-items)
+
+## Memory map and runs
+
+Added after PR #6. The dashboard only reads the run: the simulation, the probe, seeds and log rows are unchanged.
+
+![Memory map](images/dashboard-memory-map.png)
+
+- **Memory map (Memory tab).** Every agent's memories in one picture, placed by what they say
+  (seeded UMAP of the run's saved embeddings), so close marks say similar things.
+  - Topics are found by clustering the embeddings (HDBSCAN). Memories that fit no topic stay grey.
+    Each topic is named by a model, or by its top words when no model is available.
+  - Colour by agent or topic, size by importance or by how often stance readings cited a memory.
+  - **When** keeps memories from one stretch of the run; **Importance** hides the everyday ones.
+- **Steering.** Click topics, or type an idea in *Steer map* and press Enter. The closest share
+  of memories lights up (the **Closest** dial). Once you type, *Steer map* suggests: words and two-word
+  phrases from the memories that finish your word (or close spellings), the topics and memories the search ranks
+  closest by meaning and wording, and your earlier ideas. An idea can be saved as a topic; saved topics are
+  kept per run in this browser.
+- **Focus.** Keeps only the lit memories and lays them out and splits them into topics again,
+  among themselves. Each Focus goes one level deeper; the header's Clear goes back to the full map.
+  Tracing a whisper first clears any ideas, focus and search.
+
+![Focus](images/dashboard-focus.png)
+
+- **Whisper trace.** A whisper traced on the map shows every memory it reached, with arrows for what came
+  from what and what was recalled into what.
+
+![Traced whisper](images/dashboard-whisper-trace.png)
+
+- **Topics over time** (chart tab). Each topic's share of memories per stretch of the run.
+  Zooming the Stance or Topics chart sets the memory map's When range; moving When shades that
+  stretch on both charts.
+
+![Topics over time](images/dashboard-topics-when.png)
+
+- **Reflection and stance-reading maps.** A reflection, or the memories a stance reading used,
+  drawn as the tree it came from, by time or by meaning, as cards or dots, with a shape key. *Links back* sets how
+  many links to follow. A stance reading also shows the conversations its quoted lines came from.
+
+![Reflection map](images/dashboard-reflection-map.png)
+
+- **Runs.** *New run* can start fresh from a base town or continue a saved run. The OpenAI key
+  is checked before launch. A run that fails while loading says so, giving only the error's
+  class, never its message, since that can quote the key. A starting run can be stopped. A loaded
+  run is shut down with a save.
+
+![New run](images/dashboard-run-dialog.png)
+
+- **Hovers and ⓘ.** All hovers use one box. Explanations moved from tooltips into an ⓘ next to
+  each card's title.
+- **Map.** Agents are drawn one tile wide, so they no longer overlap walls.
+- **Backend.** New routes `/dashboard/knowledge/<sim>/` (with `focus/` and `local/`),
+  `/dashboard/meaning/<sim>/` and `/dashboard/stop/`. Every dashboard POST now refuses requests
+  from other sites, because CSRF protection is off for the whole project. The map needs
+  `scikit-learn` and `umap-learn` (`requirements-runtime.txt`). Typed ideas without the OpenAI key
+  use a local Ollama embedding index. `scripts/index_recalls.py` indexes which memories each agent
+  recalled, from a cognition trace, for whisper tracing.
 
 ## Layout
 
@@ -74,7 +133,7 @@ who was told, who heard it secondhand, and what came of it.
 - **Reflections.** ■ marks a reflection that drew on the whisper.
   - Filled: the whisper's own memory is one of the reflection's sources.
   - Hollow: the link goes only through a conversation where a model detected the whisper.
-- **Not detected.** A grey tick on someone's lane marks a conversation they had after hearing
+- **Not mentioned** (was *Not detected*). A grey tick on someone's lane marks a conversation they had after hearing
   it, where a model checked for the whisper and didn't find it.
 - **Reached strip.** Underneath, a strip shows how many people had heard it over time.
 - **Clicks.**
@@ -238,3 +297,7 @@ This branch contains yaksh's PR #5 unchanged and builds on it. Changes to that f
 - **Sleep on the map.** The map shows an agent asleep only if they sleep the whole coming
   hour. So up to an hour around waking or bedtime, a sleeping agent can be drawn awake.
 - **README** not yet updated.
+- **Unused endpoints.** `/dashboard/knowledge/<sim>/argue/` (labels memories for or against, at a cost)
+  and `/ask/` (questions about a set of memories) are on the server but not used by the page yet.
+- **Model settings.** The dashboard doesn't yet show which models a run used, or which model the
+  dashboard itself uses.

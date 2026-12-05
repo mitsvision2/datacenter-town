@@ -9,6 +9,7 @@ imports utils.py or holds an API key (see translator/dashboard.py, _is_reflectio
   python dashboard_llm.py backend < null                    -> "ollama" | "openai"
   python dashboard_llm.py local_embed < ["text", ...]       -> [[float, ...], ...] (Ollama's space, not the memories' saved one)
   python dashboard_llm.py ask < {"question", "memories"}    -> {"answer", "backend"}
+  python dashboard_llm.py key < null                        -> {"ok": true} | {"ok": false, "error": "<exception class>"}
 
 DASH_LLM picks who answers ask and name_topics: "ollama", "openai", or "auto" (the default: Ollama when it's running
 on this machine). embed, label, question and argue always use OpenAI: embed's vectors must match the
@@ -30,7 +31,8 @@ from concurrent.futures import ThreadPoolExecutor
 _answer, sys.stdout = sys.stdout, sys.stderr
 
 OLLAMA = "http://localhost:11434"
-OLLAMA_EMBED, OLLAMA_CHAT = "nomic-embed-text", "mistral"
+# DASH_EMBED picks the local embedding model (nomic-embed-text, mxbai-embed-large, embeddinggemma; ollama pull it first).
+OLLAMA_EMBED, OLLAMA_CHAT = os.environ.get("DASH_EMBED", "nomic-embed-text"), "mistral"
 
 
 def chat_completion(*a, **k):  # imported only when OpenAI is asked, so the local backend works without a key
@@ -67,12 +69,12 @@ EMBED_THREADS = 8  # ~2,900 memories in a couple of minutes, well under the API'
 
 LABEL_PROMPT = (
   "Below are memories from residents of a small town, all grouped together because they "
-  "are about the same thing. Name what they share in 1 to 3 plain words, as a short topic label "
-  "(for example: Water use). Reply with the label only.\n\n{memories}")
+  "are about the same thing, with the words that most set them apart from other groups. Name what they share "
+  "in 1 to 3 plain words, as a short topic label (for example: Water use). Reply with the label only.\n\n{memories}")
 
 NAME_PROMPT = (
   "Each numbered group below holds memories from residents of a small town, grouped because they are about "
-  "the same thing. Name what each group shares in 1 to 3 plain words, as a short topic label (for example: "
+  "the same thing, with the key words that most set it apart from the other groups. Name what each group shares in 1 to 3 plain words, as a short topic label (for example: "
   "Water use, Local hiring, Forum prep). Name what the memories are about, not who is in them. Make the labels tell "
   "the groups apart. Reply with one heading per line, "
   "numbered the same, and nothing else.\n\n{groups}")
@@ -99,9 +101,15 @@ def _heading(name):
   return " ".join(words)
 
 
+def _group(g, n=12, cut=200):
+  # A group is its memories, or {"words": its telling words, "memories": [...]} (BERTopic's way: words and examples).
+  g = g if isinstance(g, dict) else {"words": "", "memories": g}
+  return (f"Key words: {g['words']}\n" if g.get("words") else "") + "\n".join(f"- {m[:cut]}" for m in g["memories"][:n])
+
+
 def label(groups):
   def one(memories):
-    text = "\n".join(f"- {m}" for m in memories)
+    text = _group(memories)
     return _heading(chat_completion([{"role": "user", "content": LABEL_PROMPT.format(memories=text)}],
                                     temperature=0, max_tokens=20))
   with ThreadPoolExecutor(EMBED_THREADS) as pool:
@@ -120,7 +128,7 @@ def name_topics(groups):
   out = []
   for at in range(0, len(groups), NAME_PER_CALL):
     chunk = groups[at:at + NAME_PER_CALL]
-    text = "\n\n".join(f"{i + 1}.\n" + "\n".join(f"- {m[:120]}" for m in g[:6]) for i, g in enumerate(chunk))
+    text = "\n\n".join(f"{i + 1}.\n" + _group(g, 6, 120) for i, g in enumerate(chunk))
     # A lone group gets the one-topic prompt: asked for a numbered list of one, Mistral invents more groups.
     prompt = LABEL_PROMPT.format(memories=text[3:]) if len(chunk) == 1 else NAME_PROMPT.format(groups=text)
     reply = _ollama("/api/chat", {"model": OLLAMA_CHAT, "stream": False, "options": {"temperature": 0, "num_ctx": 8192},
@@ -210,8 +218,21 @@ def ask(item):
   return {"answer": reply.strip(), "backend": who}
 
 
+def key(_):
+  """Whether the simulation's embedding key works, before a run is started: listing models is free and not logged."""
+  try:
+    from llm import client as c  # imports utils.py, which may be missing or broken
+    g = vars(c)
+    compat = g.get("embedding_provider", "openai").lower() == "openai_compatible"
+    c._openai_client(base_url=g.get("openai_compatible_base_url") or None if compat else None,
+                     api_key=(g.get("openai_compatible_api_key") if compat else None) or g.get("openai_api_key")).models.list()
+    return {"ok": True}
+  except Exception as e:  # the class only: the message can quote part of the key
+    return {"ok": False, "error": type(e).__name__}
+
+
 if __name__ == "__main__":
   job, items = sys.argv[1], json.load(sys.stdin)
   jobs = {"embed": embed, "label": label, "question": question, "argue": argue,
-          "backend": backend, "local_embed": local_embed, "ask": ask, "name_topics": name_topics}
+          "backend": backend, "local_embed": local_embed, "ask": ask, "name_topics": name_topics, "key": key}
   json.dump(jobs[job](items), _answer)

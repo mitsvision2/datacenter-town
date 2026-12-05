@@ -21,11 +21,14 @@ const context = vm.createContext({
   paint: (el, value) => { el.innerHTML = value; drawn[el.id] = value; },
   ResizeObserver: class { observe() {} },
   parseGameTime: () => new Date("2023-02-13T00:00:00"),
-  spanLabel: () => "1h", showConvo() {}, selectAgent() {},
+  spanLabel: () => "1h", whenBand: () => "", showConvo() {}, selectAgent() {},
   // Defined outside the slice under test.
-  stanceMark: null, focus: {whisper: null, step: null}, onFocus() {}, setFocus() {}, chartTipMove() {}, trailSent: () => [],
+  stanceMark: null, MAP_STOP: new Set(), focus: {whisper: null, step: null}, onFocus() {}, setFocus() {}, chartTipMove() {}, trailSent: () => [],
   sprite: (name) => `/static/${name}.png`, emptyMsg: (t) => t, openConvo: null,
+  rosterOrder: () => [], firstName: (n) => String(n).split(" ")[0], labelWidth: (ts) => 8 * Math.max(0, ...ts.map((t) => t.length)),
 });
+// The shared empty-card wording, from elsewhere on the page.
+vm.runInContext(/function noData\([\s\S]*?\n\}/.exec(html)[0], context);
 vm.runInContext(script, context);
 const run = (code) => vm.runInContext(code, context);
 // A saved run with no readings doesn't promise future ones.
