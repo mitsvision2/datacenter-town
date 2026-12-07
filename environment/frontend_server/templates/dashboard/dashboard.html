@@ -1161,6 +1161,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-dial-track { fill: none; stroke: var(--line); stroke-width: 3.5; stroke-linecap: round; }
 .kn-dial-fill { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
 .kn-dial-knob { fill: var(--ink); stroke: var(--panel); stroke-width: 1.5; }
+.zoom-range { font-variant-numeric: tabular-nums; }
 .kn-dial-v { fill: var(--ink); font-size: 11px; font-weight: var(--w-medium); font-variant-numeric: tabular-nums; }
 /* Until a topic or idea is picked, the Closest dial is there but does nothing. */
 .kn-dial[aria-disabled] { cursor: default; }
@@ -1203,7 +1204,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-info:hover { color: var(--ink); border-color: var(--ink); }
 .kn-line { display: inline-flex; align-items: center; gap: 4px; align-self: center; }
 .kn-trace b { color: var(--ink); font-weight: var(--w-medium); }
-.when-band { fill: var(--ink); opacity: .07; pointer-events: none; }
 .kn-focus-note { position: absolute; z-index: 2; left: 50%; bottom: var(--space-2); translate: -50% 0; align-items: center; }  /* centred on the map, level with the dials' foot */
 .kn-focus-note .kn-info { translate: none; }
 /* The Lens and the topics in a rail down the left; the map takes the rest, out to the card's right edge. */
@@ -3025,6 +3025,9 @@ function mapCamera(fit = false) {
   const cv = st.querySelector(".pm-canvas"), c = mapCam, vw = st.clientWidth, vh = st.clientHeight, w = cv.offsetWidth, h = cv.offsetHeight;
   // With Links back at its top (every link), the map opens fitted, so the whole tree shows.
   if (mapSteps && (!mapDepth || mapDepth >= mapMaxDepth) && c.key !== st.dataset.mapKey) fit = true;
+  // Links back turned (the same map, only its last part, the depth, changed): fitted, so the tree it now shows is all in view.
+  const base = (k) => k?.replace(/\|[^|]*$/, "");
+  if (c.key && c.key !== st.dataset.mapKey && base(c.key) === base(st.dataset.mapKey)) fit = true;
   if (fit || c.key !== st.dataset.mapKey || c.vw !== vw || c.vh !== vh) {
     c.key = st.dataset.mapKey; c.vw = vw; c.vh = vh;
     const kFit = Math.min(1, (vw - 16) / w, (vh - 16) / h);
@@ -4223,9 +4226,10 @@ let stancePts = [];
 // Dotted overnight bridges, for their tooltip.
 let stanceGaps = [];
 
-// Key row under the time axis: the dotted lines and the selected agent's marks.
-function stanceKey(y) {
+// Key row under the time axis: the dotted lines and the selected agent's marks; given a zoom, its range heads them.
+function stanceKey(y, zoom) {
   const items = [
+    ...(zoom ? [[zoom.svg, zoom.w - 5, ""]] : []),
     [`<path class="sleep-gap" stroke="var(--muted)" d="M0 ${y - 4}h16"/>`, 16, "No reading"],
   ];
   if (selected) {
@@ -4242,6 +4246,18 @@ function stanceKey(y) {
   }
   return `<g class="stance-key">${out}</g>`;
 }
+
+// Under a time chart, at the left: how to zoom, or once zoomed, how to get the whole run back.
+// The zoomed range, "Wed 08:42 – Wed 14:37", each part in a slot as wide as its widest value, so nothing shifts
+// as the range moves: {svg from x, w}.
+function zoomRange(x, y, ms0, ms1) {
+  const days = Array.from({length: 7}, (_, i) => new Date(2024, 0, 7 + i).toLocaleDateString(undefined, {weekday: "short"}));
+  const dw = labelWidth(days), tw = labelWidth(["00:00"]), dash = labelWidth([" – "]), gap = 4;
+  const part = (ms, at) => { const d = new Date(ms); return `<tspan x="${at + dw}" text-anchor="end">${d.toLocaleDateString(undefined, {weekday: "short"})}</tspan><tspan x="${at + dw + gap}" text-anchor="start">${d.toTimeString().slice(0, 5)}</tspan>`; };
+  const half = dw + gap + tw;
+  return {w: 2 * half + dash, svg: `<text class="axis key-text zoom-range" y="${y}">${part(ms0, x)}<tspan x="${x + half + dash / 2}" text-anchor="middle">–</tspan>${part(ms1, x + half + dash)}</text>`};
+}
+const zoomHint = (x, y, zoomed) => `<text class="axis key-text" x="${x}" y="${y}">${zoomed ? "Double-click to reset" : "Pinch to zoom"}</text>`;
 
 function stanceMethod(row) {
   return row.scoring_version || `legacy_direct_${row.scale || STANCE_OLD_SCALE}`;
@@ -4634,12 +4650,12 @@ function renderStance() {
     `<rect class="band" x="${PLOT_L}" y="${py(hi)}" width="${PLOT_R - PLOT_L}" height="${py(lo) - py(hi)}" fill="${stanceBand(mid).color}"/>`).join("");
   const axis = stanceTimeAxis(x0, x1, dateAt, sps, px, PLOT_T, PLOT_B);
   svg += axis.under;
-  if (t0) { const ms = (s) => t0.getTime() + (s - X0) * sps * 1000; svg += whenBand(ms(x0), ms(x1), (t) => px(X0 + (t - t0.getTime()) / (sps * 1000)), PLOT_T, PLOT_B); }
   svg += [0, 25, 50, 75, 100].map((v) =>
     `<line class="grid" x1="${PLOT_L}" y1="${py(v)}" x2="${PLOT_R}" y2="${py(v)}"/>
      <text class="axis y" x="${PLOT_L - 8}" y="${py(v) + 4}" text-anchor="end">${stanceTick(v)}</text>`).join("");
   svg += axis.labels;
-  svg += stanceKey(SVG_H - 10);
+  const ms = (st) => t0.getTime() + (st - X0) * sps * 1000;
+  svg += zoomHint(PLOT_L, SVG_H - 10, !!stanceZoom) + stanceKey(SVG_H - 10, stanceZoom && t0 ? zoomRange(0, SVG_H - 10, ms(x0), ms(x1)) : null);
 
   const start = sim?.start_step || 0;
   if (start > x0 && start < x1) {
@@ -7619,7 +7635,7 @@ function lensEase() {
   const n = know.points.length;
   if (!lens.d || lens.d.length !== n) lens.d = new Float32Array(n).fill(1);
   const now = performance.now(), dt = lensT && now - lensT < 200 ? now - lensT : 16, k = lensReduce.matches ? 1 : 1 - Math.exp(-dt / LENS_TAU);
-  lensT = now;
+  lensT = now; lens.k = k;
   let moving = false;
   for (let i = 0; i < n; i++) {
     const t = !lens.score || lens.score[i] >= lens.thr ? 1 : LENS_FADE, d = lens.d[i];
@@ -7658,30 +7674,39 @@ function lensDialTo(dial, v) {
   const d = DIALS[dial.dataset.dial];
   v = Math.max(d.min, Math.min(d.max, Math.round(v)));
   if (v === d.get()) return;
+  dial._v ??= d.get();
   d.set(v);
-  const [kx, ky] = dialPt(dialAngle(d, v));
-  dial.querySelector(".kn-dial-fill").setAttribute("d", dialArc(DIAL_A0, dialAngle(d, v) + 0.01));
-  const k = dial.querySelector(".kn-dial-knob"); k.setAttribute("cx", kx.toFixed(2)); k.setAttribute("cy", ky.toFixed(2));
-  dial.querySelector(".kn-dial-v").textContent = d.text(v);
   dial.setAttribute("aria-valuenow", v);
+  if (!dial._raf) dial._raf = requestAnimationFrame(() => dialEase(dial));
   knowRedraw();
 }
-// The When range in ms, or null for the whole run. Zooming the stance or topics chart sets it; moving it only shades
-// those charts, so a chart's own zoom stays put.
+// The knob, fill and number glide to the dial's value rather than jumping a step at a time.
+function dialEase(dial) {
+  const d = DIALS[dial.dataset.dial], g = d.get();
+  dial._v = lensReduce.matches || Math.abs(g - dial._v) < (d.max - d.min) * 0.002 ? g : dial._v + (g - dial._v) * 0.3;
+  const a = dialAngle(d, dial._v), [kx, ky] = dialPt(a);
+  dial.querySelector(".kn-dial-fill").setAttribute("d", dialArc(DIAL_A0, a + 0.01));
+  const k = dial.querySelector(".kn-dial-knob"); k.setAttribute("cx", kx.toFixed(2)); k.setAttribute("cy", ky.toFixed(2));
+  dial.querySelector(".kn-dial-v").textContent = d.text(Math.round(dial._v));
+  dial._raf = dial._v === g ? 0 : requestAnimationFrame(() => dialEase(dial));
+}
+// The When range in ms, or null for the whole run. Zooming the stance or topics chart sets it, and it zooms both charts.
 const knowWhenMs = () => know?.t1 > know?.t0 && (knowWhen[0] > 0 || knowWhen[1] < 1) ? knowWhen.map((t) => know.t0 + t * (know.t1 - know.t0)) : null;
-function whenBand(z0, z1, px, top, bottom) {
-  const w = knowWhenMs();
-  if (!w) return "";
-  const a = Math.max(z0, w[0]), b = Math.min(z1, w[1]), tol = (z1 - z0) * 0.005;
-  if (b <= a || (a <= z0 + tol && b >= z1 - tol)) return "";  // the whole view: the chart is zoomed to it
-  return `<rect class="when-band" x="${px(a).toFixed(1)}" y="${top}" width="${(px(b) - px(a)).toFixed(1)}" height="${bottom - top}"/>`;
+function chartsZoom(ms) {
+  if (ms && !(ms[1] > ms[0])) return;  // both When handles together: nothing to zoom to
+  knowTZoom = ms && (ms[0] > know.t0 || ms[1] < know.t1) ? [Math.max(know.t0, ms[0]), Math.min(know.t1, ms[1])] : null;
+  const [X0, X1, sps, T0] = stanceFull || [], st = ms && T0 != null && ms.map((t) => X0 + (t - T0) / (sps * 1000));
+  stanceZoom = st && (st[0] > X0 || st[1] < X1) ? [Math.max(X0, st[0]), Math.min(X1, st[1])] : null;
 }
 let whenT = 0;
 function whenFromZoom(ms) {
   if (!(know?.t1 > know?.t0)) return;
   const f = (t) => Math.max(0, Math.min(1, (t - know.t0) / (know.t1 - know.t0)));
   knowWhen = ms ? [f(ms[0]), f(ms[1])] : [0, 1];
-  whenRedraw();
+  chartsZoom(ms);
+  const box = $("p-refl").querySelector('.kn-r2[data-range="when"]');
+  if (box) { const [a, b] = box.querySelectorAll("input"), r = RANGES.when.get(); a.value = r[0]; b.value = r[1]; rangePaint(box, r); }
+  knowRedraw(); whenRedraw();
   clearTimeout(whenT); whenT = setTimeout(() => { knowRev++; renderMemory(); }, 150);  // the map once the zoom settles
 }
 const whenRedraw = () => { stanceRedraw(); if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; knowTrend(); }); };
@@ -7699,14 +7724,20 @@ $("p-refl").addEventListener("input", (e) => {
   const box = e.target.closest(".kn-r2");
   if (!box) return;
   const g = RANGES[box.dataset.range], [a, b] = box.querySelectorAll("input");
-  // The handle moved can't pass the other one.
-  if (+a.value > +b.value) (e.target === a ? a : b).value = e.target === a ? b.value : a.value;
-  const r = [+a.value, +b.value], pc = (v) => `${((v - g.min) / (g.max - g.min) * 100).toFixed(1)}%`;
+  // The handle moved stops 3 hours short of the other one, as the charts' pinch does (the whole run, if it's shorter).
+  const gap = Math.min(g.max - g.min, Math.ceil(3 * 3600000 / (know.t1 - know.t0) * (g.max - g.min)));
+  if (+b.value - +a.value < gap) { if (e.target === a) a.value = +b.value - gap; else b.value = +a.value + gap; }
+  const r = [+a.value, +b.value];
   g.set(r);
-  box.querySelector(".kn-r2-head b").textContent = g.text(r);
-  box.querySelector(".kn-r2-track").style.cssText = `--lo:${pc(r[0])};--hi:${pc(r[1])}`;
+  rangePaint(box, r);
+  chartsZoom(knowWhenMs());
   knowRedraw(); whenRedraw();
 });
+function rangePaint(box, r) {
+  const g = RANGES[box.dataset.range], pc = (v) => `${((v - g.min) / (g.max - g.min) * 100).toFixed(1)}%`;
+  box.querySelector(".kn-r2-head b").textContent = g.text(r);
+  box.querySelector(".kn-r2-track").style.cssText = `--lo:${pc(r[0])};--hi:${pc(r[1])}`;
+}
 $("p-refl").addEventListener("change", (e) => { if (e.target.closest(".kn-r2")) { knowCtlHeld = false; lensDialDone(); } });
 $("p-refl").addEventListener("pointerdown", (e) => { if (e.target.closest(".kn-r2 input")) knowCtlHeld = true; }, true);
 document.addEventListener("pointerup", () => { if (knowCtlHeld) setTimeout(() => { if (knowCtlHeld) { knowCtlHeld = false; lensDialDone(); } }); }, true);
@@ -7775,9 +7806,12 @@ function lensTopics() {
     return `<span class="kn-top-mine"><button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-idea="${esc(x.pole)}" aria-pressed="${!!c}" style="--c:${c?.color || "var(--faint)"}"${tip ? ` title="${esc(tip)}"` : ""}>${LENS_IDEA_ICON}<span>${esc(x.label)}</span><b>${c?.busy ? "…" : c?.error ? "!" : c?.n != null && lens.score ? c.n.toLocaleString() : ""}</b></button><button class="kn-top-x" type="button" data-lens-forget="${esc(x.pole)}" aria-label="${esc(`Remove the idea ${x.label}`)}" title="Remove this idea">×</button>${save}</span>`;
   }).join("");
   const rows = know.topics.filter((t) => n.get(t.id)).sort((a, b) => n.get(b.id) - n.get(a.id)).map((t) => {
-    const c = lens.chips.find((x) => lensIsTopic(x) && x.topicId === t.id), k = n.get(t.id), ps = pass.get(t.id) || 0, label = t.label || `topic ${t.id}`;
-    if (t.saved) return `<span class="kn-top-mine"><button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}"><i></i><span>${esc(label)}</span><b>${(lens.score ? ps : k).toLocaleString()}</b></button><button class="kn-top-x" type="button" data-lens-unsave="${t.id}" aria-label="${esc(`Remove the topic ${label}`)}" title="Remove this topic">×</button></span>`;
-    return `<button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}"><i></i><span>${esc(label)}</span><b>${(lens.score ? ps : k).toLocaleString()}</b></button>`;
+    const c = lens.chips.find((x) => lensIsTopic(x) && x.topicId === t.id), label = t.label || `topic ${t.id}`;
+    // As last drawn, if it was: the next draw eases on from there to the new numbers.
+    const was = topsShown.get(`t${t.id}`), k = was && lens.score ? 100 : n.get(t.id), ps = was ? (lens.score ? was[0] : 0) : pass.get(t.id) || 0;
+    const num = was ? Math.round(was[1]) : lens.score ? ps : k;
+    if (t.saved) return `<span class="kn-top-mine"><button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}"><i></i><span>${esc(label)}</span><b>${num.toLocaleString()}</b></button><button class="kn-top-x" type="button" data-lens-unsave="${t.id}" aria-label="${esc(`Remove the topic ${label}`)}" title="Remove this topic">×</button></span>`;
+    return `<button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}"><i></i><span>${esc(label)}</span><b>${num.toLocaleString()}</b></button>`;
   }).join("");
   // A traced whisper heads the list: what it is, with everything it brought onto the map.
   const tr = knowTrace(), all = tr && new Set([...tr.keys, ...(tr.similar || [])]).size;
@@ -7785,6 +7819,40 @@ function lensTopics() {
 ${tr.keys.size} linked: traced back to it by sends, retellings and recalls.
 ${tr.similar ? `${tr.similar.size} similar: written after it and close in meaning; not proof it caused them.` : ""}`.trim())}">i</span><span title="${esc(tr.w.text || "")}">${esc(`Whisper: ${tr.w.text || ""}`)}</span><b>${all.toLocaleString()}</b></div>` : "";
   return wrow || ideas || rows ? `<div class="kn-tops-head"><span>Topics${info(INFO.topics)}</span>${focusBtn()}</div><div class="kn-tops" role="group" aria-label="Topics">${wrow}${ideas}${rows}</div>` : "";
+}
+// While a dial or range moves: each topic's bar and count eased to the new numbers in place, without a repaint.
+// true while any is still moving. ponytail: rows that appear or empty out wait for the release's repaint.
+const topsShown = new Map();  // row key → [bar %, count] as last drawn
+function lensTopsEase(shown) {
+  const tops = $("p-refl").querySelector(".kn-tops");
+  if (!tops) return false;
+  const n = new Map(), pass = new Map();
+  for (const p of shown) {
+    if (p.topic < 0) continue;
+    n.set(p.topic, (n.get(p.topic) || 0) + 1);
+    if (lens.score && lensPass(p)) pass.set(p.topic, (pass.get(p.topic) || 0) + 1);
+  }
+  const k = lens.k ?? 1;
+  let moving = false;
+  for (const row of tops.querySelectorAll("[data-lens-topic], [data-lens-idea]")) {
+    let key, goal;
+    if (row.dataset.lensTopic != null) {
+      const id = +row.dataset.lensTopic, all = n.get(id) || 0, ps = pass.get(id) || 0;
+      key = `t${id}`; goal = [lens.score && all ? 100 * ps / all : 0, lens.score ? ps : all];
+    } else {
+      const c = lens.chips.find((y) => y.pole === row.dataset.lensIdea);
+      if (!c || c.busy || c.error || c.n == null || !lens.score) continue;
+      key = `i${c.pole}`; goal = [0, c.n];
+    }
+    const was = topsShown.get(key) || goal;
+    const now = was.map((x, i) => Math.abs(goal[i] - x) < (i ? 0.5 : 0.2) ? goal[i] : x + (goal[i] - x) * k);
+    if (now.some((x, i) => x !== goal[i])) moving = true;
+    topsShown.set(key, now);
+    if (row.dataset.lensTopic != null && lens.score) row.style.setProperty("--p", `${now[0].toFixed(1)}%`);
+    const b = row.querySelector("b"), txt = Math.round(now[1]).toLocaleString();
+    if (b && b.textContent !== txt) b.textContent = txt;
+  }
+  return moving;
 }
 // An idea saved as a topic: the memories passing it now become that topic, and it leaves the ideas.
 // Numbered past the map's own topics, so a rebuild's new numbers can't collide with it.
@@ -7903,11 +7971,12 @@ function knowTrend() {
   const dots = pick ? pick.ys.map((v, i) => v == null ? "" : `<circle class="kn-tdot" cx="${cx(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="2.6" fill="${pick.color}"/>`).join("") : "";
   // The picked topic's name, in its colour, at the plot's top right (the scope switch has its top left).
   const names = pick ? `<text class="kn-tname" x="${plotR - 8}" y="${top + 16}" text-anchor="end" fill="${pick.color}">${esc(label(pick.id))}</text>` : "";
-  const hint = `<text class="axis key-text" x="${plotR}" y="${H - 10}" text-anchor="end">${knowTZoom ? "Zoomed in: drag or scroll sideways to move, pinch to zoom, double-click for the whole run" : ""}</text>`;
+  const zr = knowTZoom && zoomRange(0, H - 10, z0, z1);
+  const hint = zoomHint(plotL, H - 10, !!knowTZoom) + (zr ? `<g transform="translate(${plotR - zr.w} 0)">${zr.svg}</g>` : "");
   const agents = rosterOrder().filter((n) => know.points.some((p) => p.agent === n));
   // Inside the plot's top left, as on the knowledge map: the open agent's face, everyone's, and whose is shown.
   const scope = `<span class="kn-scope topic-scope" style="left:${plotL + 6}px;top:${top + 4}px"><button type="button" data-topic-scope="all" aria-pressed="${topicScope === "all"}" title="Every agent's memories">${faceStack(agents)}</button><button type="button" data-topic-scope="agent" aria-pressed="${topicScope === "agent"}" title="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button><span class="convo-date">${topicScope === "all" ? "All agents" : esc(firstName(openAgent))}</span></span>`;
-  box.innerHTML = `${scope}<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each topic's share of the agents' memories over the run">${axis.under}${whenBand(z0, z1, px, top, plotB)}${grid}${lines}${dots}${names}${axis.labels}${hint}<g class="kn-thover"></g></svg>`;
+  box.innerHTML = `${scope}<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each topic's share of the agents' memories over the run">${axis.under}${grid}${lines}${dots}${names}${axis.labels}${hint}<g class="kn-thover"></g></svg>`;
   knowTGeom = {N, bw, z0, z1, F0, F1, plotL, plotR, top, plotB, cx, py, px, path, series, total, label};
 }
 // The topic line nearest the pointer at the stretch under it, within 12px (the picked line first); null if none.
@@ -8040,6 +8109,7 @@ function knowDraw() {
   // FOOT keeps the fitted map clear of the dials along the bottom; ZX/ZY leaves room around it, so it opens a little zoomed out.
   const FOOT = 66, ZX = W * 0.07, ZY = H * 0.07, L = 24 + ZX, T = 16 + ZY, B = 16 + FOOT + ZY, R = 24 + ZX;
   const shown = knowShown().shown, live = lens.score ? shown.filter(lensPass) : shown;
+  if (lensTopsEase(shown)) knowRedraw();
   // What's shown fills the map: one agent's memories, or just those the Lens lets through, rather than sitting in
   // their corner of everyone's. The bounds ease to the new set, so the map grows smoothly into the room left.
   let goalB = [0, 1, 0, 1];
