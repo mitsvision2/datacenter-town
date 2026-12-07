@@ -1786,13 +1786,13 @@ body { background: var(--panel); }
           <div class="search-line" data-for="p-log" tabindex="0"><svg class="tool-icon s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="s-label">Search</span><input class="log-search" id="log-q" type="search" placeholder="Search" aria-label="Search the log"></div>
           <div class="u-kpis" id="usage-kpis"></div>
         </span>
-        <button class="tab" role="tab" aria-selected="false" data-pane="p-refl">Memory</button>
-        <button class="tab" role="tab" aria-selected="true" data-pane="p-convos">Conversations</button>
+        <button class="tab" role="tab" aria-selected="true" data-pane="p-refl">Memory</button>
+        <button class="tab" role="tab" aria-selected="false" data-pane="p-convos">Conversations</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="p-console">Console</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="p-log" hidden>Log</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="p-usage" id="tab-usage">API usage</button>
       </div>
-      <div class="pane" id="p-convos"></div>
+      <div class="pane" id="p-convos" hidden></div>
       <div hidden id="convo-filter-home"><button class="btn icon" id="convo-filter" type="button" data-filter-toggle aria-expanded="false" aria-label="Filter by agent" title="Filter by agent"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button></div>
       <div class="pane" id="p-console" hidden>
         <div class="log-bar">
@@ -1806,7 +1806,7 @@ body { background: var(--panel); }
         <div class="c-list" id="results"></div>
         <div class="convo-fade log-fade"></div>
       </div>
-      <div class="pane" id="p-refl" hidden></div>
+      <div class="pane" id="p-refl"></div>
       <div class="pane" id="p-events" hidden>
         <div class="convo-bar w-bar" id="w-bar">
           <button class="btn icon" id="w-new" type="button" data-w-new hidden aria-label="New whisper" title="New whisper"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
