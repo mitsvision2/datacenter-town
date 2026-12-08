@@ -354,6 +354,16 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 .mind-scale-open { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mind-scale-open:hover .stance-track > i { opacity: .75; }
 #a-stance > .mind-head { min-height: 20px; box-sizing: content-box; }  /* as tall with the reading arrows as without */
+/* The Stance tab's type: the position the headline; section titles and times quiet labels; text one size, muted.
+   Sections 20px apart, a title 6px over its text. */
+#a-stance .mind-pos { font-size: var(--fs-sub); color: var(--muted); }
+#a-stance .mind-pos .mind-score-n { font-size: var(--fs-sub); color: var(--faint); font-weight: var(--w-regular); }
+#a-stance .mind-pos .mind-score-n b { font-weight: var(--w-medium); }
+#a-stance .when, .stepper > .when { font-weight: var(--w-regular); }
+#a-stance .now-where { font-weight: var(--w-regular); }
+#a-stance > .convo-day:not(:first-child) { padding-top: 20px; padding-bottom: 6px; }
+#a-stance .mind-why { font-size: var(--fs-sub); line-height: 1.55; }
+#a-stance .stance-ends { margin-top: 6px; }
 /* The score on the scale: the bands as a soft strip, the dot ringed in the card's colour so it reads on any band. */
 /* The position, then room for the number over the dot (with or without a reading, so nothing below moves). */
 #inspector #a-stance .m-card.stance-scale { padding-top: 7px; padding-bottom: 3px; margin-bottom: 0; }  /* 16px from the position to the bar, and from its labels to the next title */
@@ -370,7 +380,7 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 #inspector > #a-mind:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
 /* The Day switcher's centre level with the Memory map's When title, as the other tabs' first titles are. */
 #inspector > #a-mind { padding-top: 0; }
-#a-mind .plan-card > .plan-head { top: 0; }
+#a-mind .plan-card > .plan-head { top: 2px; }  /* its title and stepper level with the Stance tab's first row */
 #a-mind > * { flex: none; }
 /* About four lines, then the text scrolls in its card, fading at the bottom while more is below and at the top once scrolled. */
 #a-mind .mind-scroll { max-height: 84px; overflow-y: auto; --fade-t: 0px; --fade-b: var(--space-5);
@@ -381,10 +391,18 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 #a-mind .mind-scroll { margin: 0; }
 #a-mind .plan-body { flex: 1; min-height: 0; display: flex; }
 /* Places: the floor plan under the switcher, in the plan's place. */
-.plan-card > #act-chart { flex: 1; margin: 40px 0 0; }
+.plan-card > #act-chart { flex: 1; margin: 28px 0 0; }
 .plan-head-r { display: inline-flex; align-items: center; gap: var(--space-2); }
 /* The zoom in the plan's bottom-right corner, frosted as its switcher is. */
 .plan-card > .plan-zoom-ctl { position: absolute; z-index: 2; right: 0; bottom: 0; }
+.plan-card > .plan-tabs { position: absolute; z-index: 2; left: 0; bottom: 0; }
+.plan-tabs .seg { background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.places-key { display: inline-flex; align-items: center; gap: var(--space-4); }
+.places-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.places-key svg { display: block; }
+.places-key .ramp { display: inline-flex; gap: 2px; }
+.places-key .ramp i { width: 12px; height: 9px; border-radius: 2px; }
+.plan-title { font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--faint); }
 .plan-zoom-ctl .pm-zoom { position: static; display: flex; flex-direction: row; gap: var(--space-1); }
 .plan-zoom-ctl .pm-zoom .btn { width: 26px; min-width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .plan-zoom-ctl .pm-zoom .tool-icon { width: 14px; height: 14px; }
@@ -421,6 +439,11 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 .facts dd { margin: 0; color: var(--muted); }
 .prof-who { display: flex; align-items: flex-end; gap: var(--space-3); }
 .prof-who > .facts { flex: 1; min-width: 0; }
+#a-profile > .convo-day:not(:first-child) { padding-top: 6px; }  /* the sections a little closer, so the run's facts fit without scrolling */
+.prof-fit { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.prof-run { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5); margin: 0; font-size: var(--fs-sub); color: var(--muted); }
+.mind-who { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: var(--fs-meta); }
+.mind-who img { width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid var(--who); border-radius: 6px; background: var(--paper); image-rendering: pixelated; object-fit: contain; }
 .prof-peg { flex: none; display: inline-block; vertical-align: bottom; background-repeat: no-repeat; image-rendering: pixelated; }
 .chev-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -787,16 +810,19 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
 .day-view[hidden] { display: none; }
 /* The map under it would show at the rounded corners' antialiased edge. */
 .map-wrap:has(#day-view:not([hidden])) iframe { visibility: hidden; }
-/* The strip scrolls and fades out at whichever edge has more beyond it. */
+/* The strip scrolls and fades out at whichever edge has more beyond it; the dates' row along the top doesn't fade,
+   so a date stuck at the left edge stays readable. */
 .day-scroll { height: 100%; overflow: auto hidden; overscroll-behavior: contain; --fl: 0px; --fr: 0px;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  -webkit-mask-size: 100% 68px, 100% 100%; mask-size: 100% 68px, 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .day-scroll.more-left { --fl: 48px; }
 .day-scroll.more-right { --fr: 48px; }
 /* Top padding clears the view switch and the key. */
 .day-strip { display: flex; align-items: flex-start; gap: var(--space-4); height: 100%; padding: 44px var(--space-3) var(--space-2); width: max-content; }
 .day-group { display: flex; flex-direction: column; gap: var(--space-1); zoom: var(--day-z, 1); }  /* --day-z fits the cards to the map's height; see daySize */
-.day-group h3 { margin: 0; font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--ink); white-space: nowrap; }
+/* Each date sticks at the strip's left edge while its cards scroll under it, until the next day's pushes it on. */
+.day-group h3 { position: sticky; left: var(--space-3); align-self: flex-start; margin: 0; font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--ink); white-space: nowrap; }
 .day-cards { display: flex; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-card); background: var(--panel); }
 .day-card { position: relative; width: 288px; display: flex; flex-direction: column; gap: 2px; }
 /* The frame is drawn over the picture, so no map pixel shows at its rounded corners. */
@@ -1686,14 +1712,15 @@ body { background: var(--panel); }
    line, then the tab. It's drawn behind the three grid rows; the pane keeps its old inset (card's 12px + 4px). */
 #inspector::before { content: ""; grid-column: 1 / -1; grid-row: 2 / 5; margin: 0 var(--space-3); border-radius: 8px; background: var(--paper); }
 #inspector > :is(.mind-bar, .pane) { --panel: var(--paper); }
-/* 16px from the card's sides to the text and 8px at its foot, as the Memory map's content sits in its card. */
-#inspector > .pane:is(#a-stance, #a-mind, #a-profile) { margin-inline: var(--space-3); padding-inline: var(--space-2); padding-bottom: var(--space-2); }
+/* The tabs' content 24px in from the card's sides, 8px further in than the agent row above it, as the Memory map's
+   When and Topics sit under its header row; 8px at its foot. */
+#inspector > .pane:is(#a-stance, #a-mind, #a-profile) { margin-inline: var(--space-3); padding-inline: var(--space-4); padding-bottom: var(--space-2); }
 /* Inside the card nothing is boxed: the summary, plan and profile sections are labelled, not carded. */
 #inspector :is(#a-stance, #a-mind, #a-profile) .m-card, #a-mind .convo-row { background: none; }
 #inspector :is(#a-stance, #a-mind, #a-profile) .m-card { padding-top: 0; }  /* a label sits right over its text, as Conversations' days do */
 /* The interview's own header carries its stance line. */
-#inspector > #a-ask:not([hidden]) { margin: 0 var(--space-3); padding-inline: var(--space-4); }
-#a-ask #ask-form.ask-bar { margin-inline: calc(-1 * var(--space-4)); }
+#inspector > #a-ask:not([hidden]) { margin: 0 var(--space-3); padding-inline: var(--space-5); }
+#a-ask #ask-form.ask-bar { margin-inline: calc(-1 * var(--space-5)); }
 #a-ask #ask-form.ask-bar::before { border-radius: 0 0 8px 8px; }
 #a-ask .ask-bar input { background: var(--lift); }
 
@@ -1703,6 +1730,10 @@ body { background: var(--panel); }
 .trail-foot .trail-when { color: var(--faint); font-size: var(--fs-meta); white-space: nowrap; }
 /* At every width, so the stacked layout keeps the card and one row of counts. */
 .trail-side { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Every chart tab's content between the same edges as the Memory card under it: 12px in from the column, as the
+   activity panes sit; the whisper's picker and message card flush with them. */
+#charts .charts-body { padding-inline: var(--space-3); }
+#charts .charts-body > section:not([hidden]), #charts :is(.trail-side, .trail-panel, .social-panel) { padding-inline: 0; }
 #charts .trail-side .trail-text { flex: none; background: var(--paper); border-radius: var(--radius-inner); padding: var(--space-3); margin: 0 0 auto; min-height: 88px; }  /* two lines and the date: the same card with or without a whisper */
 #charts .trail-side .trail-summary { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
 #charts .trail-side .trail-summary .ts { justify-content: flex-start; }
@@ -3323,7 +3354,7 @@ $("p-refl").addEventListener("click", (e) => {
 function emptyMsg(text) { return `<div class="empty-msg"><span>${text}</span></div>`; }
 // Each card's ⓘ: how it was worked out and what to be careful about, in one place so the wording is easy to keep.
 const INFO = {
-  "trail-card": "Where each whisper went\nSecondhand and Not mentioned are a model's reading of each conversation; it can be wrong.",
+  "trail-card": "Where each whisper went\nWhether a conversation passed it on is a model's reading of that conversation; it can be wrong.",
   memory: "Memory map\nEach mark is a memory, sized by importance.\nClose marks say similar things. Grey marks have no topic assigned.",
   summary: "Summary\nWhat they say they're doing, as of the last save.",
   usage: "API usage\nCosts are estimates from tokens.",
@@ -4005,10 +4036,8 @@ function trailTreeSvg(w, story, W, H) {
   // The key: one row of short names, shrunk to fit if the chart is narrow.
   const KEY_CHAR = 5.8;  // label width per character, at the axis font size
   const keyItems = [
-    [12, (x, c) => `<path class="tr-key-mark" d="M${x + 6} ${c - 5}l5 5l-5 5l-5 -5Z"/>`, "Told"],
-    [8, (x, c) => `<circle class="tr-key-mark" cx="${x + 4}" cy="${c}" r="4"/>`, "Secondhand"],
     [22, (x, c) => `<path class="tr-edge talk again" d="M${x} ${c}H${x + 22}" stroke="var(--muted)"/>`, "Again"],
-    [2, (x, c) => `<path class="tr-quiet-mark" d="M${x + 1} ${c - 4}V${c + 4}"/>`, "Not mentioned"],
+    [2, (x, c) => `<path class="tr-quiet-mark" d="M${x + 1} ${c - 4}V${c + 4}"/>`, "Conversation"],
     [18, (x, c) => `<rect class="tr-key-mark" x="${x}" y="${c - 4}" width="8" height="8"/><rect class="tr-key-mark hollow" x="${x + 10.75}" y="${c - 3.25}" width="6.5" height="6.5"/>`, "Reflection"],
     [24, (x, c) => `<path class="tr-db-track" d="M${x} ${c}H${x + 22}"/><circle class="tr-db-before tr-key-ring" cx="${x + 2}" cy="${c}" r="3"/><circle class="tr-key-mark" cx="${x + 19}" cy="${c}" r="3.5"/>`, "Stance then → now"],
   ];
@@ -5139,7 +5168,7 @@ function renderNetwork() {
     const a = sideAt(e.source, e.step), b = sideAt(e.target, e.step);
     return a == null || b == null ? "unknown" : socialSide(a) * socialSide(b) === -1 ? "across" : "same";
   };
-  paint($("social-legend"), `<span><i class="line across"></i>Across sides: one against, one for</span><span><i class="line same"></i>Same side</span><span><i class="diamond"></i>Passed on a whisper</span>`);
+  paint($("social-legend"), `<span><i class="line across"></i>Across sides</span><span><i class="line same"></i>Same side</span><span><i class="diamond"></i>Passed on a whisper</span>`);
   // The hint by the legend says what to do, or, with a conversation open, which moment is shown.
   $("social-hint").textContent = then != null ? `Stances at the start of the conversation · ${netWhen(openC.time)}` : "Select two agents to read their conversations.";
 
@@ -5198,6 +5227,9 @@ function renderNetwork() {
       <text class="social-label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${esc(first)} <tspan class="social-score">${v ?? "–"}</tspan></text></g>`;
   }).join("");
   paint(box, `<svg class="social-net${focus.whisper ? " whisper" : ""}${ego || pickPair ? " ego" : ""}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Who talks with whom, placed by stance (as of the open conversation, if one is open) from against on the left to for on the right">${svg}</svg>${nodes.length ? "" : emptyMsg(noData("conversations"))}`);
+  // The hint and key under the plot start and end where its bands do.
+  const foot = $("social-hint")?.parentElement;
+  if (foot?.style) foot.style.padding = `0 ${Math.max(0, width - sx(100)).toFixed(1)}px 0 ${sx(0).toFixed(1)}px`;
 }
 
 function socialHover(pair, agent) {
@@ -5583,8 +5615,9 @@ function drawActivity() {
   const gx0 = Math.min(...sectors.map((s) => s.x0)), gx1 = Math.max(...sectors.map((s) => s.x1)) + 1;
   const gy0 = Math.min(...sectors.map((s) => s.y0)), gy1 = Math.max(...sectors.map((s) => s.y1)) + 1;
   // The key takes the bottom row; the scope switch sits in the town's empty top-left corner.
-  const k = Math.min((W - 16) / (gx1 - gx0), (H - 32) / (gy1 - gy0));
-  const ox = (W - (gx1 - gx0) * k) / 2 - gx0 * k, oy = 4 - gy0 * k;
+  // The key is in the tab's title row; the view switch and whose time take the foot (FOOT_H).
+  const KEY_H = 4, FOOT_H = 40, k = Math.min((W - 16) / (gx1 - gx0), (H - KEY_H - FOOT_H) / (gy1 - gy0));
+  const ox = (W - (gx1 - gx0) * k) / 2 - gx0 * k, oy = KEY_H + (H - KEY_H - FOOT_H - (gy1 - gy0) * k) / 2 - gy0 * k;
   let rooms = "", labels = "", bubbles = "";
   const named = [];
   for (const s of sectors) {
@@ -5630,15 +5663,7 @@ function drawActivity() {
     b.lines.forEach((l, i) => { labels += `<text class="act-label${b.light ? " light" : ""}${b.hours && b.lines.length > 1 && i === b.lines.length - 1 ? " act-hours" : ""}" x="${(b.x + b.w / 2).toFixed(1)}" y="${(b.y + 10 + i * 12).toFixed(1)}" text-anchor="middle">${esc(l)}</text>`; });
   }
   const walls = sectors.edges.map(([x, y, hz]) => `M${(ox + x * k).toFixed(1)} ${(oy + y * k).toFixed(1)}${hz ? "h" : "v"}${k.toFixed(1)}`).join("");
-  // Key: the agents on the left, a click highlights one; from the right edge leftward, the conversation bubble and a light-to-dark ramp.
-  const keyY = H - 6, steps = [0.12, 0.34, 0.56, 0.78, 0.9], ink = one ? agentColor(one) : "var(--ink)";
-  const ramp = steps.map((o, i) => `<rect x="${i * 14}" y="${keyY - 9}" width="12" height="9" rx="2" fill="${ink}" fill-opacity="${o}"/>`).join("");
-  const lw = labelWidth(["Less"]), rampW = lw + 6 + steps.length * 14 + 4 + labelWidth(["More"]);
-  const talkW = 16 + 5 + labelWidth(["Conversations"]), kx = 8;  // bottom left: whose time sits in the bottom right
-  const key = `<g transform="translate(${kx.toFixed(1)} 0)">`
-    + `<g class="act-talks" transform="translate(0 ${keyY - 12})"><path d="M3 0h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8l-3 3v-3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z"/></g><text class="axis key-text" x="21" y="${keyY}">Conversations</text>`
-    + `<g transform="translate(${talkW + 16} 0)"><text class="axis key-text" x="0" y="${keyY}">Less</text><g transform="translate(${lw + 6} 0)">${ramp}</g><text class="axis key-text" x="${lw + 6 + steps.length * 14 + 4}" y="${keyY}">More</text></g></g>`;
-  paint(box, `<svg class="trail-axis" viewBox="0 0 ${W} ${H}" role="group" aria-label="Floor plan of the town, each building in the colour of whoever spent the most time there, shaded by hours, with conversation counts">${rooms}<path class="act-walls" d="${walls}"/>${labels}${bubbles}<g class="stance-key">${key}</g></svg>${none || idle ? emptyMsg(none || idle) : ""}`);
+  paint(box, `<svg class="trail-axis" viewBox="0 0 ${W} ${H}" role="group" aria-label="Floor plan of the town, each building in the colour of whoever spent the most time there, shaded by hours, with conversation counts">${rooms}<path class="act-walls" d="${walls}"/>${labels}${bubbles}</svg>${none || idle ? emptyMsg(none || idle) : ""}`);
 }
 
 new ResizeObserver(() => drawActivity()).observe($("a-mind"));
@@ -6025,8 +6050,10 @@ function renderAgent() {
   if (view) actLoad();  // a replay's Now reads where they were
   // Now's text sets where the summary starts: when that moves, the summary glides from where it was.
   const sumAt = () => $("a-stance").querySelector(".mind-sum")?.getBoundingClientRect().top;
-  const sumWas = $("a-stance").hidden || stanceDrawn !== a.name ? null : sumAt();
-  stanceDrawn = a.name;
+  // Not when it first fills in (a "Loading…" Now giving way to the text), nor on another agent's tab.
+  const ready = !view || !!actData;
+  const sumWas = $("a-stance").hidden || stanceDrawn !== a.name || !stanceReady || !ready ? null : sumAt();
+  stanceDrawn = a.name; stanceReady = ready;
   paint($("a-stance"), stanceHtml(a));
   const sumNow = sumWas == null ? null : sumAt(), dy = sumNow == null ? 0 : sumWas - sumNow;
   if (Math.abs(dy) > 1 && !lensReduce.matches) {
@@ -6044,13 +6071,15 @@ function renderAgent() {
     : tab === "schedule" ? (onSaved ? planMapHtml(a, goals, "schedule") : planDidHtml(a, day)) : "";
   const places = tab === "places";
   const body = places ? `<div id="act-chart"></div>${placesWhoHtml()}` : graph;
-  // The day stepper top right on all three; the zoom bottom right on Schedule and Goals.
+  // The day stepper top right on all three; the zoom bottom right on Schedule and Goals (Places: whose time there).
   const days = runDays(), arrow = (dir, on) => `<button class="stance-step" type="button" data-day-step="${dir}"${on ? "" : " disabled"} aria-label="${dir === "prev" ? "Day before" : "Day after"}"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg></button>`;
   const stepper = day && days ? `<span class="stepper">${arrow("prev", day[2].getTime() > days[0])}<span class="when">${esc(day[2].toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}))}</span>${arrow("next", day[2].getTime() < days[1])}</span>` : "";
   const right = stepper;
-  const seg = `<div class="plan-head">${mindSeg("data-plan-tab", [["schedule", "Schedule"], ["goals", "Goals"], ["places", "Places"]], tab)}${right}</div>`;
+  // The view's name as the title, the day stepper beside it; the switch between them in the bottom-left corner.
+  const seg = `<div class="plan-head"><span class="plan-title">${tab === "goals" ? "Goals" : tab === "places" ? placesKeyHtml() : "Schedule"}</span>${right}</div>`;
+  const tabs = `<div class="plan-tabs">${mindSeg("data-plan-tab", [["schedule", "Schedule"], ["goals", "Goals"], ["places", "Places"]], tab)}</div>`;
   const zoom = !places && graph.includes("plan-map") ? `<div class="plan-zoom-ctl">${PLAN_ZOOM}</div>` : "";
-  paint($("a-mind"), `<div class="plan-body"><div class="plan-card">${seg}${body}${zoom}</div></div>`);
+  paint($("a-mind"), `<div class="plan-body"><div class="plan-card">${seg}${body}${tabs}${zoom}</div></div>`);
   if (tab === "places") renderActivity();
   planLinks();
   // Opening an agent brings the block under way into view, sideways; not on page load.
@@ -6064,16 +6093,41 @@ function renderAgent() {
   // Who they are; what's at stake for them and what moves them are on the Stance tab.
   const head = (title) => `<div class="convo-day">${title}</div>`;
   const sec = (title, text) => text
-    ? `${head(title)}<div class="prof-sec m-card"><p>${namesHtml(String(text).charAt(0).toUpperCase() + String(text).slice(1))}</p></div>` : "";
+    ? `${head(title)}<div class="prof-sec m-card"><p class="prof-fit" title="${esc(text)}">${namesHtml(String(text).charAt(0).toUpperCase() + String(text).slice(1))}</p></div>` : "";
   const home = placeName(a.living_area) || place(a.living_area);
   const who = a.age || home || a.innate ? `${head("Who they are")}<div class="prof-sec prof-who m-card"><dl class="facts">${a.age ? `<dt>Age</dt><dd>${esc(a.age)}</dd>` : ""}${home ? `<dt>Home</dt><dd>${esc(home)}</dd>` : ""}${a.innate ? `<dt>Traits</dt><dd>${esc(a.innate)}</dd>` : ""}</dl>${pegHtml(a.name)}</div>` : "";
   paint($("a-profile"), `
     ${who}
     ${sec("Background", a.learned)}
     ${sec("Daily life", a.lifestyle)}
+    ${runFactsHtml(a)}
     <div class="convo-fade"></div>`);
+  fitProfile();
 }
 
+// The Profile tab never scrolls: while it's taller than its card, its longest text (Background or Daily life) loses
+// a line, down to one each (the whole text on hover). ponytail: a few passes of measuring; fine for two paragraphs.
+function fitProfile() {
+  const pane = $("a-profile");
+  if (pane.hidden) return;
+  const ps = [...pane.querySelectorAll(".prof-fit")];
+  for (const p of ps) p.style.webkitLineClamp = "";
+  for (let pass = 0; pass < 12 && pane.scrollHeight > pane.clientHeight + 1; pass++) {
+    const lh = (p) => parseFloat(getComputedStyle(p).lineHeight) || 20, lines = (p) => Math.round(p.clientHeight / lh(p));
+    const p = ps.filter((x) => lines(x) > 1).sort((x, y) => lines(y) - lines(x))[0];
+    if (!p) break;
+    p.style.webkitLineClamp = String(lines(p) - 1);
+  }
+}
+new ResizeObserver(fitProfile).observe($("a-profile"));
+// In this run, up to the card's step: how many conversations, reflections and stance readings.
+function runFactsHtml(a) {
+  const at = cardStep() ?? Infinity, upTo = (step) => (step ?? 0) <= at;
+  const talks = (data?.conversations || []).filter((c) => c.speakers?.includes(a.name) && upTo(c.step)).length;
+  const refl = (data?.events || []).filter((e) => e.event_type === "reflection" && e.agent === a.name && upTo(e.step)).length;
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  return `<div class="convo-day">In this run</div><div class="prof-sec m-card"><p class="prof-run"><span>${n(talks, "conversation", "conversations")}</span><span>${n(refl, "reflection", "reflections")}</span><span>${n(agentReadings(a.name).length, "reading", "readings")}</span></p></div>`;
+}
 // An agent's whole figure, standing and facing out: their frame of the map's flat sprite sheet (16×24 frames, three
 // across, four rows per agent: down, left, right, up), drawn at k×.
 function pegHtml(name, k = 3) {
@@ -6161,6 +6215,13 @@ function planDidHtml(a, day) {
   });
   const edges = rows.slice(1).map((_, i) => `d${i}>d${i + 1}`);
   return `<div class="plan-scroll"><div class="plan-zoom"><div class="pm-grid plan-map" style="--who:${agentColor(a.name)}" data-edges="${esc(edges.join(" "))}"><svg class="pm-links" aria-hidden="true"></svg><div class="pm-cols">${cols.join("")}</div></div></div></div>`;
+}
+// Places' key, in its title's place: the bubble a building's conversations count is in, and its shading from less time
+// to more (in the open agent's colour when it's their time).
+function placesKeyHtml() {
+  const ink = placesWho === "agent" ? agentColor(openAgent) : "var(--ink)";
+  const ramp = [0.12, 0.34, 0.56, 0.78, 0.9].map((o) => `<i style="background:${ink};opacity:${o}"></i>`).join("");
+  return `<span class="places-key"><span><svg class="act-talks" viewBox="0 0 16 15" width="16" height="15" aria-hidden="true"><path d="M3 0h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8l-3 3v-3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z"/></svg>Conversations</span><span>Less<span class="ramp">${ramp}</span>More</span></span>`;
 }
 // Places: whose time, the open agent's or everyone's, in the floor plan's bottom-right corner (its day is the tab's).
 let placesWho = "agent";
@@ -6254,7 +6315,7 @@ function stanceScaleHtml(st) {
 // stand, taking the rest of the card and scrolling inside it. The reading itself opens from the stance line.
 // The reading the Stance tab shows: null for the latest, else the step of one stepped back to with its arrows (per agent).
 let stanceAt = null, stanceAtAgent = null;
-let stanceDrawn = null;  // whose Stance tab was last drawn: the summary glides only within one agent's
+let stanceDrawn = null, stanceReady = false;  // whose Stance tab was last drawn, and whether its Now had loaded
 function stanceHtml(a) {
   const at = cardStep(), rows = agentReadings(a.name);
   if (stanceAtAgent !== a.name) { stanceAt = null; stanceAtAgent = a.name; }
@@ -6288,7 +6349,7 @@ function stanceHtml(a) {
   // Before the first one is saved, the earliest: the cast's opening status, who they are as the run begins.
   const hist = (a.history || []).filter((h) => at == null || (h.step ?? 0) <= at);
   const sum = hist.length ? hist[hist.length - 1] : at != null && a.history?.length ? {...a.history[0], time: null, cast: true} : at == null && a.currently ? {currently: a.currently} : null;
-  const summary = `<div class="m-card mind-sum">${sum?.currently ? `<p class="mind-why mind-scroll">${namesHtml(cap(sum.currently))}</p>` : `<p class="mind-why none">None yet.</p>`}</div>`;
+  const summary = `<div class="m-card mind-sum">${sum?.currently ? `<p class="mind-why mind-scroll">${namesHtml(cap(sum.currently.replace(/^\s*Status:\s*/i, "")))}</p>` : `<p class="mind-why none">None yet.</p>`}</div>`;
   const sec = (title, x) => x ? head(title) + text(x, " clamp") : "";
   // Where they stand, first.
   // The arrows step through the readings so far; past the newest, while replaying, › moves the replay on to the next
