@@ -1358,6 +1358,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-tline.dim { opacity: .2; }
 .kn-tline.minor.dim { opacity: .1; }
 .kn-tline.on { stroke-width: 2.6; opacity: 1; }
+.kn-tidea { stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
 .kn-tsvg.linking > .kn-tline { opacity: .1; }
 .panning, .panning * { cursor: grabbing !important; user-select: none; }
 .kn-tcursor { stroke: var(--ink); stroke-width: 1; opacity: .35; pointer-events: none; }
@@ -1398,8 +1399,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-top-x:hover { color: var(--ink); }
 /* The count gives way to the row's buttons on hover. */
 .kn-top-mine:is(:hover, :focus-within) .kn-top-row b { visibility: hidden; }
-.kn-top-save { right: 24px; display: grid; place-items: center; }
-.kn-top-save .tool-icon { width: 12px; height: 12px; }
 .kn-idea-ico { width: 10px; height: 10px; margin-left: -1px; fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linecap: round; }
 @keyframes kn-sweep { to { background-position: -200% 0; } }
 .kn-lens-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--muted); }
@@ -3359,7 +3358,7 @@ const INFO = {
   summary: "Summary\nWhat they say they're doing, as of the last save.",
   usage: "API usage\nCosts are estimates from tokens.",
   topics: "Topics\nMemories that say similar things are grouped by clustering their embeddings; ones that fit no group stay grey.\nEach is named by a model, or by its top words.",
-  "topics-card": "Topics over time\nEach line is a topic's share of memories per stretch of time, smoothed over 3 stretches.",
+  "topics-card": "Topics over time\nEach line is a topic's share of memories per stretch of time, smoothed over 3 stretches.\nA dashed line is an idea on in the Lens: the share of each stretch's memories within its closest %, the cutoff named beside it. Move the Closest dial to change it.",
 };
 const info = (text) => `<span class="kn-info" role="note" data-tip="${esc(text)}" aria-label="${esc(text)}">i</span>`;
 
@@ -7836,37 +7835,25 @@ function knowGlide(ms = 450) { if (know?.uv) knowAnim = {from: new Map(know.uv),
 
 // ---- the Lens ----
 // What a person makes of the topics, kept per run in this browser: ideas (typed or picked) stay in the list until
-// removed with ×. Topics keep the map's own names: no renames or merges, so the charts show what the run made.
-// saved: ideas kept as topics, [{id, label, pole, keys}]; memory keys outlast a rebuild, so these carry over like ideas.
-let lensMine = {ideas: [], saved: []};
+// removed with ×. Topics keep the map's own names: no renames, merges or saved ideas, so the charts show what the run made.
+let lensMine = {ideas: []};
 const lensStore = () => `dct-lens:${knowSim}`;
 function lensLoad() {
   let o = {};
   try { o = JSON.parse(localStorage.getItem(lensStore()) || "{}"); } catch { /* unreadable: start empty */ }
-  lensMine = {ideas: o.ideas || [], saved: o.saved || []};  // renames and merges an older page stored are dropped
+  lensMine = {ideas: o.ideas || []};  // renames, merges and saved topics an older page stored are dropped
 }
 function lensSave() { try { localStorage.setItem(lensStore(), JSON.stringify(lensMine)); } catch { /* full or blocked: they last the visit */ } }
 function lensKeep(pole, label) { if (!lensMine.ideas.some((x) => x.pole === pole)) { lensMine.ideas.push({pole, label}); lensSave(); } }
 function lensDrop(pole) { lensMine.ideas = lensMine.ideas.filter((x) => x.pole !== pole); lensSave(); const c = lens.chips.find((x) => x.pole === pole); if (c) lens.chips.splice(lens.chips.indexOf(c), 1); }
-// The full map's topics with the saved ideas applied.
+// The full map's own topics.
 function topicEdits() {
   if (!know?.points || lensFocus.length) return;
   know.topics0 ||= know.topics;
   for (const p of know.points) { p.topic0 ??= p.topic; p.topic = p.topic0; if (p.base) p.base[1] = p.topic; }
   know.topics = know.topics0.map((t) => ({...t, parts: [t.id]}));
-  savedApply(know.points, true);
   know.baseTopics = know.topics;
 }
-// A saved idea takes its memories out of their topics (a later save wins); steering by it scores its idea again.
-// base: the full map's own topics change too; on a focus level only what it shows does.
-function savedApply(points, base) {
-  for (const t of lensMine.saved) {
-    const ks = new Set(t.keys), mine = points.filter((p) => ks.has(p.key));
-    for (const p of mine) { p.topic = t.id; if (base && p.base) p.base[1] = t.id; }
-    if (mine.length) know.topics.push({id: t.id, label: t.label, pole: t.pole, saved: true, parts: [t.id], size: mine.length, agents: {}});
-  }
-}
-const topicsApply = () => lensFocus.length ? focusApply() : topicEdits();
 function lensSig() { return [lens.rev, lens.picked.size, lensMine.ideas.length, lensFocus.length, lens.focusBusy, lens.focusErr, ...lens.chips.map((c) => `${c.pole}:${c.s ? "s" : c.busy ? "busy" : c.error || ""}`)].join(","); }
 function lensClear() { lens.chips = []; lens.picked.clear(); lens.score = null; lens.focusErr = null; lens.rev++; if (lensFocus.length) { lensFocus.length = 0; if (know?.points) focusApply(); } }
 // The top focus level's places and topics onto the points, or the full map's back.
@@ -7876,7 +7863,7 @@ function focusApply() {
   for (const p of know.points) { if (!p.base) p.base = [p.m, p.topic]; [p.m, p.topic] = f?.at.get(p.key) || p.base; }
   know.topics = f ? [...f.topics] : know.baseTopics;
   knowTopic = null;  // its id meant a full-map topic
-  if (f) savedApply(know.points.filter((p) => f.keys.has(p.key)), false); else topicEdits();
+  if (!f) topicEdits();
 }
 const FOCUS_MIN = 30;
 function lensFocusRun() {
@@ -8009,6 +7996,7 @@ function lensDialTo(dial, v) {
   dial.setAttribute("aria-valuenow", v);
   if (!dial._raf) dial._raf = requestAnimationFrame(() => dialEase(dial));
   knowRedraw();
+  if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; knowTrend(); });  // the ideas' lines follow the dial
 }
 // The knob, fill and number glide to the dial's value rather than jumping a step at a time.
 function dialEase(dial) {
@@ -8132,15 +8120,13 @@ function lensTopics() {
   const mine = [...lensMine.ideas, ...lens.chips.filter((c) => !lensIsTopic(c) && !lensMine.ideas.some((x) => x.pole === c.pole))];
   const ideas = mine.map((x) => {
     const c = lens.chips.find((y) => y.pole === x.pole), tip = c?.error ? `${x.label}: ${c.error}` : "";
-    const save = c?.s ? `<button class="kn-top-x kn-top-save" type="button" data-lens-save="${esc(x.pole)}" aria-label="${esc(`Save ${x.label} as a topic`)}" title="Save as topic"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>` : "";
-    return `<span class="kn-top-mine"><button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-idea="${esc(x.pole)}" aria-pressed="${!!c}" style="--c:${c?.color || "var(--faint)"}"${tip ? ` title="${esc(tip)}"` : ""}>${LENS_IDEA_ICON}<span>${esc(x.label)}</span><b>${c?.busy ? "…" : c?.error ? "!" : c?.n != null && lens.score ? c.n.toLocaleString() : ""}</b></button><button class="kn-top-x" type="button" data-lens-forget="${esc(x.pole)}" aria-label="${esc(`Remove the idea ${x.label}`)}" title="Remove this idea">×</button>${save}</span>`;
+    return `<span class="kn-top-mine"><button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-idea="${esc(x.pole)}" aria-pressed="${!!c}" style="--c:${c?.color || "var(--faint)"}"${tip ? ` title="${esc(tip)}"` : ""}>${LENS_IDEA_ICON}<span>${esc(x.label)}</span><b>${c?.busy ? "…" : c?.error ? "!" : c?.n != null && lens.score ? c.n.toLocaleString() : ""}</b></button><button class="kn-top-x" type="button" data-lens-forget="${esc(x.pole)}" aria-label="${esc(`Remove the idea ${x.label}`)}" title="Remove this idea">×</button></span>`;
   }).join("");
   const rows = know.topics.filter((t) => n.get(t.id)).sort((a, b) => n.get(b.id) - n.get(a.id)).map((t) => {
     const c = lens.chips.find((x) => lensIsTopic(x) && x.topicId === t.id), label = t.label || `topic ${t.id}`;
     // As last drawn, if it was: the next draw eases on from there to the new numbers.
     const was = topsShown.get(`t${t.id}`), k = was && lens.score ? 100 : n.get(t.id), ps = was ? (lens.score ? was[0] : 0) : pass.get(t.id) || 0;
     const num = was ? Math.round(was[1]) : lens.score ? ps : k;
-    if (t.saved) return `<span class="kn-top-mine"><button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}"><i></i><span>${esc(label)}</span><b>${num.toLocaleString()}</b></button><button class="kn-top-x" type="button" data-lens-unsave="${t.id}" aria-label="${esc(`Remove the topic ${label}`)}" title="Remove this topic">×</button></span>`;
     return `<button class="kn-top-row${c ? ` on${state(c)}` : ""}" type="button" data-lens-topic="${t.id}" aria-pressed="${!!c}" style="--c:${c?.color || knowTopicColor(t.id)}${lens.score ? `;--p:${(100 * ps / k).toFixed(0)}%` : ""}"><i></i><span>${esc(label)}</span><b>${num.toLocaleString()}</b></button>`;
   }).join("");
   // A traced whisper heads the list: what it is, with everything it brought onto the map.
@@ -8184,24 +8170,12 @@ function lensTopsEase(shown) {
   }
   return moving;
 }
-// An idea saved as a topic: the memories passing it now become that topic, and it leaves the ideas.
-// Numbered past the map's own topics, so a rebuild's new numbers can't collide with it.
-function lensSaveTopic(pole) {
-  const c = lens.chips.find((x) => x.pole === pole);
-  if (!c?.s) return;
-  const keys = knowShown().shown.filter(lensPass).map((p) => p.key);
-  const id = Math.max(9999, ...lensMine.saved.map((t) => t.id)) + 1;
-  lensMine.saved.push({id, label: c.label, pole, keys});
-  lensMine.ideas = lensMine.ideas.filter((x) => x.pole !== pole);
-  Object.assign(c, {topicId: id, topicLevel: lensFocus.length});  // still steering, now as the topic
-  lensSave(); topicsApply(); knowRev++; knowTrend();
-}
 const LENS_IDEA_ICON = `<svg class="kn-idea-ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.2"/><path d="M7.4 7.4 10.5 10.5"/></svg>`;  // an idea: a lens, not a topic's dot
 function lensAddTopic(id) {
   const t = know.topics.find((x) => x.id === id), on = lens.chips.find((c) => lensIsTopic(c) && c.topicId === id);
   if (on) { lens.chips.splice(lens.chips.indexOf(on), 1); lens.rev++; return; }
   // A focus level's topics are its own, unknown to the server's map: sent as their memories (up to 200, the pole's limit).
-  const c = t && lensAdd(t.pole || (t.members ? `points:${t.members.slice(0, 200).join(",")}` : `topic:${(t.parts || [t.id]).join(",")}`), t.label || `topic ${t.id}`);
+  const c = t && lensAdd((t.members ? `points:${t.members.slice(0, 200).join(",")}` : `topic:${(t.parts || [t.id]).join(",")}`), t.label || `topic ${t.id}`);
   if (c) { c.topicId = id; c.topicLevel = lensFocus.length; }
 }
 
@@ -8262,6 +8236,7 @@ function knowTrend() {
   // Only what's focused on the Memory map, split by its topics there; the line clicked here, else the Lens's topics, lit.
   const f = lensFocus[lensFocus.length - 1];
   const shown = know.points.filter((p) => (!f || f.keys.has(p.key)) && (topicScope === "all" || p.agent === openAgent) && !p.foldedInto && !knowHidden.has(knowKind(p)) && knowPass(p, false)), F0 = know.t0, F1 = know.t1, [z0, z1] = knowTZoom || [F0, F1];
+  if (String(knowLine).startsWith("idea:") && !lens.chips.some((c) => c.s && `idea:${c.pole}` === knowLine)) knowLine = null;  // its idea was turned off
   const lt = lensTopicIds(), on = new Set(knowLine != null ? [knowLine] : lt.join() !== knowTrendOff ? lt : []);
   // ponytail: 50 bins over what's in view, so zooming in sharpens the lines; fewer if a run is short.
   const N = Math.max(8, Math.min(50, Math.round((z1 - z0) / 1800000))), bw = (z1 - z0) / N;
@@ -8286,9 +8261,19 @@ function knowTrend() {
     const ys = raw.map((v, i) => { if (v == null) return null; const w = [raw[i - 1], v, raw[i + 1]].filter((x) => x != null); return w.reduce((a, b) => a + b, 0) / w.length; });
     return {id, ys, n: s.n, ps: s.ps, color: big.get(id) || (on.has(id) ? knowTopicColor(id) : null)};
   });
+  // Each idea on in the Lens: the share of a stretch's memories within that idea's own closest share of what's shown here.
+  // It follows the Closest dial (its cutoff is labelled on the plot and in the hover) and never touches the topics.
+  const ideaLines = lens.chips.filter((c) => c.s && c.w && !lensIsTopic(c)).map((c) => {
+    const vals = Float32Array.from(shown, (p) => c.s[p.i]).sort(), thr = vals[Math.max(0, vals.length - Math.max(1, Math.round(vals.length * lens.keep / 100)))] ?? Infinity;
+    const n = new Array(N).fill(0), ps = Array.from({length: N}, () => []);
+    for (const p of shown) if (p.tm >= z0 && p.tm <= z1 && c.s[p.i] >= thr) { const i = Math.min(N - 1, Math.floor((p.tm - z0) / bw)); n[i]++; ps[i].push(p); }
+    const raw = n.map((v, i) => total[i] ? v / total[i] : null);
+    return {id: `idea:${c.pole}`, idea: true, label: c.label, keep: lens.keep, color: c.color, n, ps,
+            ys: raw.map((v, i) => { if (v == null) return null; const w = [raw[i - 1], v, raw[i + 1]].filter((x) => x != null); return w.reduce((a, b) => a + b, 0) / w.length; })};
+  });
   const top = PLOT_T, plotB = H - 50, plotL = 40;  // the stance chart's top and bottom, so the two plots line up
   const plotR = W - 12;  // no names down the right: hovering names a line, and the picked one's name sits on the plot
-  const yMax = Math.max(0.05, Math.ceil(Math.max(0, ...series.flatMap((s) => s.ys.filter((v) => v != null))) * 20) / 20);
+  const yMax = Math.max(0.05, Math.ceil(Math.max(0, ...[...series, ...ideaLines].flatMap((s) => s.ys.filter((v) => v != null))) * 20) / 20);
   const px = (t) => plotL + (t - z0) / (z1 - z0) * (plotR - plotL), py = (v) => plotB - v / yMax * (plotB - top), cx = (i) => px(z0 + (i + 0.5) * bw);
   const path = (ys) => { let d = "", pen = false; ys.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${cx(i).toFixed(1)},${py(v).toFixed(1)}`; pen = true; }); return d; };
   const axis = stanceTimeAxis(z0 / 1000, z1 / 1000, (s) => new Date(s * 1000), 1, (s) => px(s * 1000), top, plotB);
@@ -8297,20 +8282,22 @@ function knowTrend() {
   const order = [...series.filter((s) => !s.color && !on.has(s.id)), ...series.filter((s) => s.color && !on.has(s.id)), ...series.filter((s) => on.has(s.id))];
   // Every line in its topic's map colour; past the 8 biggest, thin and faint so they don't crowd the plot.
   const lines = order.map((s) => `<path class="kn-tline${s.color ? "" : " minor"}${on.size && !on.has(s.id) ? " dim" : ""}${on.has(s.id) ? " on" : ""}" d="${path(s.ys)}" stroke="${s.color || knowTopicColor(s.id)}"/>`).join("");
-  const pick = on.size === 1 ? series.find((s) => on.has(s.id)) : null;
+  const idLines = ideaLines.map((s) => `<path class="kn-tline kn-tidea${on.size && !on.has(s.id) ? " dim" : ""}${on.has(s.id) ? " on" : ""}" d="${path(s.ys)}" stroke="${s.color}"/>`).join("");
+  const pick = on.size === 1 ? [...series, ...ideaLines].find((s) => on.has(s.id)) : null;
   // A point whose memories are lit on the map is drawn larger, ringed.
   const lit = (i) => knowHits && knowHits === knowTHits && pick.ps[i].length && pick.ps[i].every((p) => knowHits.has(p.key));
   const dot = (v, i) => v == null ? "" : `<circle class="kn-tdot" cx="${cx(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="${lit(i) ? 4.5 : 2.6}" fill="${pick.color}"${lit(i) ? ` stroke="var(--ink)" stroke-width="1.5"` : ""}/>`;
   const dots = pick ? pick.ys.map(dot).join("") : "", ringed = pick ? pick.ys.map((v, i) => lit(i) ? dot(v, i) : "").join("") : "";
   // The picked topic's name, in its colour, at the plot's top right (the scope switch has its top left).
-  const names = pick ? `<text class="kn-tname" x="${plotR - 8}" y="${top + 16}" text-anchor="end" fill="${pick.color}">${esc(label(pick.id))}</text>` : "";
+  const names = (pick ? `<text class="kn-tname" x="${plotR - 8}" y="${top + 16}" text-anchor="end" fill="${pick.color}">${esc(pick.idea ? `${knowShort(pick.label, 28)} · top ${pick.keep}%` : label(pick.id))}</text>` : "")
+    + ideaLines.filter((s) => s !== pick).map((s, k) => `<text class="kn-tname" x="${plotR - 8}" y="${top + 16 * (k + (pick ? 2 : 1))}" text-anchor="end" fill="${s.color}">${esc(`${knowShort(s.label, 28)} · top ${s.keep}%`)}</text>`).join("");
   const zr = knowTZoom && zoomRange(0, H - 10, z0, z1);
   const hint = zoomHint(plotL, H - 10, !!knowTZoom) + (zr ? `<g transform="translate(${plotR - zr.w} 0)">${zr.svg}</g>` : "");
   const agents = rosterOrder().filter((n) => know.points.some((p) => p.agent === n));
   // Inside the plot's top left, as on the knowledge map: the open agent's face, everyone's, and whose is shown.
   const scope = `<span class="kn-scope topic-scope" style="left:${plotL + 6}px;top:${top + 4}px"><button type="button" data-topic-scope="all" aria-pressed="${topicScope === "all"}" title="Every agent's memories">${faceStack(agents)}</button><button type="button" data-topic-scope="agent" aria-pressed="${topicScope === "agent"}" title="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button><span class="convo-date">${topicScope === "all" ? "All agents" : esc(firstName(openAgent))}</span></span>`;
-  box.innerHTML = `${scope}<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each topic's share of the agents' memories over the run">${axis.under}${grid}${lines}${dots}${names}${axis.labels}${hint}<g class="kn-thover"></g></svg>`;
-  knowTGeom = {N, bw, z0, z1, F0, F1, plotL, plotR, top, plotB, cx, py, px, path, series, total, label, ringed, pickId: pick?.id};  // ringed: the lit points, redrawn over a hovered line
+  box.innerHTML = `${scope}<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each topic's share of the agents' memories over the run">${axis.under}${grid}${lines}${idLines}${dots}${names}${axis.labels}${hint}<g class="kn-thover"></g></svg>`;
+  knowTGeom = {N, bw, z0, z1, F0, F1, plotL, plotR, top, plotB, cx, py, px, path, series, ideas: ideaLines, total, label, ringed, pickId: pick?.id};  // ringed: the lit points, redrawn over a hovered line
 }
 // The topic line nearest the pointer at the stretch under it, within 12px (the picked line first); null if none.
 function knowTrendAt(e) {
@@ -8320,7 +8307,7 @@ function knowTrendAt(e) {
   if (x < g.plotL - 6 || x > g.plotR + 6 || y < g.top - 6 || y > g.plotB + 6) return null;
   const i = Math.max(0, Math.min(g.N - 1, Math.floor((x - g.plotL) / (g.plotR - g.plotL) * g.N)));
   let best = null, gap = 12;
-  for (const s of g.series) {
+  for (const s of [...g.series, ...g.ideas]) {
     if (s.ys[i] == null) continue;
     const d = Math.abs(g.py(s.ys[i]) - y) - (s.id === knowLine ? 4 : 0);
     if (d < gap) { gap = d; best = s; }
@@ -8335,19 +8322,21 @@ function knowTrendHover(e) {
   const lit = s.id === knowLine && knowHits && knowHits === knowTHits && s.ps[i].length && s.ps[i].every((p) => knowHits.has(p.key));
   for (const p of s.ps[i]) who.set(p.agent, (who.get(p.agent) || 0) + 1);
   const agents = [...who].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n, c]) => `${tipName(n)} ${c}`).join(", ");
-  const tip = tipTable(esc(g.label(s.id)), [["When", esc(netDay(a))], ["Share", `${Math.round(100 * (s.ys[i] || 0))}%`], ["Memories", `${s.n[i]} of ${g.total[i]}`], ...(agents ? [["Most", agents]] : [])],
+  const tip = s.idea ? tipTable(esc(s.label), [["When", esc(netDay(a))], ["Share", `${Math.round(100 * (s.ys[i] || 0))}%`], ["Memories", `${s.n[i]} of ${g.total[i]}`], ["Cutoff", `the closest ${s.keep}%`], ...(agents ? [["Most", agents]] : [])], "", s.id !== knowLine ? "Click to select" : lit ? "Click to clear" : "Click to show, Shift-click to add")
+    : tipTable(esc(g.label(s.id)), [["When", esc(netDay(a))], ["Share", `${Math.round(100 * (s.ys[i] || 0))}%`], ["Memories", `${s.n[i]} of ${g.total[i]}`], ...(agents ? [["Most", agents]] : [])],
     "", s.id !== knowLine ? "Click to select" : lit ? "Click to clear" : "Click to show, Shift-click to add");
   // The line under the pointer drawn over the rest in its colour, grey ones included.
   let d = "", pen = false;
   s.ys.forEach((v, j) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${g.cx(j).toFixed(1)},${g.py(v).toFixed(1)}`; pen = true; });
-  hov.innerHTML = `<path class="kn-tline on" d="${d}" stroke="${color}"/>${s.id === g.pickId ? g.ringed : ""}<circle class="kn-thot" cx="${g.cx(i).toFixed(1)}" cy="${g.py(s.ys[i]).toFixed(1)}" r="${lit ? 4.5 : 4}" stroke="${lit ? "var(--ink)" : color}"${lit ? ` style="fill:${color};stroke-width:1.5"` : ""} data-tip-html="${esc(tip)}"/>`;  // a lit point keeps its look
+  hov.innerHTML = `<path class="kn-tline on${s.idea ? " kn-tidea" : ""}" d="${d}" stroke="${color}"/>${s.id === g.pickId ? g.ringed : ""}<circle class="kn-thot" cx="${g.cx(i).toFixed(1)}" cy="${g.py(s.ys[i]).toFixed(1)}" r="${lit ? 4.5 : 4}" stroke="${lit ? "var(--ink)" : color}"${lit ? ` style="fill:${color};stroke-width:1.5"` : ""} data-tip-html="${esc(tip)}"/>`;  // a lit point keeps its look
   chartTipMove({target: hov.lastChild, clientX: e.clientX, clientY: e.clientY});
 }
 // The Topics chart moves the Memory map only while it's showing (never switching tabs): to frame a line's topic or the
 // points lit, and back to the view it had before once they're let go. "back": the picked line's topic if any, else home.
 function knowChartFly(to) {
   if ($("p-refl").hidden || !$("p-refl").querySelector(".kn-stage:not(.kn-empty)")) return;
-  if (to === "back" && knowLine != null) to = {keys: new Set(know.points.filter((p) => p.topic === knowLine).map((p) => p.key)), trim: 0.05};
+  const idea = knowTGeom?.ideas?.find((s) => s.id === knowLine);
+  if (to === "back" && knowLine != null) to = {keys: new Set(idea ? idea.ps.flat().map((p) => p.key) : know.points.filter((p) => p.topic === knowLine).map((p) => p.key)), trim: 0.05};
   if (to === "back") { if (knowCamHome) knowFly = {...knowCamHome}; knowCamHome = null; }
   else { knowCamHome ||= {...knowCam}; knowFly = to; }
   knowRedraw();
@@ -8769,18 +8758,12 @@ $("p-refl").addEventListener("click", (e) => {
 });
 // The Lens: its buttons, a topic picked, an idea typed (Enter), and its sliders (live while dragged, re-rendered on release).
 $("p-refl").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-lens-rm], [data-lens-clear], [data-lens-picked], [data-lens-unpick], [data-lens-focus], [data-lens-topic], [data-lens-idea], [data-lens-forget], [data-lens-save], [data-lens-unsave]");
+  const b = e.target.closest("[data-lens-rm], [data-lens-clear], [data-lens-picked], [data-lens-unpick], [data-lens-focus], [data-lens-topic], [data-lens-idea], [data-lens-forget]");
   if (!b || b.getAttribute("aria-disabled") === "true") return;
   e.stopPropagation();
   if (b.dataset.lensTopic != null) lensAddTopic(+b.dataset.lensTopic);
   else if (b.dataset.lensIdea != null) { const x = [...lensMine.ideas, ...lens.chips].find((y) => y.pole === b.dataset.lensIdea), c = lens.chips.find((y) => y.pole === b.dataset.lensIdea); c ? lens.chips.splice(lens.chips.indexOf(c), 1) : x && lensAdd(x.pole, x.label); }
   else if (b.dataset.lensForget != null) lensDrop(b.dataset.lensForget);
-  else if (b.dataset.lensSave != null) lensSaveTopic(b.dataset.lensSave);
-  else if (b.dataset.lensUnsave != null) {
-    const id = +b.dataset.lensUnsave, c = lens.chips.find((x) => lensIsTopic(x) && x.topicId === id);
-    if (c) lens.chips.splice(lens.chips.indexOf(c), 1);
-    lensMine.saved = lensMine.saved.filter((t) => t.id !== id); lensSave(); topicsApply(); knowRev++; knowTrend();
-  }
   else if (b.dataset.lensRm != null) lens.chips.splice(+b.dataset.lensRm, 1);
   else if (b.dataset.lensClear != null) knowClearAll();
   else if (b.dataset.lensUnpick != null) lens.picked.clear();
