@@ -267,7 +267,8 @@ const PEG_SCALE = 2, PEG_H = 24 * PEG_SCALE;
 	      if (s.emoji != null) s.flash = {text: `${initialsOf(n)}: ${p["pronunciatio"]}`, until: now + SAY.activity};
 	      s.emoji = p["pronunciatio"];
 	    }
-	    s.talking = !!(p["chat"] && p["chat"].length);
+	    // Who's in the conversation: them and everyone who has spoken in it so far, in name order.
+	    s.talkWith = p["chat"] && p["chat"].length ? [...new Set([n, ...p["chat"].map((c) => c[0])])].sort() : null;
 	  }
 	  // Reflections and whispers logged between the last step shown and this one.
 	  for (const m of marks) {
@@ -282,7 +283,12 @@ const PEG_SCALE = 2, PEG_H = 24 * PEG_SCALE;
 	  const s = says[n];
 	  if (!s) return null;
 	  if (s.mark && s.mark.until > now) return [s.mark.text, 0];
-	  if (s.talking) return [`${initialsOf(n)}: 💬 talking`, 1];
+	  // One bubble per conversation, over its first speaker by name, naming everyone in it, rather than a bubble
+	  // each that stack over the pair's heads.
+	  if (s.talkWith) {
+	    const lead = s.talkWith.find((x) => pronunciatios[x]) || n;
+	    return lead === n ? [`${s.talkWith.map(initialsOf).join(" · ")}: 💬 talking`, 1] : null;
+	  }
 	  if (s.flash && s.flash.until > now) return [s.flash.text, 3];
 	  if (n === trailName && s.emoji) return [`${initialsOf(n)}: ${s.emoji}`, 2];
 	  return null;

@@ -165,13 +165,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Keeps scrolling lists clear of the card's rounded bottom corner. */
 #inspector, #activity { padding-bottom: var(--list-bottom); }
 /* Bottom fade only while more is below, top fade once scrolled; .at-end and .scrolled are set from script. */
-#inspector > .pane:is(#a-mind, #a-profile) {
+#inspector > .pane:is(#a-stance, #a-mind, #a-profile) {
   --fade-t: 0px; --fade-b: var(--space-6);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent);
 }
-#inspector > .pane:is(#a-mind, #a-profile).at-end { --fade-b: 0px; }
-#inspector > :is(#a-mind, #a-profile).scrolled { --fade-t: var(--space-5); }
+#inspector > .pane:is(#a-stance, #a-mind, #a-profile).at-end { --fade-b: 0px; }
+#inspector > :is(#a-stance, #a-mind, #a-profile).scrolled { --fade-t: var(--space-5); }
 #inspector > .pane > .convo-fade { display: none; }
 .tabs { display: flex; align-items: center; min-height: var(--bar-h); gap: var(--space-half); padding: 0 calc(var(--card-x) - var(--space-3)); overflow-x: auto; overflow-y: hidden; }
 .tab {
@@ -262,7 +262,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .act-room:hover { filter: brightness(.85); }
 .act-talks path { fill: var(--paper); stroke: var(--muted); stroke-width: 1; }
 .act-talks text { fill: var(--ink); font-size: 9px; font-weight: var(--w-medium); }
-.act-room[data-act-agent] { cursor: pointer; }
 .act-walls { fill: none; stroke: var(--paper); stroke-width: 2; pointer-events: none; }
 .act-label { fill: var(--ink); font-size: var(--fs-axis); pointer-events: none; }
 .act-label.light { fill: var(--paper); }
@@ -274,40 +273,42 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #inspector > .tabs { grid-column: 2; grid-row: 1; justify-content: flex-end; padding: 0 var(--card-x) 0 0; }
 #inspector > .pane { grid-column: 1 / -1; grid-row: 4; min-height: 0; }
 .agent-strip { display: flex; gap: 6px; padding: 0 var(--card-x) var(--space-3); }
-#agent-strip { height: calc(34px + var(--space-3)); }  /* a chip's height, so the tab below doesn't move while it loads */
+/* The top of the tab's card, laid out as the Memory map's header row beside it: 16px in, 34px tall, faces level with its. */
+#agent-strip { height: calc(var(--row2-h) + 2px); box-sizing: border-box; padding: var(--space-2) calc(var(--space-3) + var(--space-4)) 0; }  /* the track's height, so the tab below doesn't move while it loads */
 #a-mind > .m-card { height: calc(84px + 2 * var(--space-2)); }  /* the summary's (or stance reading's) height, loaded or not */  /* top in line with the memory card beside it */
-.chip-agent { flex: 1 1 0; min-width: 0; justify-content: center; display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 2px; border: 2px solid transparent; border-radius: 10px; background: var(--hover); cursor: pointer; font-size: var(--fs-sub); font-weight: var(--w-medium); color: var(--who); transition: background-color 120ms ease-out, border-color 120ms ease-out; }
-.chip-agent:hover { background: var(--paper); }
+/* The agents in a row: each a face (as the Memory map shows them), its score and trend. The open one gets a pill
+   attached to its face: the same 2px line, height and corners as the face's outline, which stays as it is, so no face
+   moves or changes shape when the pick changes. */
+#agent-strip > .agent-track { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 26px; }
+/* One fixed width for every chip, whatever its score says ("–", 7, 70): a face, two digits, the trend mark and 4px, so
+   no chip or the pick's outline changes width. A score of 100 drops its mark to fit (renderRoster). */
+.chip-agent { flex: none; width: calc(24px + 4px + 2ch + 4px + 10px + 4px); overflow: hidden; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; font-size: var(--fs-sub); font-weight: var(--w-medium); color: var(--who); }
+.chip-agent:hover:not(.lit) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .chip-agent:disabled { cursor: default; opacity: .6; }
-.chip-agent img { width: 26px; height: 26px; border-radius: 6px; background: var(--panel); image-rendering: pixelated; object-fit: contain; }
+.chip-agent img { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }  /* .kn-scope .faces img's size and look */
 .chip-agent .stance-arrow { width: 12px; height: 12px; margin-left: -2px; }
-.chip-agent.lit .tr-shift { fill: #fff; stroke: none; }
-.chip-agent .v { color: var(--faint); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
-.chip-agent[aria-pressed="true"] { border-color: var(--who); background: var(--panel); }
-.chip-agent.lit, .chip-agent.lit:hover { background: var(--who); color: #fff; }
-.chip-agent.lit .v { color: rgba(255, 255, 255, .8); }
+.chip-agent .v { min-width: 2ch; color: var(--faint); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
+/* The ring runs 2px out from the face on every side with its corners concentric, so at the face it meets the face's own border. */
+.chip-agent.lit { background: color-mix(in srgb, var(--who) 14%, transparent); box-shadow: inset 0 0 0 2px var(--who); }
+.chip-agent.lit .v { color: var(--ink-head); font-weight: var(--w-medium); }
 #inspector .pane { padding: calc(var(--space-3) + var(--card-y-extra)) var(--card-x) 0; overscroll-behavior: none; }
 #inspector .pane > .convo-fade { margin-top: 0; }
 /* Memory's pinned bar offsets by this padding to cover it. */
-#inspector :is(#a-mind, #a-profile) { padding-top: 2px; }
+#inspector :is(#a-stance, #a-mind, #a-profile) { padding-top: 2px; }
 #inspector .empty { font-size: var(--fs-sub); color: var(--muted); padding: var(--space-1) var(--inner-x); }
 .mind-stance { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--fs-title); font-weight: var(--w-medium); color: var(--ink-head); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
 .mind-stance span { color: var(--muted); font-weight: var(--w-regular); }
 .mind-stance .lbl { font-weight: var(--w-medium); color: inherit; }
 .mind-stance.none { white-space: normal; font-size: var(--fs-sub); font-weight: var(--w-regular); color: var(--muted); }
 /* The open agent's stance, under the chips on every tab; lines up with the panes' text and dates. */
+#inspector > .mind-bar:empty { display: none; }
 #inspector > .mind-bar { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  height: var(--row2-h); padding: 0 calc(var(--card-x) + var(--inner-x)); }
+  height: var(--row2-h); padding: 0 calc(var(--space-3) + var(--space-4)); }
 /* Text outside the cards starts where the text inside them does, in line with the stance line. */
 :is(#inspector > .pane, #p-refl) :is(.convo-day, .hint) { padding-inline: var(--inner-x); }
 /* The memory strip sits in a soft card; the card's padding replaces the strip's own. */
 /* Interview shows the stance line inside its card instead. */
 #inspector:has(> #a-ask:not([hidden])) > .mind-bar { display: none; }
-/* The map takes the stance line's row too, so it sits right under the chips and as big as the panel allows. */
-#inspector:has(> #a-act:not([hidden])) > .mind-bar { display: none; }
-#inspector > #a-act:not([hidden]) { grid-row: 3 / 5; }
-/* The floor plan in the same paper card as Interview's. */
-#inspector > #a-act:not([hidden]) { display: flex; flex-direction: column; margin: 0 var(--space-3); padding: var(--space-2); border-radius: 8px; background: var(--paper); --panel: var(--paper); }
 .ask-stance { display: contents; }
 .mind-score { flex: none; }
 .ask-top .mind-score { order: 2; }
@@ -316,12 +317,60 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mind-head .w-link { font-size: var(--fs-meta); }
 #a-mind .mind-head { padding-bottom: var(--space-2); }
 /* Profile spaced like Plan: 12px from the stance line to the first heading, 8px heading to card, 12px card to the next heading. */
-#a-profile > .convo-day { padding-bottom: var(--space-2); }
-#a-profile > .convo-day:first-child { padding-top: var(--space-1); }
-#a-profile > .m-card { margin-bottom: 0; }
+:is(#a-stance, #a-profile) > .convo-day { padding-bottom: var(--space-2); }
+:is(#a-stance, #a-profile) > .convo-day:first-child { padding-top: var(--space-1); }
+:is(#a-stance, #a-profile) > .m-card { margin-bottom: 0; }
+#a-stance .mind-why { margin: 0; }
+/* The Stance tab fits its card: short text cut at three lines, and the summary takes what's left, scrolling inside it
+   with its edges faded as the old Plan summary did. */
+#inspector > #a-stance:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+#a-stance > * { flex: none; }
+#a-stance > .mind-sum { flex: 1 1 0; min-height: 3lh; display: flex; }  /* the summary takes what's left, scrolling in it */
+#a-stance .mind-sum .mind-scroll { flex: 1; min-height: 0; overflow-y: auto; --fade-t: 0px; --fade-b: var(--space-5);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent); }
+#a-stance .mind-sum .mind-scroll.at-end { --fade-b: 0px; }
+#a-stance .mind-sum .mind-scroll.scrolled { --fade-t: var(--space-5); }
+#a-stance .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }  /* as tall as it is, up to three lines; the summary under it glides to its place (renderAgent) */
+#a-stance .none { color: var(--faint); }
+/* Since the last reading: a row each, its time, its mark (the Memory map's shapes; a whisper's diamond in amber), what. */
+/* A fixed box whatever it holds, so Now / Summary under it stays put; the list scrolls in it, faded at the edge it runs under. */
+/* The steppers (a Stance reading, a Day's day): one look; the date in a fixed width so the arrows never move. */
+.stepper { display: inline-flex; align-items: center; gap: var(--space-1); }
+.stepper > .when { display: inline-block; width: 92px; overflow: hidden; white-space: nowrap; text-align: center; font-size: var(--fs-meta); color: var(--faint); font-variant-numeric: tabular-nums; }
+.stance-step { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+.stance-step:hover:not(:disabled) { background: var(--lift); color: var(--ink); }
+.stance-step:disabled { opacity: .35; cursor: default; }
+.stance-step .tool-icon { width: 14px; height: 14px; }
+#a-stance > .mind-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-where { color: var(--muted); }
+#a-stance .mind-pos { color: var(--ink-head); font-size: var(--fs-sub); font-weight: var(--w-medium); }
+#a-stance .mind-score-n { font-size: var(--fs-sub); color: var(--muted); font-variant-numeric: tabular-nums; }
+#a-stance .mind-score-n b { font-weight: var(--w-medium); }
+#a-stance .mind-pos.none { color: var(--faint); font-weight: var(--w-regular); }
+button.mind-pos { border: 0; padding: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+#a-stance .mind-pos .mind-score-n { margin-left: var(--space-1); }
+.mind-scale-open { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mind-scale-open:hover .stance-track > i { opacity: .75; }
+#a-stance > .mind-head { min-height: 20px; box-sizing: content-box; }  /* as tall with the reading arrows as without */
+/* The score on the scale: the bands as a soft strip, the dot ringed in the card's colour so it reads on any band. */
+/* The position, then room for the number over the dot (with or without a reading, so nothing below moves). */
+#inspector #a-stance .m-card.stance-scale { padding-top: 7px; padding-bottom: 3px; margin-bottom: 0; }  /* 16px from the position to the bar, and from its labels to the next title */
+#a-stance .stance-scale.none .stance-track > i { opacity: .25; }
+.stance-track { position: relative; display: block; height: 6px; }
+.stance-track > i { position: absolute; top: 0; bottom: 0; opacity: .55; }
+.stance-track > i:first-child { border-radius: 3px 0 0 3px; }
+.stance-track > i:nth-last-child(2), .stance-scale.none .stance-track > i:last-child { border-radius: 0 3px 3px 0; }
+.stance-track > b { position: absolute; top: 50%; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--paper); transition: left 300ms ease-out; }
+.stance-ends { display: flex; justify-content: space-between; margin-top: var(--space-1); font-size: var(--fs-axis); color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .stance-track > b { transition: none; } }
 /* The Plan tab fits its pane, never scrolling: the stance or summary card scrolls within its cap, and the map fills
    the rest in its own card, scrolling inside it with its edges faded. */
 #inspector > #a-mind:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+/* The Day switcher's centre level with the Memory map's When title, as the other tabs' first titles are. */
+#inspector > #a-mind { padding-top: 0; }
+#a-mind .plan-card > .plan-head { top: 0; }
 #a-mind > * { flex: none; }
 /* About four lines, then the text scrolls in its card, fading at the bottom while more is below and at the top once scrolled. */
 #a-mind .mind-scroll { max-height: 84px; overflow-y: auto; --fade-t: 0px; --fade-b: var(--space-5);
@@ -331,6 +380,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #a-mind .mind-scroll.scrolled { --fade-t: var(--space-5); }
 #a-mind .mind-scroll { margin: 0; }
 #a-mind .plan-body { flex: 1; min-height: 0; display: flex; }
+/* Places: the floor plan under the switcher, in the plan's place. */
+.plan-card > #act-chart { flex: 1; margin: 40px 0 0; }
+.plan-head-r { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* The zoom in the plan's bottom-right corner, frosted as its switcher is. */
+.plan-card > .plan-zoom-ctl { position: absolute; z-index: 2; right: 0; bottom: 0; }
+.plan-zoom-ctl .pm-zoom { position: static; display: flex; flex-direction: row; gap: var(--space-1); }
+.plan-zoom-ctl .pm-zoom .btn { width: 26px; min-width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.plan-zoom-ctl .pm-zoom .tool-icon { width: 14px; height: 14px; }
+/* Whose time, in the floor plan's bottom-right corner, level with the key in its bottom left. */
+.plan-card > .places-who { position: absolute; z-index: 2; right: 0; bottom: 0; display: inline-flex; gap: var(--space-1); }
+.plan-card > .plan-note { padding: 44px var(--inner-x) 0; color: var(--muted); font-size: var(--fs-sub); }
 .plan-card { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--radius-card); overflow: hidden; }
 /* The switcher and zoom float over the map, 8px in from the card's edges; the map runs under them, its top fade behind. */
 .plan-card > .plan-head { position: absolute; inset: var(--space-2) var(--space-2) auto; z-index: 2; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
@@ -359,6 +419,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--fs-body); align-items: baseline; }
 .facts dt { color: var(--faint); font-size: var(--fs-meta); font-weight: var(--w-medium); }
 .facts dd { margin: 0; color: var(--muted); }
+.prof-who { display: flex; align-items: flex-end; gap: var(--space-3); }
+.prof-who > .facts { flex: 1; min-width: 0; }
+.prof-peg { flex: none; display: inline-block; vertical-align: bottom; background-repeat: no-repeat; image-rendering: pixelated; }
 .chev-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
 
@@ -380,7 +443,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .plan-map { position: relative; width: max-content; transform-origin: 0 0; }
 .pm-grid.plan-map .pm-cols { align-items: flex-start; padding: 48px var(--space-5) var(--space-5); }  /* opens clear of the switcher above, and of the faded edges */
 .plan-map .plan-under { padding-top: 64px; }
-.plan-map .pm-box { cursor: default; background: var(--panel); }  /* lighter than the paper card under it */
+.plan-map .pm-box { cursor: default; background: var(--lift); }  /* the real panel colour, lighter than the paper card under it (--panel is the card's inside it) */
 .plan-map .pm-box .when { font-variant-numeric: tabular-nums; }
 .plan-map .pm-box.plan-done { opacity: .55; }
 .plan-map .pm-box.sleep:not(.root) .convo-sum { color: var(--faint); }
@@ -409,6 +472,9 @@ pre, .mono { font-family: var(--mono); font-size: var(--fs-meta); line-height: 1
 .ask-top .w-link { order: 1; font-size: var(--fs-meta); }
 /* The label takes the slack, so the score stays right whether or not Start over shows. */
 .ask-top .mind-stance:first-child { margin-right: auto; }
+.ask-top .ask-label { font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--faint); }
+.ask-top .ask-label { margin-right: auto; }
+.ask-top .kn-info { order: 2; }  /* at the row's right end, after Start over */
 #ask-log { flex: 1 0 auto; display: flex; flex-direction: column; }
 .ask-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); color: var(--muted); font-size: var(--fs-body); }
 .ask-empty img { width: 40px; height: 40px; border: 2px solid var(--who); border-radius: var(--radius-card); background: var(--panel); image-rendering: pixelated; object-fit: contain; }
@@ -833,7 +899,7 @@ details.log-err pre { margin: 2px 0 var(--space-2); font-size: var(--fs-meta); c
 .u-kpis > .u-live span { margin-left: var(--space-1); }
 /* Switches on top, then the time chart beside cost by agent; failed calls replace both when open. */
 /* No top padding: the switches sit 8px down, as every other tab's controls do. */
-.u-grid { flex: 1 1 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; padding: 0 var(--card-x) var(--space-4); }
+.u-grid { flex: 1 1 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; padding: 0 var(--card-x) var(--space-2); }  /* the space under the charts = the space above the switchers */
 .u-grid .convo-day { padding-inline: var(--inner-x); }
 .u-fails-link { font-size: var(--fs-meta); }
 /* The chart row takes the spare height; agent rows spread to fill it. */
@@ -1145,6 +1211,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-r2-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
 .kn-r2-head b { font-size: var(--fs-axis); color: var(--ink); font-weight: var(--w-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kn-r2-track { position: relative; height: 16px; }
+/* The When slider level with the Stance tab's bar beside it, its title level with the position: as much room above
+   it as below it, to the Topics title. */
+.kn-lens > .kn-r2 .kn-r2-track { margin-top: 11.5px; }
+.kn-lens > .kn-r2 + .kn-tops-head { margin-top: calc(var(--space-1) + 1.5px); }
 /* Quiet until used: a hairline track, the kept stretch in muted grey, small thumbs that brighten under the pointer. */
 .kn-r2-track::before { content: ""; position: absolute; left: 5px; right: 5px; top: 7px; height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--line) var(--lo), var(--faint) var(--lo) var(--hi), var(--line) var(--hi)); }
 .kn-r2-track input { position: absolute; inset: 0; width: 100%; height: 16px; margin: 0; -webkit-appearance: none; appearance: none; background: none; pointer-events: none; }
@@ -1238,6 +1308,9 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent), linear-gradient(to bottom, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent);
   mask-composite: intersect; }
+.kn-mini { transform-origin: top right; transition: opacity 180ms ease-out, scale 180ms ease-out; }
+.kn-mini.off { opacity: 0; scale: .92; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .kn-mini { transition: none; } }
 .kn-mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .kn-stage .kn-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .kn-over .kn-dot { stroke: var(--ink); stroke-width: 1.5; }
@@ -1609,9 +1682,18 @@ body { background: var(--panel); }
 #activity .reader .reader-scroll { padding-top: var(--space-4); }
 #activity .reader .reader-scroll > :first-child { margin-top: 0; }
 
-/* The interview sits in one card like the console. */
-#inspector > #a-ask:not([hidden]) { --panel: var(--paper); background: var(--paper); border-radius: 8px; margin: 0 var(--space-3); padding-inline: var(--space-3); }
-#a-ask #ask-form.ask-bar { margin-inline: calc(-1 * var(--space-3)); }
+/* Every tab sits in one gray card, as the panes beside it do, its top level with theirs: the agents, then the stance
+   line, then the tab. It's drawn behind the three grid rows; the pane keeps its old inset (card's 12px + 4px). */
+#inspector::before { content: ""; grid-column: 1 / -1; grid-row: 2 / 5; margin: 0 var(--space-3); border-radius: 8px; background: var(--paper); }
+#inspector > :is(.mind-bar, .pane) { --panel: var(--paper); }
+/* 16px from the card's sides to the text and 8px at its foot, as the Memory map's content sits in its card. */
+#inspector > .pane:is(#a-stance, #a-mind, #a-profile) { margin-inline: var(--space-3); padding-inline: var(--space-2); padding-bottom: var(--space-2); }
+/* Inside the card nothing is boxed: the summary, plan and profile sections are labelled, not carded. */
+#inspector :is(#a-stance, #a-mind, #a-profile) .m-card, #a-mind .convo-row { background: none; }
+#inspector :is(#a-stance, #a-mind, #a-profile) .m-card { padding-top: 0; }  /* a label sits right over its text, as Conversations' days do */
+/* The interview's own header carries its stance line. */
+#inspector > #a-ask:not([hidden]) { margin: 0 var(--space-3); padding-inline: var(--space-4); }
+#a-ask #ask-form.ask-bar { margin-inline: calc(-1 * var(--space-4)); }
 #a-ask #ask-form.ask-bar::before { border-radius: 0 0 8px 8px; }
 #a-ask .ask-bar input { background: var(--lift); }
 
@@ -1710,13 +1792,13 @@ body { background: var(--panel); }
       <div class="mind-bar" id="stance-line"></div>
       <h2 class="open-name" id="open-name"></h2>
       <div class="tabs" role="tablist">
-        <button class="tab" role="tab" aria-selected="true" data-pane="a-mind">Plan</button>
-        <button class="tab" role="tab" aria-selected="false" data-pane="a-act">Activity</button>
+        <button class="tab" role="tab" aria-selected="true" data-pane="a-stance">Stance</button>
+        <button class="tab" role="tab" aria-selected="false" data-pane="a-mind">Day</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="a-ask">Interview</button>
         <button class="tab" role="tab" aria-selected="false" data-pane="a-profile">Profile</button>
       </div>
-      <div class="pane" id="a-mind"></div>
-      <div class="pane act-pane" id="a-act" hidden aria-label="Where the agents spent their time"><div id="act-chart"></div></div>
+      <div class="pane" id="a-stance"></div>
+      <div class="pane" id="a-mind" hidden></div>
       <div class="pane" id="a-ask" hidden>
         <div class="convo-bar ask-top">
           <div class="ask-stance" id="ask-stance"></div><span class="kn-info" role="note" data-tip="Interview&#10;Answers come from their memories. Nothing is saved." aria-label="Interview&#10;Answers come from their memories. Nothing is saved.">i</span>
@@ -2061,7 +2143,7 @@ document.querySelectorAll(".tabs").forEach((bar) => {
     if (tab.dataset.pane === "p-console") { cFollow = true; cToBottom(); $("console-input").focus(); }
     $("console-foot").hidden = !document.querySelector('[data-pane="p-console"][aria-selected="true"]');
     if (tab.dataset.pane === "p-log") loadLog();
-    if (tab.dataset.pane === "a-act") renderActivity();
+    if (tab.dataset.pane === "a-mind") renderActivity();
     if (tab.dataset.pane === "topics-card") renderTopics();
     if (tab.dataset.pane === "p-refl") renderMemory();
     else if ($("p-refl").hidden) setStanceMark(null);  // the chart marks only what's open on screen
@@ -5207,7 +5289,7 @@ function loadMemory() {
   if (key !== memKey) mem = null;
   memKey = key; memFetched = Date.now();
   fetch(`/dashboard/memory/${encodeURIComponent(sim)}/?agent=${encodeURIComponent(openAgent)}`).then((r) => r.json())
-    .then((d) => { if (memKey === key) { mem = d; renderMemory(); } }).catch(() => {});
+    .then((d) => { if (memKey === key) { mem = d; renderMemory(); if (!$("a-mind").hidden || !$("a-stance").hidden) renderAgent(); } }).catch(() => {});
 }
 
 // A memory's dot, here and on the provenance map. Radius squared in importance, so the everyday stay
@@ -5413,16 +5495,19 @@ $("mem-q").addEventListener("keydown", (e) => {
 // The town as a floor plan, each building shaded by how long the agents spent there.
 let actData = null, actSim = null, actFetched = 0, actBusy = false;
 function renderActivity() {
-  if ($("a-act").hidden) return;
+  actLoad();
+  drawActivity();
+}
+// Where everyone was over the run, for Places and for a replay's Now; fetched again when stale.
+function actLoad() {
   const sim = view || liveSim;
   if (sim && (sim !== actSim || (!actBusy && Date.now() - actFetched > (view ? 60000 : 5000)))) {
     if (sim !== actSim) actData = null;
     actSim = sim; actFetched = Date.now(); actBusy = true;
     fetch(`/dashboard/timeline/${encodeURIComponent(sim)}/`).then((r) => r.json())
-      .then((d) => { if (actSim === sim) { actData = d; drawActivity(); } }).catch(() => {})
+      .then((d) => { if (actSim === sim) { actData = d; drawActivity(); if (cardStep() != null || view) renderAgent(); } }).catch(() => {})
       .finally(() => { actBusy = false; });
   }
-  drawActivity();
 }
 
 // Each building's tiles, from the map's own files, merged into runs along each row: [x, y, width].
@@ -5458,10 +5543,15 @@ function actMap(maze) {
   return null;
 }
 
+// Places, on the Day tab: where the open agent (or everyone) spent the tab's day, building by building, and where
+// they talked.
 function drawActivity() {
   const box = $("act-chart");
+  if (!box) return;
   const W = Math.max(280, Math.round(box.clientWidth || 600)), H = Math.max(120, Math.round(box.clientHeight || 260));
-  const names = rosterOrder().filter((n) => actData?.agents?.[n]?.length);
+  // The tab's day; while it follows the card's, only up to the card's step.
+  const [d0, d1] = dayView() || [-Infinity, Infinity], hi = dayPick == null ? Math.min(d1, cardStep() ?? Infinity) : d1;
+  const names = placesWho === "all" ? rosterOrder().filter((n) => actData?.agents?.[n]?.length) : actData?.agents?.[openAgent]?.length ? [openAgent] : [];
   // With nothing to show yet, the town is still drawn, unshaded, with the message over it.
   const none = names.length ? "" : (view || liveSim) && !actData ? "Loading…" : noData("movement");
   const sectors = actMap((data?.sims || []).find((r) => r.name === actSim)?.maze || "the_ville");
@@ -5469,23 +5559,26 @@ function drawActivity() {
   // Hours per building per agent; "home" is the agent's own home, and walking up to someone ("<persona> …") isn't a place.
   const hrs = (data?.sim?.sec_per_step || 10) / 3600, every = actData?.every || 6, spent = new Map();
   for (const n of names) for (const [from, to, place] of actData.agents[n]) {
-    if (place.startsWith("<persona>")) continue;
+    const a = Math.max(from, d0), b = Math.min(to + every, hi);
+    if (place.startsWith("<persona>") || b <= a) continue;
     const at = placeName(place, n).trim(), by = spent.get(at) || spent.set(at, {}).get(at);
-    by[n] = (by[n] || 0) + (to + every - from) * hrs;
+    by[n] = (by[n] || 0) + (b - a) * hrs;
   }
-  // As on the stance chart: everyone, each building in the colour of whoever spent the most time there;
-  // with an agent highlighted, only their hours, in their colour.
-  const one = names.includes(selected) ? selected : null;
+  // Everyone: each building in the colour of whoever spent the most time there; one agent: their hours, in their colour.
+  const one = placesWho === "agent" ? names[0] || null : null;
   const total = (s) => { const by = spent.get(s.name.trim()) || {}; return one ? by[one] || 0 : Object.values(by).reduce((a, b) => a + b, 0); };
   const colorOf = (by) => agentColor(one || Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0] || "");
   // Conversations per building, counted where they happened.
   const talks = new Map();
   for (const c of data?.conversations || []) {
-    if (one && !(c.speakers || []).includes(one)) continue;
+    if ((one && !(c.speakers || []).includes(one)) || !((c.step ?? -1) >= d0 && (c.step ?? -1) < hi)) continue;
     const at = placeName(c.location).trim();
     if (at) talks.set(at, (talks.get(at) || 0) + 1);
   }
   const most = Math.max(1e-9, ...sectors.map(total));
+  // Nothing yet in the range (a replay at its start): the town unshaded, saying so.
+  const idleDay = dayView() ? ` on ${dayView()[2].toLocaleDateString(undefined, {weekday: "long"})}` : "";
+  const idle = !none && !sectors.some(total) ? `No time recorded${one ? ` for ${firstName(one)}` : ""}${idleDay} yet.` : "";
   // Fit the buildings' extent into the card, leaving the bottom row for the key.
   const gx0 = Math.min(...sectors.map((s) => s.x0)), gx1 = Math.max(...sectors.map((s) => s.x1)) + 1;
   const gy0 = Math.min(...sectors.map((s) => s.y0)), gy1 = Math.max(...sectors.map((s) => s.y1)) + 1;
@@ -5541,20 +5634,14 @@ function drawActivity() {
   const keyY = H - 6, steps = [0.12, 0.34, 0.56, 0.78, 0.9], ink = one ? agentColor(one) : "var(--ink)";
   const ramp = steps.map((o, i) => `<rect x="${i * 14}" y="${keyY - 9}" width="12" height="9" rx="2" fill="${ink}" fill-opacity="${o}"/>`).join("");
   const lw = labelWidth(["Less"]), rampW = lw + 6 + steps.length * 14 + 4 + labelWidth(["More"]);
-  const talkW = 16 + 5 + labelWidth(["Conversations"]), kx = W - 8 - rampW - 16 - talkW;
+  const talkW = 16 + 5 + labelWidth(["Conversations"]), kx = 8;  // bottom left: whose time sits in the bottom right
   const key = `<g transform="translate(${kx.toFixed(1)} 0)">`
     + `<g class="act-talks" transform="translate(0 ${keyY - 12})"><path d="M3 0h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8l-3 3v-3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z"/></g><text class="axis key-text" x="21" y="${keyY}">Conversations</text>`
     + `<g transform="translate(${talkW + 16} 0)"><text class="axis key-text" x="0" y="${keyY}">Less</text><g transform="translate(${lw + 6} 0)">${ramp}</g><text class="axis key-text" x="${lw + 6 + steps.length * 14 + 4}" y="${keyY}">More</text></g></g>`;
-  paint(box, `<svg class="trail-axis" viewBox="0 0 ${W} ${H}" role="group" aria-label="Floor plan of the town, each building in the colour of whoever spent the most time there, shaded by hours, with conversation counts">${rooms}<path class="act-walls" d="${walls}"/>${labels}${bubbles}<g class="stance-key">${key}</g></svg>${none ? emptyMsg(none) : ""}`);
+  paint(box, `<svg class="trail-axis" viewBox="0 0 ${W} ${H}" role="group" aria-label="Floor plan of the town, each building in the colour of whoever spent the most time there, shaded by hours, with conversation counts">${rooms}<path class="act-walls" d="${walls}"/>${labels}${bubbles}<g class="stance-key">${key}</g></svg>${none || idle ? emptyMsg(none || idle) : ""}`);
 }
 
-$("a-act").addEventListener("click", (e) => {
-  // A building highlights whoever spent the most time there; empty space shows everyone, as on the stance chart.
-  const who = e.target.closest("[data-act-agent]")?.dataset.actAgent;
-  if (who) { if (who !== selected) selectAgent(who); return; }
-  if (e.target.closest("#act-chart svg") && selected) { selected = null; refreshFocus(); }
-});
-new ResizeObserver(() => drawActivity()).observe($("act-chart"));
+new ResizeObserver(() => drawActivity()).observe($("a-mind"));
 
 /* ---------------- log ---------------- */
 
@@ -5764,14 +5851,14 @@ function renderRoster() {
   let roster = data?.sim?.roster || [];
   const preview = !roster.length;
   if (preview) roster = rosterOrder().map((name) => ({name}));
-  paint(strip, roster.map((a) => {
+  paint(strip, `<div class="agent-track">${roster.map((a) => {
     const st = preview ? null : agentStance(a.name), open = a.name === openAgent;
     // The same hover as the stance score by the name; before a reading, just the name.
     const tip = st ? stanceTipHtml(a.name, st) : `<b>${esc(a.name)}</b>`;
     // No reading (or still loading): a dash and an empty mark in their place, so the chip doesn't change size.
-    const score = st ? `<span class="v">${st.score}</span>${stanceArrow(a.name, false)}` : `<span class="v">–</span><svg class="stance-arrow" viewBox="-6 -6 12 12" aria-hidden="true"></svg>`;
+    const score = st ? `<span class="v">${st.score}</span>${st.score >= 100 ? "" : stanceArrow(a.name, false)}` : `<span class="v">–</span><svg class="stance-arrow" viewBox="-6 -6 12 12" aria-hidden="true"></svg>`;
     return `<button class="chip-agent${open ? " lit" : ""}" type="button" data-chip="${esc(a.name)}" aria-pressed="${open}" aria-label="${esc(a.name)}" style="--who:${agentColor(a.name)}" ${preview ? "disabled" : `data-tip-html="${esc(tip)}"`}><img src="${sprite(a.name)}" alt="">${score}</button>`;
-  }).join("") || `<span class="empty">${noData("agents")}</span>`);
+  }).join("") || `<span class="empty">${noData("agents")}</span>`}</div>`);
   paint($("open-name"), openAgent && !preview ? `<span style="color:${agentColor(openAgent)}">${esc(openAgent)}</span>` : "");
 }
 
@@ -5845,17 +5932,51 @@ function placeName(addr, name) {
 
 
 
+// An agent's first stance reading after step, in the whole run (for stepping past the card's step), if any.
+const laterReading = (name, step) => (data?.opinions || []).filter((r) => r.name === name && r.score != null && (r.step || 0) > step).reduce((b, r) => !b || (r.step || 0) < (b.step || 0) ? r : b, null);
+// An agent's first stance reading of the run, if any.
+const firstReading = (name) => (data?.opinions || []).filter((r) => r.name === name && r.score != null).reduce((b, r) => !b || (r.step || 0) < (b.step || 0) ? r : b, null);
+// The step the agent card shows: the replay's, while a saved run replays; null for the run's end (or a live run's now).
+const cardStep = () => replaying() && rp.step != null && !rp.ended ? rp.step : null;
+// The day the card's Day tab shows: the card's step's day, as [first step, step after its last, the day's midnight].
+function cardDay() {
+  const d = cardStep() != null ? timeAtStep(cardStep()) : parseGameTime(data?.sim?.curr_time);
+  if (!d) return null;
+  const m0 = new Date(d); m0.setHours(0, 0, 0, 0);
+  const m1 = new Date(m0); m1.setDate(m1.getDate() + 1);
+  return [stepAtTime(m0), stepAtTime(m1), m0];
+}
+// The Day tab's day: the card's day unless stepped to another with its arrows (null follows the card), as cardDay
+// gives it, kept within the run's days.
+let dayPick = null;
+function dayView() {
+  const card = cardDay();
+  if (dayPick == null || !card) return card;
+  const m0 = new Date(dayPick), m1 = new Date(m0); m1.setDate(m1.getDate() + 1);
+  return [stepAtTime(m0), stepAtTime(m1), m0];
+}
+// The run's first and last days' midnights.
+function runDays() {
+  const a = timeAtStep(data?.sim?.start_step || 0), b = parseGameTime(data?.sim?.curr_time);
+  if (!a || !b) return null;
+  return [new Date(a).setHours(0, 0, 0, 0), new Date(b).setHours(0, 0, 0, 0)];
+}
+// An agent's stance readings up to the card's step, oldest first.
+const agentReadings = (name) => { const at = cardStep(); return (data?.opinions || []).filter((r) => r.name === name && r.score != null && (at == null || (r.step || 0) <= at)).sort((x, y) => (x.step || 0) - (y.step || 0)); };
+// The agent's stance as of the card's step: their latest reading at or before it, and the one before that.
 function agentStance(name) {
-  const rows = (data?.opinions || []).filter((r) => r.name === name && r.score != null).sort((x, y) => (x.step || 0) - (y.step || 0));
-  if (!rows.length) return null;
-  const val = stanceScore100;
-  const score = val(rows[rows.length - 1]), before = rows.length > 1 ? val(rows[rows.length - 2]) : null;
+  const rows = agentReadings(name);
+  return rows.length ? readingStance(rows, rows.length - 1) : null;
+}
+// Reading i of rows as a stance: its score, band, and the score before it.
+function readingStance(rows, i) {
+  const val = stanceScore100, r = rows[i];
+  const score = val(r), before = i > 0 ? val(rows[i - 1]) : null;
   const bands = data?.network?.bands?.length ? data.network.bands.map((b) => [b.min, b.max, b.label, b.color]) : STANCE_BANDS;
   const [, , label, color] = bands.find((b) => score >= b[0] && score <= b[1]) || [0, 0, "Unrated", "#9299A4"];
-  const last = rows[rows.length - 1];
   return {score, label, color, word: score > 50 ? "support" : score < 50 ? "against" : "mixed",
           trend: before == null ? "" : score > before ? "↑" : score < before ? "↓" : "→", before,
-          time: last.time, step: last.step, rationale: last.rationale || ""};
+          time: r.time, step: r.step, rationale: r.rationale || ""};
 }
 
 // A stance change for a tooltip, colored by direction.
@@ -5885,15 +6006,15 @@ let nowChatOpen = false;
 function renderAgent() {
   const a = data?.sim?.agent;
   // A poll sent before a switch can still bring the previous agent.
-  const line = a && a.name === openAgent ? stanceLineHtml(a) : "";
-  paint($("stance-line"), line);
-  paint($("ask-stance"), line);
+  // The stance line sits on the Stance tab only, under Now; the chips above carry every score.
+  paint($("stance-line"), "");
+  paint($("ask-stance"), `<span class="ask-label">Ask ${esc(firstName(openAgent || ""))}</span>`);
   if (!a || a.name !== openAgent) {
     memSig = null;
     // The tabs' own cards and fields, empty, so nothing jumps when the agent arrives.
     const msg = openAgent ? "Loading…" : noData("agents"), wait = `<p class="mind-why">${msg}</p>`;
-    paint($("a-mind"), `<div class="convo-day mind-head"><span>${view ? "Summary" : "Latest stance reading"}</span></div><div class="m-card">${wait}</div>
-      <div class="plan-body"><div class="plan-card"><div class="plan-head" inert>${mindSeg("data-x", [["schedule", "Schedule"], ["goals", "Goals"]], "schedule")}${PLAN_ZOOM}</div>${emptyMsg(msg)}</div></div>`);
+    paint($("a-stance"), `<div class="convo-day mind-head"><span>Reasoning</span></div><div class="m-card">${wait}</div>`);
+    paint($("a-mind"), `<div class="plan-body"><div class="plan-card"><div class="plan-head" inert>${mindSeg("data-x", [["schedule", "Schedule"], ["goals", "Goals"], ["places", "Places"]], "schedule")}${PLAN_ZOOM}</div>${emptyMsg(msg)}</div></div>`);
     const head = (t) => `<div class="convo-day">${t}</div>`;
     paint($("a-profile"), `${head("Who they are")}<div class="prof-sec m-card"><dl class="facts"><dt>Age</dt><dd>–</dd><dt>Home</dt><dd>–</dd><dt>Traits</dt><dd>–</dd></dl></div>
       ${head("Background")}<div class="prof-sec m-card">${wait}</div>${head("Daily life")}<div class="prof-sec m-card">${wait}</div>`);
@@ -5901,13 +6022,36 @@ function renderAgent() {
   }
 
 
-  // Strip a leading list number or dash.
-  const goals = (a.daily_req || []).map((g) => String(g).replace(/^\s*(?:\d+[.)]|[-–•*])\s*/, "").trim()).filter(Boolean);
-  // The wake-up goals are an earlier draft of the same day, next to the schedule they became.
-  const tab = goals.length ? planTab : "schedule";
-  const seg = `<div class="plan-head">${goals.length ? mindSeg("data-plan-tab", [["schedule", "Schedule"], ["goals", "Goals"]], tab) : "<span>Schedule</span>"}${a.schedule?.length ? PLAN_ZOOM : ""}</div>`;
-  const plan = `<div class="plan-body"><div class="plan-card">${seg}${planMapHtml(a, goals, tab)}</div></div>`;
-  paint($("a-mind"), mindHtml(a, plan));
+  if (view) actLoad();  // a replay's Now reads where they were
+  // Now's text sets where the summary starts: when that moves, the summary glides from where it was.
+  const sumAt = () => $("a-stance").querySelector(".mind-sum")?.getBoundingClientRect().top;
+  const sumWas = $("a-stance").hidden || stanceDrawn !== a.name ? null : sumAt();
+  stanceDrawn = a.name;
+  paint($("a-stance"), stanceHtml(a));
+  const sumNow = sumWas == null ? null : sumAt(), dy = sumNow == null ? 0 : sumWas - sumNow;
+  if (Math.abs(dy) > 1 && !lensReduce.matches) {
+    const els = [...$("a-stance").querySelectorAll(".mind-sum")]; const head = els[0]?.previousElementSibling;
+    for (const el of [head, ...els].filter(Boolean)) el.animate([{transform: `translateY(${dy}px)`}, {transform: "none"}], {duration: 260, easing: "cubic-bezier(.2, .7, .3, 1)"});
+  }
+  const sumText = $("a-stance").querySelector(".mind-scroll");
+  if (sumText) markListEnd(sumText);
+  // Day, for the card's day: the schedule, the goals they woke up with, and where they were.
+  // The run keeps the planned schedule only for the day it was saved on; any other day's is rebuilt from where they were.
+  const day = dayView(), saved = parseGameTime(data?.sim?.curr_time), savedDay = saved && new Date(saved).setHours(0, 0, 0, 0);
+  const onSaved = !day || savedDay === day[2].getTime(), goals = dayGoals(a, day, onSaved), tab = planTab;
+  if (tab === "goals" && !onSaved) loadMemory();  // a past day's goals are in their memory, open on the Memory tab or not
+  const graph = tab === "goals" ? (goals.length ? planMapHtml(a, goals, "goals") : emptyMsg(mem ? "No plan written for this day." : "Loading…"))
+    : tab === "schedule" ? (onSaved ? planMapHtml(a, goals, "schedule") : planDidHtml(a, day)) : "";
+  const places = tab === "places";
+  const body = places ? `<div id="act-chart"></div>${placesWhoHtml()}` : graph;
+  // The day stepper top right on all three; the zoom bottom right on Schedule and Goals.
+  const days = runDays(), arrow = (dir, on) => `<button class="stance-step" type="button" data-day-step="${dir}"${on ? "" : " disabled"} aria-label="${dir === "prev" ? "Day before" : "Day after"}"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg></button>`;
+  const stepper = day && days ? `<span class="stepper">${arrow("prev", day[2].getTime() > days[0])}<span class="when">${esc(day[2].toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}))}</span>${arrow("next", day[2].getTime() < days[1])}</span>` : "";
+  const right = stepper;
+  const seg = `<div class="plan-head">${mindSeg("data-plan-tab", [["schedule", "Schedule"], ["goals", "Goals"], ["places", "Places"]], tab)}${right}</div>`;
+  const zoom = !places && graph.includes("plan-map") ? `<div class="plan-zoom-ctl">${PLAN_ZOOM}</div>` : "";
+  paint($("a-mind"), `<div class="plan-body"><div class="plan-card">${seg}${body}${zoom}</div></div>`);
+  if (tab === "places") renderActivity();
   planLinks();
   // Opening an agent brings the block under way into view, sideways; not on page load.
   if (planScrolled === null) planScrolled = a.name;
@@ -5917,23 +6061,25 @@ function renderAgent() {
   }
   renderMemory();
 
-  // Stake, values and persuadability exist only on casts built to measure belief change.
-  // Same shape as Now: the heading outside, the text in a soft card.
+  // Who they are; what's at stake for them and what moves them are on the Stance tab.
   const head = (title) => `<div class="convo-day">${title}</div>`;
   const sec = (title, text) => text
     ? `${head(title)}<div class="prof-sec m-card"><p>${namesHtml(String(text).charAt(0).toUpperCase() + String(text).slice(1))}</p></div>` : "";
   const home = placeName(a.living_area) || place(a.living_area);
-  const who = a.age || home || a.innate ? `${head("Who they are")}<div class="prof-sec m-card"><dl class="facts">${a.age ? `<dt>Age</dt><dd>${esc(a.age)}</dd>` : ""}${home ? `<dt>Home</dt><dd>${esc(home)}</dd>` : ""}${a.innate ? `<dt>Traits</dt><dd>${esc(a.innate)}</dd>` : ""}</dl></div>` : "";
+  const who = a.age || home || a.innate ? `${head("Who they are")}<div class="prof-sec prof-who m-card"><dl class="facts">${a.age ? `<dt>Age</dt><dd>${esc(a.age)}</dd>` : ""}${home ? `<dt>Home</dt><dd>${esc(home)}</dd>` : ""}${a.innate ? `<dt>Traits</dt><dd>${esc(a.innate)}</dd>` : ""}</dl>${pegHtml(a.name)}</div>` : "";
   paint($("a-profile"), `
-    ${sec("What's at stake", a.stake)}
-    ${sec("Cares about", a.values)}
-    ${sec("Changes their mind", a.persuadability)}
     ${who}
     ${sec("Background", a.learned)}
     ${sec("Daily life", a.lifestyle)}
     <div class="convo-fade"></div>`);
 }
 
+// An agent's whole figure, standing and facing out: their frame of the map's flat sprite sheet (16×24 frames, three
+// across, four rows per agent: down, left, right, up), drawn at k×.
+function pegHtml(name, k = 3) {
+  const i = Math.max(0, rosterOrder().indexOf(name)) % 8;
+  return `<span class="prof-peg" aria-hidden="true" style="width:${16 * k}px;height:${24 * k}px;background-image:url(${FACES}pegs.png);background-size:${48 * k}px ${768 * k}px;background-position:0 ${-i * 4 * 24 * k}px"></span>`;
+}
 // Escaped text with each agent's full or first name in their color.
 function namesHtml(text) {
   const forms = rosterOrder().flatMap((n) => [[n, n], [firstName(n), n]]).sort((a, b) => b[0].length - a[0].length);
@@ -5952,14 +6098,6 @@ const mindSeg = (attr, opts, cur) => `<div class="seg" role="group">${opts.map((
 let planScrolled = null;  // the agent whose schedule was last brought to now
 // Schedule | Goals gets its fade only while pinned, so it never dims the row under it at rest.
 
-// The stance line above every agent tab, with the change since the previous reading.
-function stanceLineHtml(a) {
-  const st = agentStance(a.name);
-  const every = data?.settings?.opinion_steps || 0, step = data?.sim?.step || 0, tip = st && esc(stanceTipHtml(a.name, st));
-  return st
-    ? `<span class="mind-stance" data-tip-html="${tip}"><span class="lbl">${esc(st.label)}</span></span><span class="mind-stance mind-score" data-tip-html="${tip}">${stanceArrow(a.name, false)}${st.score}/100${st.before != null && st.before !== st.score ? ` ${stanceChangeHtml(st.score - st.before)}` : ""}</span>`
-    : `<span class="mind-stance none">${view ? "No stance readings in this run." : every ? `No stance readings yet. The first comes at step ${(Math.floor(step / every) + 1) * every}.` : "Stance readings are off. Turn them on in settings."}</span>`;
-}
 
 // The Plan tab: the latest stance reading or their own summary, then the day's schedule or wake-up goals.
 // The day's schedule as rows: empty slots dropped, back-to-back repeats merged, and a task the agent broke into
@@ -5982,6 +6120,52 @@ function planGroups(schedule) {
     else groups.push({parent, steps: step ? [{...r, task: step}] : null, dur: r.dur, start: r.start, is: [...r.is]});
   }
   return groups;
+}
+// The goals an agent woke up with on a day: the saved list on the run's last day, else the plan the morning wrote
+// into their memory ("This is X's plan for Monday February 13: ...").
+function dayGoals(a, day, onSaved) {
+  const clean = (g) => String(g).replace(/^\s*(?:\d+[.)]|[-–•*])\s*/, "").trim();  // a leading list number or dash
+  if (onSaved && a.daily_req?.length) return a.daily_req.map(clean).filter(Boolean);
+  if (!day || !mem || memKey !== `${view || liveSim}|${a.name}`) return [];
+  const n = mem.nodes.find((x) => x.kind === "thought" && /^This is .+?'s plan for /.test(x.description || "") && memDate(x.created)?.toDateString() === day[2].toDateString());
+  return n ? planGoals(n.description) : [];
+}
+// A plan as written into memory, back into its goals: each goal holds one time ("at 7:00 am", "from 8:00 am to
+// 11:30 am"), so a goal ends at the last ", " before the next time's clause. ponytail: a heuristic on the planner's
+// wording; it matches every plan in the saved runs, and a plan worded otherwise just shows as fewer, longer goals.
+function planGoals(text) {
+  const body = text.replace(/^This is .+?'s plan for [^:]+:\s*/, "").replace(/\.\s*$/, "");
+  const times = [...body.matchAll(/\b(?:at|from)\s+\d{1,2}:\d{2}\s*[ap]m/gi)].map((m) => m.index), cuts = [];
+  for (let i = 1; i < times.length; i++) { const j = body.lastIndexOf(", ", times[i]); if (j > times[i - 1] && j > (cuts.at(-1) ?? -1)) cuts.push(j); }
+  return [0, ...cuts.map((j) => j + 2)].map((from, i) => body.slice(from, cuts[i] ?? body.length).trim()).filter(Boolean);
+}
+// A day without its saved schedule: what they did, from where they were (the movement records), the whole day at once
+// (the stay under way at the card's step lit), drawn as the schedule is. Stays under five minutes are passing through, and walking up to someone isn't a place.
+function planDidHtml(a, day) {
+  if (!actData) return emptyMsg("Loading…");
+  const every = actData.every || 6, sps = data?.sim?.sec_per_step || 10, at = cardStep() ?? Infinity, [d0, d1, m0] = day;
+  const rows = [];
+  for (const [from, to, place, action] of actData.agents?.[a.name] || []) {
+    const s0 = Math.max(from, d0), s1 = Math.min(to + every, d1);
+    if (s1 - s0 < 300 / sps || place.startsWith("<persona>")) continue;
+    const last = rows[rows.length - 1];
+    if (last && last.what === action && last.place === place) { last.s1 = s1; continue; }
+    rows.push({s0, s1, place, what: action || ""});
+  }
+  if (!rows.length) return emptyMsg(`Nothing recorded on ${day[2].toLocaleDateString(undefined, {weekday: "long"})} yet.`);
+  const mins = (st) => Math.round((timeAtStep(st) - m0) / 60000), span = (m) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  const cols = rows.map((r, i) => {
+    const m0r = mins(r.s0), m1r = mins(r.s1), cls = `${r.s0 <= at && at < r.s1 ? " root" : ""}${/^sleep/i.test(r.what) ? " sleep" : ""}`;
+    return `<div class="pm-col"><div class="pm-group"><div class="pm-box${cls}" data-map-node="d${i}"><span class="convo-top"><span class="pair">${clock(m0r)}–${clock(m1r)}</span><span class="when">${span(m1r - m0r)}</span></span><span class="convo-sum">${namesHtml(cap(r.what || "here"))} · ${esc(placeName(r.place, a.name))}</span></div></div></div>`;
+  });
+  const edges = rows.slice(1).map((_, i) => `d${i}>d${i + 1}`);
+  return `<div class="plan-scroll"><div class="plan-zoom"><div class="pm-grid plan-map" style="--who:${agentColor(a.name)}" data-edges="${esc(edges.join(" "))}"><svg class="pm-links" aria-hidden="true"></svg><div class="pm-cols">${cols.join("")}</div></div></div></div>`;
+}
+// Places: whose time, the open agent's or everyone's, in the floor plan's bottom-right corner (its day is the tab's).
+let placesWho = "agent";
+function placesWhoHtml() {
+  return `<span class="kn-scope places-who"><button type="button" data-places-who="all" aria-pressed="${placesWho === "all"}" title="Everyone's time">${faceStack(rosterOrder())}</button><button type="button" data-places-who="agent" aria-pressed="${placesWho === "agent"}" title="${esc(openAgent)}'s time"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button></span>`;
 }
 // The Plan tab as the reflection map's time grid. Schedule: each block a card in its own column, its steps in the column
 // after it with an arrow to each, and an arrow on to the next block, so the day reads left to right. Goals: the
@@ -6056,23 +6240,71 @@ $("a-mind").addEventListener("pointerdown", (e) => {
   addEventListener("pointerup", () => { removeEventListener("pointermove", move); sc.classList.remove("dragging"); }, {once: true});
 });
 // The stance or summary text fades at the edge it scrolls under.
-$("a-mind").addEventListener("scroll", (e) => { if (e.target.classList?.contains("mind-scroll")) markListEnd(e.target); }, true);
-function mindHtml(a, plan = "") {
-  const st = agentStance(a.name);
-  const viewText = a.currently || "";
-  const talking = a.chatting_with && a.chat && a.chat.length;
-  // A live run shows where they stand now; a saved one, their own summary as it was saved.
-  const tab = view ? "summary" : "stance", has = tab === "stance" ? st?.rationale : viewText;
-  const saved = parseGameTime(data?.sim?.curr_time);
-  const head = !has ? "" : `<div class="convo-day mind-head">${tab === "stance" ? `<span>Latest stance reading</span>${st.step != null ? `<button class="w-link" type="button" data-open-reading="${st.step}">Open</button>` : ""}`
-    : `<span>Summary${info(INFO.summary)}</span>${saved ? `<span class="when">${esc(dayTime(saved))}</span>` : ""}`}</div>`;
-  return `${head}${tab === "stance" && st?.rationale ? `<div class="m-card"><p class="mind-why mind-scroll">${namesHtml(st.rationale)}</p></div>` : ""}
-    ${talking ? `<button class="convo-row" type="button" data-toggle-chat><span class="convo-main"><span class="convo-top"><span class="pair">Talking with ${esc(firstName(a.chatting_with))} ${nowChatOpen ? "↓" : "→"}</span><span class="when">now</span></span></span></button>
-      ${nowChatOpen ? `<div class="chat mini">${a.chat.map(([who, text]) => `
-        <div class="msg ${who === a.name ? "right" : "left"}" style="--who:${agentColor(who)}"><img src="${sprite(who)}" alt="${esc(who)}"><div class="msg-lines"><div class="msg-text">${esc(text)}</div></div></div>`).join("")}</div>` : ""}` : ""}
-    ${tab === "summary" && viewText ? `<div class="m-card"><p class="view-text mind-scroll">${namesHtml(viewText)}</p></div>` : ""}
-    ${plan}
-    <div class="convo-fade"></div>`;
+for (const id of ["a-mind", "a-stance"]) $(id).addEventListener("scroll", (e) => { if (e.target.classList?.contains("mind-scroll")) markListEnd(e.target); }, true);
+// The 0–100 scale in its bands' colours, with the score placed on it: a dot in its band's colour, kept inside the
+// scale at either end. Before a reading, the scale alone, the same height.
+function stanceScaleHtml(st) {
+  const bands = data?.network?.bands?.length ? data.network.bands.map((b) => [b.min, b.max, b.label, b.color]) : STANCE_BANDS;
+  const seg = bands.map(([lo, hi, label, color]) => `<i style="left:${lo}%;width:${Math.max(1, hi - lo + (hi === 100 ? 0 : 1))}%;background:${color}" title="${esc(`${label}: ${lo}–${hi}`)}"></i>`).join("");
+  const dot = st ? `<b style="left:clamp(8px, ${st.score}%, calc(100% - 8px));--c:${st.color}" title="${esc(`${st.score}/100`)}"></b>` : "";
+  return `<div class="m-card stance-scale${st ? "" : " none"}" role="img" aria-label="${esc(st ? `${st.score} of 100, ${st.label}` : "No reading yet")}"><span class="stance-track">${seg}${dot}</span><span class="stance-ends"><span>Opposed 0</span><span>50</span><span>100 Support</span></span></div>`;
+}
+// The Stance tab, as of the card's step, fitting its card: what they're doing now; on casts built to measure belief
+// change, what's at stake for them and what moves them, a few lines each; then their own summary of where things
+// stand, taking the rest of the card and scrolling inside it. The reading itself opens from the stance line.
+// The reading the Stance tab shows: null for the latest, else the step of one stepped back to with its arrows (per agent).
+let stanceAt = null, stanceAtAgent = null;
+let stanceDrawn = null;  // whose Stance tab was last drawn: the summary glides only within one agent's
+function stanceHtml(a) {
+  const at = cardStep(), rows = agentReadings(a.name);
+  if (stanceAtAgent !== a.name) { stanceAt = null; stanceAtAgent = a.name; }
+  let i = stanceAt == null ? rows.length - 1 : rows.findIndex((r) => r.step === stanceAt);
+  if (i < 0) { stanceAt = null; i = rows.length - 1; }
+  const st = rows.length ? readingStance(rows, i) : null;
+  const cap = (x) => { x = String(x); return x.charAt(0).toUpperCase() + x.slice(1); };
+  const head = (title, right = "") => `<div class="convo-day mind-head"><span>${title}</span>${right}</div>`;
+  const text = (x, cls = "") => `<div class="m-card"><p class="mind-why${cls}">${namesHtml(cap(x))}</p></div>`;
+  const when = (t) => { const d = t instanceof Date ? t : parseGameTime(t); return d ? `<span class="when">${esc(dayTime(d))}</span>` : ""; };
+  const doingHtml = (x) => text(x, " clamp");
+  // Now: a live run's own state; a replay's, from where they were at its step. Where goes in the title.
+  let now = "", nowWhen = "", nowWhere = "";
+  if (at == null && !view) {
+    const doing = a.act_description || "", talking = a.chatting_with && a.chat && a.chat.length;
+    nowWhere = a.act_address ? placeName(a.act_address, a.name) : "";
+    now = (doing ? doingHtml(doing) : text("Nothing under way.", " none"))
+      + (talking ? `<button class="convo-row" type="button" data-toggle-chat><span class="convo-main"><span class="convo-top"><span class="pair">Talking with ${esc(firstName(a.chatting_with))} ${nowChatOpen ? "↓" : "→"}</span><span class="when">now</span></span></span></button>
+      ${nowChatOpen ? `<div class="chat mini">${a.chat.map(([who, line]) => `
+        <div class="msg ${who === a.name ? "right" : "left"}" style="--who:${agentColor(who)}"><img src="${sprite(who)}" alt="${esc(who)}"><div class="msg-lines"><div class="msg-text">${esc(line)}</div></div></div>`).join("")}</div>` : ""}` : "");
+  } else {
+    const step = at ?? data?.sim?.step ?? 0, every = actData?.every || 6;
+    const stay = actSim === (view || liveSim) && (actData?.agents?.[a.name] || []).find(([from, to]) => from <= step && step <= to + every);
+    // Walking up to someone is "<persona> Their Name" in the movement records: that's who, not where.
+    nowWhere = stay ? (stay[2].startsWith("<persona>") ? `with ${stay[2].replace(/^<persona>\s*/, "")}` : placeName(stay[2], a.name)) : "";
+    nowWhen = timeAtStep(step) ? when(timeAtStep(step)) : "";
+    now = stay ? doingHtml(stay[3] || "here") : text(actData ? "Not seen anywhere yet." : "Loading…", " none");
+  }
+  // Their summary (saved runs keep one every so often): the latest at the card's step. Before the first, none: the
+  // end-of-run one would be from later than the card's step.
+  // Before the first one is saved, the earliest: the cast's opening status, who they are as the run begins.
+  const hist = (a.history || []).filter((h) => at == null || (h.step ?? 0) <= at);
+  const sum = hist.length ? hist[hist.length - 1] : at != null && a.history?.length ? {...a.history[0], time: null, cast: true} : at == null && a.currently ? {currently: a.currently} : null;
+  const summary = `<div class="m-card mind-sum">${sum?.currently ? `<p class="mind-why mind-scroll">${namesHtml(cap(sum.currently))}</p>` : `<p class="mind-why none">None yet.</p>`}</div>`;
+  const sec = (title, x) => x ? head(title) + text(x, " clamp") : "";
+  // Where they stand, first.
+  // The arrows step through the readings so far; past the newest, while replaying, › moves the replay on to the next
+  // reading. With no reading yet, the same rows: "No reading yet" for the position, the stepper's slot empty.
+  const later = at != null && laterReading(a.name, st?.step ?? -1);
+  const arrow = (dir, on) => `<button class="stance-step" type="button" data-stance-step="${dir}"${on ? "" : " disabled"} aria-label="${dir === "prev" ? "Earlier reading" : "Later reading"}"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg></button>`;
+  const steps = `<span class="stepper">${arrow("prev", i > 0)}${st ? when(st.time) : `<span class="when">–</span>`}${arrow("next", i < rows.length - 1 || !!later)}</span>`;
+  // One row: the position and its score, then the reading stepper; the position, the score or the scale opens the
+  // reading on the Memory map.
+  const opens = st?.step != null ? ` data-open-reading="${st.step}" title="Open this reading"` : "";
+  const pos = st ? `<button class="mind-pos" type="button"${opens}>${esc(st.label)} <span class="mind-score-n"><b style="color:${st.color}">${st.score}</b>/100</span></button>`
+    : `<span class="mind-pos none">No reading yet</span>`;
+  const stance = `<div class="convo-day mind-head">${pos}${steps}</div>`
+    + (st?.step != null ? `<button class="mind-scale-open" type="button"${opens}>${stanceScaleHtml(st)}</button>` : stanceScaleHtml(st));  // always there, so the sections under it never move
+  // Where they stand first, then what they're doing, then their summary in what's left (scrolling inside it).
+  return `${stance}${head(`Now${nowWhere ? ` · <span class="now-where">${esc(nowWhere)}</span>` : ""}`, nowWhen)}${now}${sec("What's at stake", a.stake)}${sec("Cares about", a.values)}${sec("Changes their mind", a.persuadability)}${head(`Summary${info(INFO.summary)}`, sum?.cast ? `<span class="when">From the cast</span>` : sum?.time ? when(sum.time) : "")}${summary}`;
 }
 
 $("inspector").addEventListener("mousemove", chartTipMove);
@@ -6084,6 +6316,24 @@ $("inspector").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-plan-tab]");
   if (mt) { planTab = mt.dataset.planTab; renderAgent(); return; }
   if (e.target.closest("[data-toggle-chat]")) { nowChatOpen = !nowChatOpen; renderAgent(); return; }
+  const ss = e.target.closest("[data-stance-step]");
+  if (ss && !ss.disabled) {
+    const rows = agentReadings(openAgent), i = stanceAt == null ? rows.length - 1 : rows.findIndex((r) => r.step === stanceAt);
+    // Past the newest so far: the replay moves on to the next reading, which becomes the newest.
+    const next = ss.dataset.stanceStep === "next" && i >= rows.length - 1 && replaying() && laterReading(openAgent, rows[i]?.step ?? -1);
+    if (next) { stanceAt = null; rp.step = rp.seekTo = next.step; rp.ended = false; tellMap("seek", rp.step); renderReplayBar(); return; }
+    const j = Math.max(0, Math.min(rows.length - 1, i + (ss.dataset.stanceStep === "prev" ? -1 : 1)));
+    stanceAt = j === rows.length - 1 ? null : rows[j].step;  // back at the newest: follow the replay's newest again
+    renderAgent(); return;
+  }
+  const ds = e.target.closest("[data-day-step]");
+  if (ds && !ds.disabled) {
+    const d = new Date(dayView()[2]); d.setDate(d.getDate() + (ds.dataset.dayStep === "prev" ? -1 : 1));
+    dayPick = d.getTime() === cardDay()?.[2].getTime() ? null : d.getTime();  // back on the card's day: follow it again
+    renderAgent(); return;
+  }
+  const pw = e.target.closest("[data-places-who]");
+  if (pw) { placesWho = pw.dataset.placesWho; renderAgent(); return; }
 });
 
 /* ---------------- interview ---------------- */
@@ -6180,12 +6430,13 @@ function renderHeader() {
 
   // The live map drives the live run, so it stays up even while viewing a saved run.
   const liveKey = live ? `live:${data.liveSim}:${data.livePid}` : null;
-  // A saved run always has its replay loaded, paused at its first step, ready to play. Only
-  // from the run being viewed: until its data arrives, data.sim can still be the live one.
+  // A saved run always has its replay loaded, paused at its end, so the page opens on how the run finished; Play
+  // starts it from the beginning. Only from the run being viewed: until its data arrives, data.sim can still be the
+  // live one.
   if (view && s !== "running" && sim?.sim_code === view && !replayKey?.startsWith(`replay:/replay/${encodeURIComponent(view)}/`)) {
-    const first = sim.start_step || 0;
-    replayKey = `replay:/replay/${encodeURIComponent(view)}/${first}/?embed=1&paused=1`;
-    Object.assign(rp, {step: first, time: "", paused: true, stride: 1, ended: false, seekTo: null, dragging: false});
+    const last = sim.step || sim.start_step || 0;
+    replayKey = `replay:/replay/${encodeURIComponent(view)}/${last}/?embed=1&paused=1`;
+    Object.assign(rp, {step: last, time: "", paused: true, stride: 1, ended: true, seekTo: null, dragging: false});
   }
   const key = !view ? liveKey : s === "running" ? liveKey : replayKey;
   $("map-tag").hidden = !(view && key) || key === replayKey;  // the replay bar says it instead
@@ -6260,7 +6511,20 @@ function stepAtTime(d) {
 }
 // The scrubber's track on the card: nights faint, days stronger, in the ink colour of either theme.
 const NIGHT_TRACK = "color-mix(in srgb, var(--ink) 12%, transparent)", DAY_TRACK = "color-mix(in srgb, var(--ink) 38%, transparent)";
+// The agent card follows the replay: redrawn only when something it shows has changed at the new step.
+let cardKey = "";
+function cardSync() {
+  const at = cardStep(), a = data?.sim?.agent;
+  const upTo = (rows) => at == null ? rows.length : rows.filter((r) => (r.step ?? 0) <= at).length;
+  const every = actData?.every || 6, stays = actData?.agents?.[openAgent] || [];
+  const key = [openAgent, at == null, upTo(data?.opinions || []), upTo(a?.history || []), upTo((data?.conversations || []).filter((c) => c.speakers?.includes(openAgent))),
+    at == null ? "" : stays.findIndex(([from, to]) => from <= at && at <= to + every), cardDay()?.[0]].join("|");
+  if (key === cardKey) return;
+  cardKey = key;
+  renderRoster(); renderAgent();
+}
 function renderReplayBar() {
+  cardSync();
   const bar = $("replay-bar"), on = replaying() && !dayOpen;
   bar.hidden = !on;
   if (!on) return;
@@ -7116,7 +7380,7 @@ function markListEnd(pane) {
   pane.classList.toggle("at-end", pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2);
   pane.classList.toggle("scrolled", pane.scrollTop > 2);
 }
-for (const id of ["p-convos", "p-refl", "p-events", "p-log", "a-mind", "a-profile"]) {
+for (const id of ["p-convos", "p-refl", "p-events", "p-log", "a-stance", "a-mind", "a-profile"]) {
   const pane = $(id);
   pane.addEventListener("scroll", () => markListEnd(pane), {passive: true});
   if (id === "a-mind") new ResizeObserver(planLinks).observe(pane);
@@ -7329,6 +7593,9 @@ const KNOW_SHOW = [["event:self", "Own actions"],
 const knowKind = (p) => p.kind === "event" ? `event:${p.ev}` : p.kind;
 const knowOff = new Set();              // agents switched off, on All
 const knowCam = {k: 1, x: 0, y: 0};     // zoom and pan over the fitted map
+let knowFly = null;  // where the camera is gliding: {keys, trim} to frame (resolved to {k, x, y} on the next draw), {k, x, y}, or "fit"
+let knowCamHome = null;  // the view before the Topics chart first moved the map, to glide back to; dropped once you move it yourself
+let knowTHits = null;  // the memories lit from points on the Topics chart; stale once anything else lights the map
 const KNOW_GREY = "#a3a8b0";
 const knowKey = (agent, id) => `${agent}|${id}`;
 const knowSig = () => [!!know, knowMenu, knowLayout, knowColor, knowSize, knowScope, knowWhisper, knowRef, knowTopic, knowImp, knowWhen.join(),
@@ -7477,6 +7744,8 @@ function knowClearAll() {
   knowGlide();
   if (knowWhisper) { knowUntrace(); knowWhisper = null; knowLoadCurve(); }
   lensClear(); Object.assign(knowCam, {k: 1, x: 0, y: 0}); knowLine = null; knowTrendOff = null;
+  if (knowTHits) { if (knowHits === knowTHits) knowLight(null); knowTHits = null; }
+  knowCamHome = null; knowFly = null;
   if ($("mem-q").value) { $("mem-q").value = memQuery = ""; knowSearch(""); }
   if (selected) { selected = null; refreshFocus(); }
 }
@@ -7968,7 +8237,10 @@ function knowTrend() {
   // Every line in its topic's map colour; past the 8 biggest, thin and faint so they don't crowd the plot.
   const lines = order.map((s) => `<path class="kn-tline${s.color ? "" : " minor"}${on.size && !on.has(s.id) ? " dim" : ""}${on.has(s.id) ? " on" : ""}" d="${path(s.ys)}" stroke="${s.color || knowTopicColor(s.id)}"/>`).join("");
   const pick = on.size === 1 ? series.find((s) => on.has(s.id)) : null;
-  const dots = pick ? pick.ys.map((v, i) => v == null ? "" : `<circle class="kn-tdot" cx="${cx(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="2.6" fill="${pick.color}"/>`).join("") : "";
+  // A point whose memories are lit on the map is drawn larger, ringed.
+  const lit = (i) => knowHits && knowHits === knowTHits && pick.ps[i].length && pick.ps[i].every((p) => knowHits.has(p.key));
+  const dot = (v, i) => v == null ? "" : `<circle class="kn-tdot" cx="${cx(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="${lit(i) ? 4.5 : 2.6}" fill="${pick.color}"${lit(i) ? ` stroke="var(--ink)" stroke-width="1.5"` : ""}/>`;
+  const dots = pick ? pick.ys.map(dot).join("") : "", ringed = pick ? pick.ys.map((v, i) => lit(i) ? dot(v, i) : "").join("") : "";
   // The picked topic's name, in its colour, at the plot's top right (the scope switch has its top left).
   const names = pick ? `<text class="kn-tname" x="${plotR - 8}" y="${top + 16}" text-anchor="end" fill="${pick.color}">${esc(label(pick.id))}</text>` : "";
   const zr = knowTZoom && zoomRange(0, H - 10, z0, z1);
@@ -7977,7 +8249,7 @@ function knowTrend() {
   // Inside the plot's top left, as on the knowledge map: the open agent's face, everyone's, and whose is shown.
   const scope = `<span class="kn-scope topic-scope" style="left:${plotL + 6}px;top:${top + 4}px"><button type="button" data-topic-scope="all" aria-pressed="${topicScope === "all"}" title="Every agent's memories">${faceStack(agents)}</button><button type="button" data-topic-scope="agent" aria-pressed="${topicScope === "agent"}" title="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button><span class="convo-date">${topicScope === "all" ? "All agents" : esc(firstName(openAgent))}</span></span>`;
   box.innerHTML = `${scope}<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each topic's share of the agents' memories over the run">${axis.under}${grid}${lines}${dots}${names}${axis.labels}${hint}<g class="kn-thover"></g></svg>`;
-  knowTGeom = {N, bw, z0, z1, F0, F1, plotL, plotR, top, plotB, cx, py, px, path, series, total, label};
+  knowTGeom = {N, bw, z0, z1, F0, F1, plotL, plotR, top, plotB, cx, py, px, path, series, total, label, ringed, pickId: pick?.id};  // ringed: the lit points, redrawn over a hovered line
 }
 // The topic line nearest the pointer at the stretch under it, within 12px (the picked line first); null if none.
 function knowTrendAt(e) {
@@ -7999,33 +8271,49 @@ function knowTrendHover(e) {
   if (!hov) return;
   if (!h) { hov.innerHTML = ""; $("chart-tip").hidden = true; return; }
   const {s, i} = h, a = new Date(g.z0 + i * g.bw), who = new Map(), color = s.color || knowTopicColor(s.id);
+  const lit = s.id === knowLine && knowHits && knowHits === knowTHits && s.ps[i].length && s.ps[i].every((p) => knowHits.has(p.key));
   for (const p of s.ps[i]) who.set(p.agent, (who.get(p.agent) || 0) + 1);
   const agents = [...who].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n, c]) => `${tipName(n)} ${c}`).join(", ");
   const tip = tipTable(esc(g.label(s.id)), [["When", esc(netDay(a))], ["Share", `${Math.round(100 * (s.ys[i] || 0))}%`], ["Memories", `${s.n[i]} of ${g.total[i]}`], ...(agents ? [["Most", agents]] : [])],
-    "", s.id === knowLine ? "Click to view" : "Click to select");
+    "", s.id !== knowLine ? "Click to select" : lit ? "Click to clear" : "Click to show, Shift-click to add");
   // The line under the pointer drawn over the rest in its colour, grey ones included.
   let d = "", pen = false;
   s.ys.forEach((v, j) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${g.cx(j).toFixed(1)},${g.py(v).toFixed(1)}`; pen = true; });
-  hov.innerHTML = `<path class="kn-tline on" d="${d}" stroke="${color}"/><circle class="kn-thot" cx="${g.cx(i).toFixed(1)}" cy="${g.py(s.ys[i]).toFixed(1)}" r="4" stroke="${color}" data-tip-html="${esc(tip)}"/>`;
+  hov.innerHTML = `<path class="kn-tline on" d="${d}" stroke="${color}"/>${s.id === g.pickId ? g.ringed : ""}<circle class="kn-thot" cx="${g.cx(i).toFixed(1)}" cy="${g.py(s.ys[i]).toFixed(1)}" r="${lit ? 4.5 : 4}" stroke="${lit ? "var(--ink)" : color}"${lit ? ` style="fill:${color};stroke-width:1.5"` : ""} data-tip-html="${esc(tip)}"/>`;  // a lit point keeps its look
   chartTipMove({target: hov.lastChild, clientX: e.clientX, clientY: e.clientY});
+}
+// The Topics chart moves the Memory map only while it's showing (never switching tabs): to frame a line's topic or the
+// points lit, and back to the view it had before once they're let go. "back": the picked line's topic if any, else home.
+function knowChartFly(to) {
+  if ($("p-refl").hidden || !$("p-refl").querySelector(".kn-stage:not(.kn-empty)")) return;
+  if (to === "back" && knowLine != null) to = {keys: new Set(know.points.filter((p) => p.topic === knowLine).map((p) => p.key)), trim: 0.05};
+  if (to === "back") { if (knowCamHome) knowFly = {...knowCamHome}; knowCamHome = null; }
+  else { knowCamHome ||= {...knowCam}; knowFly = to; }
+  knowRedraw();
 }
 function knowTrendClick(e) {
   const h = knowTrendAt(e);
   // The scope switch, then: empty space unpicks the line.
   const sc = e.target.closest("[data-topic-scope]");
-  if (sc) { topicScope = sc.dataset.topicScope; knowLine = null; knowTrend(); return; }
+  if (sc) { topicScope = sc.dataset.topicScope; knowLine = null; knowTrend(); knowChartFly("back"); return; }
   // Empty space clears this chart only: its line, and the Lens's topics lit here (the Lens keeps them).
-  if (!h) { const lt = lensTopicIds().join(); if (knowLine != null || (lt && lt !== knowTrendOff)) { knowLine = null; knowTrendOff = lt; knowTrend(); } return; }
-  // A point of the picked line: that stretch's memories of the topic, lit on the map.
+  if (!h) { const lt = lensTopicIds().join(); if (knowLine != null || (lt && lt !== knowTrendOff)) { const had = knowLine != null; knowLine = null; knowTrendOff = lt; knowTrend(); if (had && !knowTHits) knowChartFly("back"); } return; }
+  // A point of the picked line: that stretch's memories of the topic lit on the map, which glides to frame them.
+  // Shift adds (or takes away) a point; a plain click lights only this one, or nothing if it's all that's lit.
+  // Let go of, the map frames the line's topic again. The map header's Clear puts them out.
   if (h.s.id === knowLine && h.point && h.s.ps[h.i].length) {
-    const g = knowTGeom, a = new Date(g.z0 + h.i * g.bw);
-    knowLight(new Map(h.s.ps[h.i].map((p) => [p.key, null])), `${g.label(h.s.id)} · ${netDay(a)}`);
-    knowScope = topicScope; Object.assign(knowCam, {k: 1, x: 0, y: 0});
+    const ks = h.s.ps[h.i].map((p) => p.key), cur = knowHits && knowHits === knowTHits ? knowHits : new Map();
+    const all = ks.every((k) => cur.has(k)), only = all && cur.size === ks.length, next = e.shiftKey ? new Map(cur) : new Map();
+    if (e.shiftKey) for (const k of ks) all ? next.delete(k) : next.set(k, null);
+    else if (!only) for (const k of ks) next.set(k, null);
+    knowTHits = next.size ? next : null;
+    knowLight(knowTHits);
+    knowScope = topicScope;
     $("chart-tip").hidden = true;
-    document.querySelector('[data-pane="p-refl"]').click();
-    renderMemory(); return;
+    renderMemory(); knowTrend(); knowChartFly(next.size ? {keys: new Set(next.keys())} : "back"); return;
   }
-  knowLine = h.s.id; knowTrend();
+  // A line picked: the map glides to frame its topic, lighting nothing.
+  knowLine = h.s.id; knowTrend(); knowChartFly("back");
 }
 
 // Where the focus is: its depth, how many memories, and the ideas that chose them; Back goes up a level.
@@ -8063,7 +8351,7 @@ function knowCard() {
   const ref = know.ref || knowRef;
   // Whose: the open agent's face, or everyone packed in one round badge, as the Whispers tab shows a group.
   const scope = `<span class="kn-scope"><span class="kn-who"><button type="button" data-know-scope="all" aria-pressed="${knowScope === "all"}" aria-label="Every agent's memories">${faceStack(agents)}</button><button type="button" data-know-scope="agent" aria-pressed="${knowScope === "agent"}" aria-label="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button>
-    <span class="convo-date">${knowScope === "all" ? "All agents" : esc(firstName(openAgent))}</span>${lens.chips.length || tr || lensFocus.length ? `<button class="w-link kn-lens-clear" type="button" data-lens-clear>Clear</button>` : ""}${info(`Memory map\nEach mark is a memory, sized by ${knowSize === "influence" ? "how often stance readings cited it" : "importance"}.\nClose marks say similar things.${knowColor === "topic" ? " Grey marks have no topic assigned." : ""}${know.labels === "model" ? "" : "\nTopics are named by keywords."}${skipped ? `\nNot shown, no embedding saved: ${skipped}.` : ""}`)}</span>${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}</span>`;
+    <span class="convo-date">${knowScope === "all" ? "All agents" : esc(firstName(openAgent))}</span>${lens.chips.length || knowTHits || tr || lensFocus.length ? `<button class="w-link kn-lens-clear" type="button" data-lens-clear>Clear</button>` : ""}${info(`Memory map\nEach mark is a memory, sized by ${knowSize === "influence" ? "how often stance readings cited it" : "importance"}.\nClose marks say similar things.${knowColor === "topic" ? " Grey marks have no topic assigned." : ""}${know.labels === "model" ? "" : "\nTopics are named by keywords."}${skipped ? `\nNot shown, no embedding saved: ${skipped}.` : ""}`)}</span>${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}</span>`;
   // The rest in the filter menu: size, kinds, agents, another run's map.
   const opt = (attr, v, on, inner, extra = "") => `<button class="who-opt" type="button" ${attr}="${esc(v)}" aria-pressed="${on}"${extra}>${inner}</button>`;
   const runs = (know.runs || []).filter((r) => r !== knowSim);
@@ -8129,6 +8417,29 @@ function knowDraw() {
   const pos = f < 1 ? (p) => { const b = goal(p), a = knowAnim.from.get(p.key) || b; return [a[0] + (b[0] - a[0]) * ease, a[1] + (b[1] - a[1]) * ease]; } : goal;
   know.uv = new Map(shown.map((p) => [p.key, goal(p)]));
   if (f < 1) requestAnimationFrame(knowRedraw); else knowAnim = null;
+  // Gliding the camera onto marks: framed in the middle 60% of the stage, zoomed in at most 6×; a zoom or drag stops it.
+  // trim: the share left out at each edge, so a few strays far off don't zoom it out to the whole map.
+  if (knowFly?.keys && W && H) {
+    const ps = [...knowFly.keys].map((k) => know.uv.get(k)).filter(Boolean).map(([u, v]) => [L + u * (W - L - R), T + v * (H - T - B)]);
+    if (!ps.length) knowFly = null;
+    else {
+      const q = (a) => { a.sort((m, n) => m - n); const j = Math.floor(a.length * (knowFly.trim || 0)); return [a[j], a[a.length - 1 - j]]; };
+      const [x0, x1] = q(ps.map((p) => p[0])), [y0, y1] = q(ps.map((p) => p[1]));
+      const k = Math.max(1, Math.min(6, 0.6 * W / (x1 - x0 + 1), 0.6 * (H - FOOT) / (y1 - y0 + 1)));
+      knowFly = {k, x: W / 2 - k * (x0 + x1) / 2, y: (H - FOOT) / 2 - k * (y0 + y1) / 2};
+    }
+  }
+  if (knowFly === "fit") knowFly = {k: 1, x: 0, y: 0};
+  if (knowFly) {
+    // 550 ms, easing out: the zoom in log steps and the centre in a straight line, so the view doesn't swing past.
+    const now = performance.now(), F = knowFly;
+    if (!F.t0) Object.assign(F, {t0: now, from: {...c}});
+    const t = lensReduce.matches ? 1 : Math.min(1, (now - F.t0) / 550), e = 1 - (1 - t) ** 3, a = F.from;
+    const k = a.k * (F.k / a.k) ** e, mid = (v, o, s) => (o - v) / s;  // the world point at the stage's centre
+    const cx0 = mid(a.x, W / 2, a.k), cy0 = mid(a.y, H / 2, a.k), cx1 = mid(F.x, W / 2, F.k), cy1 = mid(F.y, H / 2, F.k);
+    Object.assign(c, {k, x: W / 2 - (cx0 + (cx1 - cx0) * e) * k, y: H / 2 - (cy0 + (cy1 - cy0) * e) * k});
+    if (t >= 1) { Object.assign(c, {k: F.k, x: F.x, y: F.y}); knowFly = null; } else knowRedraw();
+  }
   const sx = (u) => c.x + (L + u * (W - L - R)) * c.k, sy = (v) => c.y + (T + v * (H - T - B)) * c.k;
   const css = getComputedStyle(st), faint = css.getPropertyValue("--faint").trim();
   const paintOf = (p) => { const f = knowFill(p); return f.startsWith("var(") ? faint : f; };
@@ -8232,8 +8543,9 @@ function knowDraw() {
   knowOver();
   // The mini map: everything shown at the fitted size, and the box you're looking at.
   const mini = st.querySelector(".kn-mini"), MW = knowMiniW(st), MH = Math.round(MW * H / W), m = MW / W, ox = 0, oy = 0;
-  mini.hidden = c.k <= 1 && c.x >= -1 && c.y >= -1 && c.x + W * c.k <= W + 1 && c.y + H * c.k <= H + 1;
-  if (!mini.hidden) {
+  const off = c.k <= 1 && c.x >= -1 && c.y >= -1 && c.x + W * c.k <= W + 1 && c.y + H * c.k <= H + 1;
+  mini.hidden = false; mini.classList.toggle("off", off);
+  if (!off) {
     // Only what the Lens lets through, as on the map (the dial's share is in the signature, so turning it redraws this).
     const sig = [knowSig(), shown.length, W, H, MW, openAgent, lens.score ? lens.keep : ""].join("|");
     if (mini.dataset.sig !== sig) {
@@ -8284,7 +8596,7 @@ function knowTrendFocus(id, tm) {
   const s = id != null && id >= 0 && g.series.find((x) => x.id === id), inView = tm != null && tm >= g.z0 && tm <= g.z1;
   const x = inView ? g.px(tm).toFixed(1) : null, color = s && (s.color || knowTopicColor(s.id));
   svg.classList.toggle("linking", !!s);
-  hov.innerHTML = `${inView ? `<line class="kn-tcursor" x1="${x}" x2="${x}" y1="${g.top}" y2="${g.plotB}"/>` : ""}${s ? `<path class="kn-tline on" d="${g.path(s.ys)}" stroke="${color}"/>` : ""}`;
+  hov.innerHTML = `${inView ? `<line class="kn-tcursor" x1="${x}" x2="${x}" y1="${g.top}" y2="${g.plotB}"/>` : ""}${s ? `<path class="kn-tline on" d="${g.path(s.ys)}" stroke="${color}"/>${s.id === g.pickId ? g.ringed : ""}` : ""}`;
 }
 // A topic in the Lens's list, hovered: its line on the Topics chart.
 $("p-refl").addEventListener("mouseover", (e) => {
@@ -8363,7 +8675,13 @@ $("p-refl").addEventListener("click", (e) => {
   if (knowDragged) { knowDragged = false; return; }
   const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-scope], [data-know-untopic], [data-know-unpick], [data-know-kind], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
   // A canvas mark has no element: the one under the pointer is the one clicked.
-  if (!t) { if (knowHover && e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-lens")) knowClickMark(knowHover, e); return; }
+  // Empty ground puts out what points on the Topics chart lit, and the map goes back to the line's topic (or your view).
+  if (!t) {
+    const ground = e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-lens, .kn-mini");
+    if (knowHover && ground) knowClickMark(knowHover, e);
+    else if (ground && knowTHits) { if (knowHits === knowTHits) knowLight(null); knowTHits = null; renderMemory(); knowTrend(); knowChartFly("back"); }
+    return;
+  }
   if (t.getAttribute("aria-disabled") === "true") return;
   const reset = () => Object.assign(knowCam, {k: 1, x: 0, y: 0});
   if (t.dataset.knowWho) { const a = t.dataset.knowWho; knowOff.has(a) ? knowOff.delete(a) : knowOff.add(a); reset(); }
@@ -8477,6 +8795,7 @@ chartPan($("topic-trend"), () => knowTZoom && knowTGeom && {z0: knowTZoom[0], z1
   (z) => { knowTZoom = z; whenFromZoom(z); });
 new ResizeObserver(() => knowTrend()).observe($("topic-trend"));
 function knowZoomAt(f, cx, cy) {
+  knowFly = null; knowCamHome = null;
   const c = knowCam, k = Math.max(0.5, Math.min(40, c.k * f));
   c.x = cx - (cx - c.x) * (k / c.k); c.y = cy - (cy - c.y) * (k / c.k); c.k = k;
   knowRedraw();
@@ -8492,6 +8811,7 @@ const knowMiniW = (st) => {
 function knowMiniTo(e, st) {
   const mini = st.querySelector(".kn-mini"), r = mini.getBoundingClientRect(), W = st.clientWidth, H = st.clientHeight, c = knowCam;
   const m = knowMiniW(st) / W;
+  knowFly = null; knowCamHome = null;
   c.x = W / 2 - ((e.clientX - r.left) / m) * c.k;
   c.y = H / 2 - ((e.clientY - r.top) / m) * c.k;
   knowRedraw();
@@ -8509,7 +8829,7 @@ addEventListener("pointermove", (e) => {
   const dx = e.clientX - knowDrag.x, dy = e.clientY - knowDrag.y;
   if (!knowDragged && Math.hypot(dx, dy) < 4) return;
   knowDragged = true; knowDrag.st.classList.add("dragging");
-  knowCam.x = knowDrag.cx + dx; knowCam.y = knowDrag.cy + dy;
+  knowFly = null; knowCamHome = null; knowCam.x = knowDrag.cx + dx; knowCam.y = knowDrag.cy + dy;
   knowRedraw();
 });
 addEventListener("pointerup", () => {
