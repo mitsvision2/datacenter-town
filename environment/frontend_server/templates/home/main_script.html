@@ -88,7 +88,13 @@
 
 	// Creating the game instance and setting up the main Phaser variables that  
 	// will be used in it. 
+	// In the dashboard's iframe the town takes the frame's shape: 1500 px across, as tall as the frame's
+	// aspect needs, kept in step as the frame resizes (it starts hidden in a tab, at no size at all).
+	const embedded = window.self !== window.top;
+	const frameHeight = () => innerWidth < 50 ? 800 : Math.round(config.width * innerHeight / innerWidth);
+	if (embedded) config.height = frameHeight();
 	const game = new Phaser.Game(config);
+	if (embedded) addEventListener("resize", () => { config.height = frameHeight(); game.scale.resize(config.width, config.height); });
 	let cursors;
 	let player;
 	let camera, mapW, mapH;
@@ -114,18 +120,20 @@
 	let pegs = {};   // persona name -> visible peg sprite
 	// Pixel speech bubble: a bordered box with stepped corners, and a stepped
 	// tail. The container's origin is the tail's tip, placed just above the peg's head.
-	const BUB = 3;   // one art pixel, the same size as the pegs' pixels
+	const BUB = 3;   // one bubble art pixel
+// Pegs at 2x: 32x48, one tile wide like the day view's, so a body stays on its own tile instead of spilling over the walls beside and above it.
+const PEG_SCALE = 2, PEG_H = 24 * PEG_SCALE;
 	function speechBubble(scene, text) {
 	  const label = scene.add.text(0, 0, text, {font: "bold 26px monospace", fill: "#000000"});
 	  const gfx = scene.add.graphics();
 	  const box = scene.add.container(0, 0, [gfx, label]).setDepth(3);
 	  // align "left": the box reaches right from the tail; "right": it reaches left. lift raises the box
-	  // with a stem down to the tail, for when the spot over the head is taken.
-	  box.setText = (t, align = "left", lift = 0) => {
+	  // with a stem down to the tail, for when the spot over the head is taken; dx slides it sideways off a neighbour's.
+	  box.setText = (t, align = "left", lift = 0, dx = 0) => {
 	    label.setText(t);
 	    const u = BUB, w = Math.ceil(label.width / u) * u + 8 * u, h = Math.ceil(label.height / u) * u + 4 * u;
 	    const tx = align === "right" ? w - 6 * u : 4 * u, tail = 4 * u;  // tail column and depth
-	    const ox = -tx - u, oy = -(h + tail + lift);  // shift so the tail tip sits at (0, 0)
+	    const ox = -tx - u + dx, oy = -(h + tail + lift);  // shift so the tail tip sits at (0, 0)
 	    box.boxW = w; box.boxH = h;  // not .w: Phaser's Transform already uses it
 	    gfx.clear().fillStyle(0x000000);
 	    gfx.fillRect(ox + u, oy, w - 2 * u, h).fillRect(ox, oy + u, w, h - 2 * u);   // border, stepped corners
@@ -142,16 +150,24 @@
 	// Tail tip just above the peg's head; the peg's feet sit on the tile's bottom edge.
 	function placeBubble(name) {
 	  const b = personas[name].body;
-	  pronunciatios[name].setPosition(b.x + tile_width / 2 - 6, b.y + tile_width - 72 - 2)
+	  pronunciatios[name].setPosition(b.x + tile_width / 2 - 6 + spreadX(name), b.y + tile_width - PEG_H - 2)
 	    .setDepth(3 + b.y * 1e-6);
 	}
 	const PEG_FACING = {d: 0, l: 1, r: 2, u: 3};
 	const pegRow = (i, d) => (i % 8) * 4 + PEG_FACING[d || "d"];
 	const pegIndex = (name) => Object.keys(spawn_tile_loc).indexOf(name);
-	// Feet on the bottom edge of the persona's tile, centered on it.
+	// Agents on the same tile stand side by side, a body's width apart in roster order, so none hides behind another.
+	const SPREAD = 20;  // px between neighbours; pegs are 32px wide drawn, their bodies about this
+	// ponytail: O(n²) per call, fine for a town of 8; index by tile if the cast grows to hundreds.
+	function spreadX(name) {
+	  const b = personas[name].body;
+	  const here = Object.keys(personas).filter((n) => personas[n].body.x === b.x && personas[n].body.y === b.y);
+	  return (here.indexOf(name) - (here.length - 1) / 2) * SPREAD;
+	}
+	// Feet on the bottom edge of the persona's tile, centered on it (or spread across it, see spreadX).
 	function syncPeg(name) {
 	  const b = personas[name].body;
-	  pegs[name].setPosition(b.x + tile_width / 2, b.y + tile_width)
+	  pegs[name].setPosition(b.x + tile_width / 2 + spreadX(name), b.y + tile_width)
 	    .setDepth(2.5 + b.y * 1e-6);   // lower on the map draws in front
 	}
 
@@ -251,7 +267,8 @@
 	      if (s.emoji != null) s.flash = {text: `${initialsOf(n)}: ${p["pronunciatio"]}`, until: now + SAY.activity};
 	      s.emoji = p["pronunciatio"];
 	    }
-	    s.talking = !!(p["chat"] && p["chat"].length);
+	    // Who's in the conversation: them and everyone who has spoken in it so far, in name order.
+	    s.talkWith = p["chat"] && p["chat"].length ? [...new Set([n, ...p["chat"].map((c) => c[0])])].sort() : null;
 	  }
 	  // Reflections and whispers logged between the last step shown and this one.
 	  for (const m of marks) {
@@ -266,7 +283,12 @@
 	  const s = says[n];
 	  if (!s) return null;
 	  if (s.mark && s.mark.until > now) return [s.mark.text, 0];
-	  if (s.talking) return [`${initialsOf(n)}: 💬 talking`, 1];
+	  // One bubble per conversation, over its first speaker by name, naming everyone in it, rather than a bubble
+	  // each that stack over the pair's heads.
+	  if (s.talkWith) {
+	    const lead = s.talkWith.find((x) => pronunciatios[x]) || n;
+	    return lead === n ? [`${s.talkWith.map(initialsOf).join(" · ")}: 💬 talking`, 1] : null;
+	  }
 	  if (s.flash && s.flash.until > now) return [s.flash.text, 3];
 	  if (n === trailName && s.emoji) return [`${initialsOf(n)}: ${s.emoji}`, 2];
 	  return null;
@@ -287,20 +309,28 @@
 	  const placed = [], u = BUB, tail = 4 * u, gap = u * sc;
 	  for (const {b, text} of shown) {
 	    b.setScale(sc);
-	    const w = b.boxW, h = b.boxH, spot = (align, lift) => {
-	      const x0 = b.x - ((align === "right" ? w - 6 * u : 4 * u) + u) * sc, y1 = b.y - (tail + lift) * sc;
-	      return {align, lift, x0, x1: x0 + w * sc, y0: y1 - h * sc, y1};
+	    const w = b.boxW, h = b.boxH, spot = (align, lift, dx = 0) => {
+	      const x0 = b.x + (dx - (align === "right" ? w - 6 * u : 4 * u) - u) * sc, y1 = b.y - (tail + lift) * sc;
+	      return {align, lift, dx, x0, x1: x0 + w * sc, y0: y1 - h * sc, y1};
 	    };
 	    const free = (r) => !placed.some((o) => r.x0 < o.x1 + gap && o.x0 < r.x1 + gap && r.y0 < o.y1 + gap && o.y0 < r.y1 + gap);
-	    // Same side as last frame first, so free bubbles never swap sides; back down to head level as soon as there's room.
-	    const [lastAlign = "left", lastLift = "0"] = (b.sayKey || b.sayLast || "").split("|");
+	    // Open away from the nearest agent also speaking, so side-by-side bubbles part instead of stacking;
+	    // with none near, keep last frame's side so free bubbles never swap. Back to head level once there's room.
+	    const [lastSide, lastLift = "0"] = (b.sayKey || b.sayLast || "left|0").split("|");
+	    const near = shown.filter((o) => o.b !== b && Math.abs(o.b.y - b.y) < h * sc && Math.abs(o.b.x - b.x) < w * sc)
+	      .sort((p, q) => Math.abs(p.b.x - b.x) - Math.abs(q.b.x - b.x))[0];
+	    const lastAlign = near && near.b.x !== b.x ? (near.b.x > b.x ? "right" : "left") : lastSide;
 	    const other = lastAlign === "left" ? "right" : "left", step = h + 2 * u;
-	    const tries = [spot(lastAlign, 0), spot(other, 0), spot(lastAlign, +lastLift)];
+	    // Agents side by side are closer than two head-level bubbles' tails, so slide a little before stacking.
+	    const slide = (align) => [2, 4, 6, 8].map((k) => spot(align, 0, align === "right" ? -k * u : k * u));
+	    const tries = [spot(lastAlign, 0), spot(other, 0), ...slide(other), ...slide(lastAlign), spot(lastAlign, +lastLift)];
 	    for (let level = 1; level < 4; level++) tries.push(spot(lastAlign, level * step), spot(other, level * step));
 	    const pick = tries.find(free) || spot(lastAlign, 0);
 	    placed.push(pick);
-	    const key = `${pick.align}|${pick.lift}`;
-	    if (b.sayKey !== key) { b.setText(text, pick.align, pick.lift); b.sayKey = key; }
+	    const key = `${pick.align}|${pick.lift}|${pick.dx}`;
+	    if (b.sayKey !== key) { b.setText(text, pick.align, pick.lift, pick.dx); b.sayKey = key; }
+	    // A raised bubble draws over the ones below, so its stem stays visible down to its own agent's head.
+	    b.setDepth((pick.lift ? 3.5 : 3) + b.y * 1e-6);
 	    b.setVisible(true);
 	  }
 	}
@@ -396,6 +426,7 @@
 	}
 
 	function create() {  
+	  tellDashboard({type: "ready"});  // arrives once this first frame is drawn; till then the dashboard shows "Loading…"
 	  const map = this.make.tilemap({ key: "map" });
 	  // Joon: Logging map is really helpful for debugging here: 
 	  //       console.log(map);
@@ -511,7 +542,7 @@
 	    // The physics sprite still does the moving; a peg in the persona's color is drawn on it.
 	    new_sprite.setVisible(false);
 	    // Depth is set in syncPeg: above the foreground layer so heads aren't cut off, below the bubbles.
-	    pegs[persona_name] = this.add.sprite(0, 0, "pegs", pegRow(i, "d") * 3).setOrigin(0.5, 1).setScale(3);
+	    pegs[persona_name] = this.add.sprite(0, 0, "pegs", pegRow(i, "d") * 3).setOrigin(0.5, 1).setScale(PEG_SCALE);
 	    syncPeg(persona_name);
 	    pronunciatios[persona_name] = speechBubble(this, "🦁");
 	    placeBubble(persona_name);
@@ -628,6 +659,7 @@
 	    player.body.setVelocityY(camera_speed);
 	  }
 
+	  for (const n of Object.keys(pegs)) { syncPeg(n); placeBubble(n); }  // an arrival shifts whoever already stood on that tile
 	  if (overview) return;
 	  renderSays(performance.now());
 	  if (night.out) {

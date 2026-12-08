@@ -21,11 +21,14 @@ const context = vm.createContext({
   paint: (el, value) => { el.innerHTML = value; drawn[el.id] = value; },
   ResizeObserver: class { observe() {} },
   parseGameTime: () => new Date("2023-02-13T00:00:00"),
-  spanLabel: () => "1h", showConvo() {}, selectAgent() {},
+  spanLabel: () => "1h", whenBand: () => "", showConvo() {}, selectAgent() {},
   // Defined outside the slice under test.
-  focus: {whisper: null, step: null}, onFocus() {}, setFocus() {}, chartTipMove() {}, trailSent: () => [],
+  stanceMark: null, MAP_STOP: new Set(), focus: {whisper: null, step: null}, onFocus() {}, setFocus() {}, chartTipMove() {}, trailSent: () => [],
   sprite: (name) => `/static/${name}.png`, emptyMsg: (t) => t, openConvo: null,
+  rosterOrder: () => [], firstName: (n) => String(n).split(" ")[0], labelWidth: (ts) => 8 * Math.max(0, ...ts.map((t) => t.length)),
 });
+// The shared empty-card wording, from elsewhere on the page.
+vm.runInContext(/function noData\([\s\S]*?\n\}/.exec(html)[0], context);
 vm.runInContext(script, context);
 const run = (code) => vm.runInContext(code, context);
 // A saved run with no readings doesn't promise future ones.
@@ -36,10 +39,10 @@ assert.match(element("stance").innerHTML, /No stance readings in this run\./);
 context.view = null;
 context.data = null;
 assert.equal(run('stanceY({score:0,scale:100,scoring_version:"rubric_v1"})'), 250);
-assert.equal(run('stanceY({score:100,scale:100,scoring_version:"rubric_v1"})'), 12);
-assert.equal(run('stanceY({score:50,scale:100,scoring_version:"rubric_v1"})'), 131);
+assert.equal(run('stanceY({score:100,scale:100,scoring_version:"rubric_v1"})'), 4);
+assert.equal(run('stanceY({score:50,scale:100,scoring_version:"rubric_v1"})'), 127);
 assert.equal(run('stanceY({score:1,scale:100})'), 250);
-assert.equal(run('stanceY({score:10,scale:10})'), 12);
+assert.equal(run('stanceY({score:10,scale:10})'), 4);
 assert.equal(run('stanceY({score:null,scale:100})'), null);
 const nodes = ["Maya", "Rachel", "Elena"].map((name) => ({name, color: "#9299A4", score: null}));
 context.data = {sim: {persona_order: nodes.map((n) => n.name)}, network: {nodes, edges: []}};
