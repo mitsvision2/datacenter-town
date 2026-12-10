@@ -55,6 +55,10 @@ jobs:
       - name: Planned whisper rules
         run: python scripts/ci/check_whisper_plan.py
 
+      # Needs the utils.py written by the "Backend imports" step.
+      - name: Room choice rules
+        run: python scripts/ci/check_action_arena.py
+
       - name: Django checks and tests
         working-directory: environment/frontend_server
         run: |

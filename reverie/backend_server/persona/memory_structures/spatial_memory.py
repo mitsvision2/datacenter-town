@@ -101,10 +101,16 @@ class MemoryTree:
     if not curr_arena: 
       return ""
 
-    try: 
+    try:
       x = ", ".join(list(self.tree[curr_world][curr_sector][curr_arena]))
-    except: 
-      x = ", ".join(list(self.tree[curr_world][curr_sector][curr_arena.lower()]))
+    except KeyError:
+      try:
+        x = ", ".join(list(self.tree[curr_world][curr_sector][curr_arena.lower()]))
+      except KeyError:
+        # A room the resident has not learned yet (for example one picked by
+        # resolve_action_arena). No known objects, so the caller falls back
+        # to "<random>", a random tile in the room.
+        x = ""
     return x
 
 
