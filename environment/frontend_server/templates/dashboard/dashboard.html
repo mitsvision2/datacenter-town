@@ -317,20 +317,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mind-head .w-link { font-size: var(--fs-meta); }
 #a-mind .mind-head { padding-bottom: var(--space-2); }
 /* Profile spaced like Plan: 12px from the stance line to the first heading, 8px heading to card, 12px card to the next heading. */
-:is(#a-stance, #a-profile) > .convo-day { padding-bottom: var(--space-2); }
+:is(#a-stance, #a-stance > .stance-rest, #a-profile) > .convo-day { padding-bottom: var(--space-2); }
 :is(#a-stance, #a-profile) > .convo-day:first-child { padding-top: var(--space-1); }
-:is(#a-stance, #a-profile) > .m-card { margin-bottom: 0; }
+:is(#a-stance > .stance-rest, #a-profile) > .m-card { margin-bottom: 0; }
 #a-stance .mind-why { margin: 0; }
-/* The Stance tab fits its card: short text cut at three lines, and the summary takes what's left, scrolling inside it
-   with its edges faded as the old Plan summary did. */
+/* The Stance tab: the position, stepper and scale held at the top; under them the rest scrolls, faded at the edges it
+   runs past as the other lists are: short text cut at three lines, Now and the summary in full, each in a card as the
+   Day lists' rows are. */
 #inspector > #a-stance:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
-#a-stance > * { flex: none; }
-#a-stance > .mind-sum { flex: 1 1 0; min-height: 3lh; display: flex; }  /* the summary takes what's left, scrolling in it */
-#a-stance .mind-sum .mind-scroll { flex: 1; min-height: 0; overflow-y: auto; --fade-t: 0px; --fade-b: var(--space-5);
+#a-stance > *, #a-stance > .stance-rest > * { flex: none; }
+#a-stance > .stance-rest { flex: 1 1 0; min-height: 0; overflow-y: auto; --fade-t: 0px; --fade-b: var(--space-6);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent); }
-#a-stance .mind-sum .mind-scroll.at-end { --fade-b: 0px; }
-#a-stance .mind-sum .mind-scroll.scrolled { --fade-t: var(--space-5); }
+#a-stance > .stance-rest.at-end { --fade-b: 0px; }
+#a-stance > .stance-rest.scrolled { --fade-t: var(--space-5); }
+/* Now and the summary on Stance, and each Profile section, in a card as the Day lists' rows are. */
+#inspector :is(#a-stance .m-card.mind-box, #a-profile .m-card.prof-sec) { padding: var(--space-2) var(--space-3); border-radius: var(--radius-card); background: var(--hover); }
 #a-stance .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }  /* as tall as it is, up to three lines; the summary under it glides to its place (renderAgent) */
 #a-stance .none { color: var(--faint); }
 /* Since the last reading: a row each, its time, its mark (the Memory map's shapes; a whisper's diamond in amber), what. */
@@ -342,7 +344,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stance-step:hover:not(:disabled) { background: var(--lift); color: var(--ink); }
 .stance-step:disabled { opacity: .35; cursor: default; }
 .stance-step .tool-icon { width: 14px; height: 14px; }
-#a-stance > .mind-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stepper > button.when { border: 0; padding: 0; background: none; font-family: inherit; cursor: pointer; }  /* Places: a day's date, back to the full run */
+.stepper > button.when:hover { color: var(--ink); }
+:is(#a-stance, #a-stance > .stance-rest) > .mind-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .now-where { color: var(--muted); }
 #a-stance .mind-pos { color: var(--ink-head); font-size: var(--fs-sub); font-weight: var(--w-medium); }
 #a-stance .mind-score-n { font-size: var(--fs-sub); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -353,7 +357,7 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 #a-stance .mind-pos .mind-score-n { margin-left: var(--space-1); }
 .mind-scale-open { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mind-scale-open:hover .stance-track > i { opacity: .75; }
-#a-stance > .mind-head { min-height: 20px; box-sizing: content-box; }  /* as tall with the reading arrows as without */
+:is(#a-stance, #a-stance > .stance-rest) > .mind-head { min-height: 20px; box-sizing: content-box; }  /* as tall with the reading arrows as without */
 /* The Stance tab's type: the position the headline; section titles and times quiet labels; text one size, muted.
    Sections 20px apart, a title 6px over its text. */
 #a-stance .mind-pos { font-size: var(--fs-sub); color: var(--muted); }
@@ -361,7 +365,7 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 #a-stance .mind-pos .mind-score-n b { font-weight: var(--w-medium); }
 #a-stance .when, .stepper > .when { font-weight: var(--w-regular); }
 #a-stance .now-where { font-weight: var(--w-regular); }
-#a-stance > .convo-day:not(:first-child) { padding-top: 20px; padding-bottom: 6px; }
+#a-stance > .stance-rest > .convo-day { padding-top: 20px; padding-bottom: 6px; }
 #a-stance .mind-why { font-size: var(--fs-sub); line-height: 1.55; }
 #a-stance .stance-ends { margin-top: 6px; }
 /* The score on the scale: the bands as a soft strip, the dot ringed in the card's colour so it reads on any band. */
@@ -393,33 +397,49 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 /* Places: the floor plan under the switcher, in the plan's place. */
 .plan-card > #act-chart { flex: 1; margin: 28px 0 0; }
 .plan-head-r { display: inline-flex; align-items: center; gap: var(--space-2); }
-/* The zoom in the plan's bottom-right corner, frosted as its switcher is. */
-.plan-card > .plan-zoom-ctl { position: absolute; z-index: 2; right: 0; bottom: 0; }
-.plan-card > .plan-tabs { position: absolute; z-index: 2; left: 0; bottom: 0; }
-.plan-tabs .seg { background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* Places' foot: whose time in the card's bottom-right corner, the key level with it on the left, out to the header's edges. */
+.plan-card > .plan-foot { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-axis); color: var(--muted); pointer-events: none; }
+.plan-foot > * { pointer-events: auto; }
+.plan-foot > .places-who { flex: none; }  /* not stretched as the Memory map's scope is: it sits at the right */
+/* Schedule and Goals as lists below the switcher and stepper, scrolling in the card and fading at the edges they scroll
+   past, as the other scrolling lists do: at the top once scrolled, at the bottom until the end. */
+.plan-list-box { flex: 1; min-height: 0; margin-top: 34px; overflow-y: auto; padding: 2px var(--space-2) var(--space-2); --fade-t: 0px; --fade-b: var(--space-6);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent); }
+.plan-list-box.scrolled { --fade-t: var(--space-5); }
+.plan-list-box.at-end { --fade-b: 0px; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.plan-row { padding: 6px var(--space-3); border-radius: var(--radius-card); background: var(--hover); font-size: var(--fs-meta); line-height: 1.45; color: var(--muted); }
+.plan-row .convo-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.plan-row .convo-top .pair { font-size: inherit; font-weight: var(--w-regular); color: var(--muted); }  /* quieter than a conversation's title */
+.plan-row .when, .plan-step .when { flex: none; color: var(--faint); font-size: var(--fs-axis); font-variant-numeric: tabular-nums; }
+.plan-row.current { background: color-mix(in srgb, var(--who) 12%, var(--hover)); }
+.plan-row.current .convo-top .pair { color: var(--ink); }
+.plan-row.done { opacity: .6; }
+.plan-row.sleep:not(.current) .convo-top .pair { color: var(--faint); }
+.plan-where { display: block; margin-top: 1px; font-size: var(--fs-axis); color: var(--faint); }
+.plan-steps { list-style: none; margin: 4px 0 0; padding: 0 0 0 var(--space-3); border-left: 1px solid var(--line); display: grid; gap: 2px; }
+.plan-step { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-axis); color: var(--faint); }
+.plan-step.current { color: var(--ink); }
+.plan-goal { display: flex; gap: var(--space-3); align-items: baseline; }
+.plan-goal b { flex: none; min-width: 1.2em; font-weight: var(--w-regular); color: var(--faint); font-variant-numeric: tabular-nums; }
 .places-key { display: inline-flex; align-items: center; gap: var(--space-4); }
 .places-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .places-key svg { display: block; }
 .places-key .ramp { display: inline-flex; gap: 2px; }
 .places-key .ramp i { width: 12px; height: 9px; border-radius: 2px; }
-.plan-title { font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--faint); }
-.plan-zoom-ctl .pm-zoom { position: static; display: flex; flex-direction: row; gap: var(--space-1); }
-.plan-zoom-ctl .pm-zoom .btn { width: 26px; min-width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.plan-zoom-ctl .pm-zoom .tool-icon { width: 14px; height: 14px; }
-/* Whose time, in the floor plan's bottom-right corner, level with the key in its bottom left. */
-.plan-card > .places-who { position: absolute; z-index: 2; right: 0; bottom: 0; display: inline-flex; gap: var(--space-1); }
 .plan-card > .plan-note { padding: 44px var(--inner-x) 0; color: var(--muted); font-size: var(--fs-sub); }
 .plan-card { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--radius-card); overflow: hidden; }
-/* The switcher and zoom float over the map, 8px in from the card's edges; the map runs under them, its top fade behind. */
+/* The switcher and stepper sit 8px in from the card's edges, above the list: nothing scrolls under them. */
 .plan-card > .plan-head { position: absolute; inset: var(--space-2) var(--space-2) auto; z-index: 2; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .plan-head > * { pointer-events: auto; }
 .plan-card .plan-head .seg { margin-left: 0; }
-.plan-head .pm-zoom { position: static; flex-direction: row; gap: var(--space-1); }
-/* The reflection map's zoom look: bordered 26px squares. */
-.plan-head .pm-zoom .btn { width: 26px; min-width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--lift); }
-.plan-head .pm-zoom .tool-icon { width: 14px; height: 14px; }
-/* The switcher and zoom frosted like the memory map's dials, so the map blurs only right behind them. */
-.plan-head :is(.seg, .btn) { background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* The switcher quiet and short: no frame, smaller type, the pick a soft tint. Over the floor plan, frosted so the map
+   blurs only right behind it. */
+.plan-head .seg { padding: 0; border: 0; gap: 0; border-radius: var(--radius-inner); }
+.plan-head .seg button { padding: 1px 7px 0; font-size: var(--fs-axis); font-weight: var(--w-regular); color: var(--faint); }
+.plan-head .seg button[aria-pressed="true"] { color: var(--ink); }
+.plan-head .seg { background: color-mix(in srgb, var(--panel) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .plan-card > .empty { padding: 44px var(--space-2) var(--space-4); }
 /* Tight, so the map gets the height: 12px from the stance line's text to the heading, and 12px between the two cards. */
 #a-mind > .mind-head:first-child { padding-top: var(--space-1); }
@@ -453,23 +473,6 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 #a-mind button.convo-row:hover { background: var(--paper); }
 #a-mind .convo-row.static:hover { background: var(--hover); }
 .m-card { padding: var(--space-2) var(--inner-x); margin-bottom: var(--space-2); }
-/* The Plan map: the reflection map's grid, scrolled sideways through the day; blocks top-aligned, each block's steps
-   starting below it so the arrow on to the next block runs clear above them. */
-/* As on the memory map: the map fades out at every edge, most at the top where the switcher and zoom sit over it. */
-.plan-scroll { flex: 1; min-height: 0; overflow: auto;
-  --fade-x: linear-gradient(to right, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent);
-  --fade-y: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - var(--space-5)), transparent);
-  -webkit-mask-image: var(--fade-x), var(--fade-y); -webkit-mask-composite: source-in;
-  mask-image: var(--fade-x), var(--fade-y); mask-composite: intersect; }
-.plan-zoom { overflow: hidden; }
-.plan-scroll { cursor: grab; scrollbar-width: none; } .plan-scroll::-webkit-scrollbar { display: none; } .plan-scroll.dragging { cursor: grabbing; user-select: none; }
-.plan-map { position: relative; width: max-content; transform-origin: 0 0; }
-.pm-grid.plan-map .pm-cols { align-items: flex-start; padding: 48px var(--space-5) var(--space-5); }  /* opens clear of the switcher above, and of the faded edges */
-.plan-map .plan-under { padding-top: 64px; }
-.plan-map .pm-box { cursor: default; background: var(--lift); }  /* the real panel colour, lighter than the paper card under it (--panel is the card's inside it) */
-.plan-map .pm-box .when { font-variant-numeric: tabular-nums; }
-.plan-map .pm-box.plan-done { opacity: .55; }
-.plan-map .pm-box.sleep:not(.root) .convo-sum { color: var(--faint); }
 /* A pane's count, just left of its filter, where the tab used to carry it. */
 .tool-count { flex: none; font-size: var(--fs-meta); color: var(--faint); font-variant-numeric: tabular-nums; }
 .tool-count:empty { display: none; }
@@ -1225,6 +1228,10 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 /* Along the map's bottom right: the dials. */
 .kn-foot { position: absolute; left: var(--inner-x); right: var(--inner-x); bottom: var(--space-2); z-index: 2; display: flex; align-items: flex-end; gap: var(--space-3); pointer-events: none; }
 .kn-foot > * { pointer-events: auto; }
+/* The key, centred on the card along the map's foot (the Lens column takes the body's first 236px), its words on the dials' names' line. */
+.kn-legend { position: absolute; z-index: 2; left: calc(50% - 118px - var(--inner-x) / 2); bottom: var(--space-2); translate: -50% 0; line-height: 1.1; white-space: nowrap; }
+.kn-legend .kn-key { flex-wrap: nowrap; }
+.kn-stage:has(.kn-legend) .kn-focus-note { bottom: calc(var(--space-2) + 22px); }  /* above the key */
 .kn-ctls { flex: none; margin-left: auto; display: flex; align-items: flex-end; gap: var(--space-3); }
 /* The arc is open at the bottom, so the name tucks up into it. */
 .kn-dial-box { display: flex; flex-direction: column; align-items: center; }
@@ -1270,10 +1277,14 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 :is(.kn-scope, .kn-who) > button:not(.kn-lens-clear) { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; opacity: .45; }
 :is(.kn-scope, .kn-who) > button[aria-pressed="true"] { opacity: 1; }
 /* Faces, whose, and Focus span the Lens column below, Focus's right edge level with When's handle at full range. */
-.kn-who { flex: none; width: calc(236px - var(--space-1)); display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.kn-who > .kn-lens-clear, .kn-who > .kn-info { margin-left: auto; }  /* the ⓘ at the column's right edge, Clear just before it */
-.kn-who > .kn-lens-clear + .kn-info { margin-left: var(--space-2); }
-.kn-who > .kn-info { translate: none; }
+.kn-who { flex: none; min-width: calc(236px - var(--space-1)); display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.kn-tops-acts { display: flex; align-items: center; gap: var(--space-2); }
+.kn-top .convo-tools > .kn-info { translate: none; }  /* centred on the switch beside it, not nudged to a text line */
+.kn-faces { width: calc(236px - var(--space-3)); margin-left: var(--space-2); display: flex; justify-content: space-between; }  /* spread across the Lens column, as wide as the When row under it */
+.kn-faces button { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; }
+.kn-faces img { width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; transition: opacity 120ms ease-out; }
+.kn-faces button[aria-pressed="false"] img { opacity: .3; }  /* hidden: faded, still in their colour */
+.kn-faces button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: var(--radius-sm); }
 .kn-scope .faces { padding: 0; min-width: 0; }
 .kn-scope .faces img { width: 24px; height: 24px; }
 .kn-scope .faces.pack { --pack: 28px; margin: 0; }
@@ -1315,7 +1326,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
   -webkit-mask-image: var(--fade-x), var(--fade-y); -webkit-mask-composite: source-in;
   mask-image: var(--fade-x), var(--fade-y); mask-composite: intersect; }
 .kn-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; font-size: var(--fs-axis); color: var(--muted); }
-.kn-top .kn-key { flex-wrap: nowrap; white-space: nowrap; }
 .kn-key span { display: inline-flex; align-items: center; gap: 4px; }
 .kn-sized { color: var(--faint); }
 .kn-pass { stroke: var(--amber); stroke-width: 1.25; stroke-opacity: 0.75; fill: none; }
@@ -1348,25 +1358,45 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-stage.searching .kn-topic { opacity: .3; }  /* the lit marks stand out, not the names over the faded rest */
 .kn-dot.hit { stroke: var(--ink); stroke-width: 1; }
 .kn-topic { font-size: var(--fs-meta); font-weight: var(--w-medium); fill: var(--ink-head); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
-/* Topics: the lines fill the card, as the stance chart does. */
-#topic-trend { flex: 1; min-height: 0; position: relative; cursor: default; }
-.topic-scope { position: absolute; z-index: 1; flex: none; }
-.topic-scope .convo-date { margin-left: var(--space-1); color: var(--muted); font-size: var(--fs-meta); }
-.kn-trend svg { position: absolute; inset: 0; overflow: visible; }
-.kn-tline { fill: none; stroke-width: 1.8; stroke-linejoin: round; transition: opacity 120ms ease-out; }
-.kn-tline.minor { stroke-width: 1; opacity: .4; }
-.kn-tline.dim { opacity: .2; }
-.kn-tline.minor.dim { opacity: .1; }
-.kn-tline.on { stroke-width: 2.6; opacity: 1; }
-.kn-tidea { stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
-.kn-tsvg.linking > .kn-tline { opacity: .1; }
+/* Topics: a bar chart per agent, the topics in the same order and colours in each, every bar the share of that agent's
+   own memories on one scale; the tiles always fill the card. With just two agents kept, a face-off instead: a row per
+   topic, one agent's bar to the left, the other's to the right. Hovering a topic anywhere lights it everywhere. */
+#topic-bars { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.ag { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1px; background: var(--line); }
+.ag-row { flex: 1; min-height: 0; display: flex; gap: 1px; }
+.ag-tile { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel); }
+.ag-head { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.2; color: var(--ink-head); white-space: nowrap; }
+.ag-head b { font-weight: inherit; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ag-head img { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }
+.ag-bars { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 1px; border-bottom: 1px solid var(--faint);
+  background: linear-gradient(to top, var(--line) 1px, transparent 1px) 0 100% / 100% var(--tick); }  /* a faint line every --tick */
+.ag-b { flex: 1; min-width: 0; display: flex; align-items: flex-end; cursor: pointer; }
+.ag-b i { display: block; width: 100%; border-radius: 1px 1px 0 0; transition: opacity 120ms ease-out; }
+.ag-b.on i { box-shadow: 0 0 0 1px var(--ink); }
+#topic-bars.linking .ag-b:not(.hot) i { opacity: .2; }
+.ag-scale { font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+/* The lit topic's name and share, centred at the top of each agent's chart. */
+.ag-bars { position: relative; }
+.ag-tag { position: absolute; z-index: 2; left: 50%; top: 2px; translate: -50% 0; max-width: calc(100% - 4px); overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--panel); box-shadow: 0 0 0 1px var(--line); font-size: 10px; line-height: 1.4; color: var(--ink-head); white-space: nowrap; pointer-events: none; }
+.ag-tag b { font-weight: inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The face-off: a key along the top, then a tile per topic, every topic, named, the two agents' bars side by side
+   with their shares over them; the tiles fill the card as the agents' do. */
+.fo { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.fo-key { flex: none; height: 26px; padding: 0 2px; }
+.fo-grid { flex: 1; min-height: 0; position: relative; }
+.fo-who { display: inline-flex; align-items: center; gap: 6px; }
+.fo-who + .fo-who { margin-left: var(--space-3); }
+.fo-t { cursor: pointer; transition: opacity 120ms ease-out; }
+.fo-t .ag-head { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; color: var(--muted); }
+.fo-t.on .ag-head { color: var(--ink-head); }
+.fo-gb { flex: 1; min-height: 0; display: flex; gap: 3px; padding: 0 12%; border-bottom: 1px solid var(--faint);
+  background: linear-gradient(to top, var(--line) 1px, transparent 1px) 0 100% / 100% var(--tick); }
+.fo-gb > span { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.fo-gb i { align-self: stretch; border-radius: 2px 2px 0 0; }
+.fo-gb em { font-style: normal; font-size: 10px; line-height: 1.4; color: var(--faint); font-variant-numeric: tabular-nums; }
+.fo-gb .lead em { color: var(--ink-head); }  /* the larger share of the two */
+#topic-bars.linking .fo-t:not(.hot) { opacity: .35; }
 .panning, .panning * { cursor: grabbing !important; user-select: none; }
-.kn-tcursor { stroke: var(--ink); stroke-width: 1; opacity: .35; pointer-events: none; }
-.kn-tgrid { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
-.kn-tname { font-size: var(--fs-axis); font-weight: var(--w-medium); cursor: pointer; }
-.kn-tname.dim { opacity: .35; }
-.kn-thot { fill: var(--panel); stroke-width: 2; }
-.kn-tdot { pointer-events: none; }
 /* The Lens fills the rail: steering on top, the topics to steer by below it, scrolling as one. */
 .kn-lens { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--fs-meta); }  /* top padding = the gap between its parts */
 .kn-lens > * { flex: none; }
@@ -1722,6 +1752,11 @@ body { background: var(--panel); }
 #a-ask #ask-form.ask-bar { margin-inline: calc(-1 * var(--space-5)); }
 #a-ask #ask-form.ask-bar::before { border-radius: 0 0 8px 8px; }
 #a-ask .ask-bar input { background: var(--lift); }
+/* Each tab's header row out to the agent chips' edges, left and right: the Stance and Profile tabs' first label, the
+   Day switcher and stepper, the interview's row. */
+#inspector > .pane:is(#a-stance, #a-profile) > .convo-day:first-child { padding-inline: 0; }
+#a-mind .plan-card > .plan-head { left: 0; right: 0; }
+#a-ask .convo-bar.ask-top { margin-inline: calc(var(--space-4) - var(--space-5)); }
 
 /* Whisper trail: the time moves from the header into the message card's footer, beside the open button. */
 #trail-card .trail-head .when { display: none; }
@@ -1864,9 +1899,9 @@ body { background: var(--panel); }
         </div>
         <div id="stance"></div>
       </section>
-      <section class="stance" id="topics-card" hidden aria-label="What the agents talk about over the run">
-        <div class="stance-head"><h2>Topics over time</h2></div>
-        <div class="kn-trend" id="topic-trend"></div>
+      <section class="stance" id="topics-card" hidden aria-label="How many memories each topic holds">
+        <div class="stance-head"><h2>Memories by topic</h2></div>
+        <div id="topic-bars"></div>
       </section>
       <section class="trail" id="trail-card" hidden aria-labelledby="trail-heading">
         <div class="trail-side" id="trail-side">
@@ -3358,7 +3393,7 @@ const INFO = {
   summary: "Summary\nWhat they say they're doing, as of the last save.",
   usage: "API usage\nCosts are estimates from tokens.",
   topics: "Topics\nMemories that say similar things are grouped by clustering their embeddings; ones that fit no group stay grey.\nEach is named by a model, or by its top words.",
-  "topics-card": "Topics over time\nEach line is a topic's share of memories per stretch of time, smoothed over 3 stretches.\nA dashed line is an idea on in the Lens: the share of each stretch's memories within its closest %, the cutoff named beside it. Move the Closest dial to change it.",
+  "topics-card": "Memories by topic\nEach bar is the share of an agent's memories on that topic, so agents with more or fewer memories compare fairly.\nPick two agents on the Memory map to compare them side by side.\nFollows the Memory map's filters.",
 };
 const info = (text) => `<span class="kn-info" role="note" data-tip="${esc(text)}" aria-label="${esc(text)}">i</span>`;
 
@@ -5386,7 +5421,7 @@ function renderMemory() {
   setStanceMark(null);
   paint(pane, `<div class="reader kn-card">${knowCard()}</div>`);
   knowDraw();
-  knowTrend();  // the Topics chart follows the Lens's topics and Focus
+  topicBars();  // the Topics chart follows the map's filters, colouring, Lens and Focus
 }
 
 // Over a reflection or stance reading's map the box searches that map; over the memory map, Enter steers it.
@@ -5580,8 +5615,8 @@ function drawActivity() {
   const box = $("act-chart");
   if (!box) return;
   const W = Math.max(280, Math.round(box.clientWidth || 600)), H = Math.max(120, Math.round(box.clientHeight || 260));
-  // The tab's day; while it follows the card's, only up to the card's step.
-  const [d0, d1] = dayView() || [-Infinity, Infinity], hi = dayPick == null ? Math.min(d1, cardStep() ?? Infinity) : d1;
+  // The whole run, or the tab's day; while either follows the card, only up to the card's step.
+  const [d0, d1] = placesRun ? [-Infinity, Infinity] : dayView() || [-Infinity, Infinity], hi = placesRun || dayPick == null ? Math.min(d1, cardStep() ?? Infinity) : d1;
   const names = placesWho === "all" ? rosterOrder().filter((n) => actData?.agents?.[n]?.length) : actData?.agents?.[openAgent]?.length ? [openAgent] : [];
   // With nothing to show yet, the town is still drawn, unshaded, with the message over it.
   const none = names.length ? "" : (view || liveSim) && !actData ? "Loading…" : noData("movement");
@@ -5608,7 +5643,7 @@ function drawActivity() {
   }
   const most = Math.max(1e-9, ...sectors.map(total));
   // Nothing yet in the range (a replay at its start): the town unshaded, saying so.
-  const idleDay = dayView() ? ` on ${dayView()[2].toLocaleDateString(undefined, {weekday: "long"})}` : "";
+  const idleDay = !placesRun && dayView() ? ` on ${dayView()[2].toLocaleDateString(undefined, {weekday: "long"})}` : "";
   const idle = !none && !sectors.some(total) ? `No time recorded${one ? ` for ${firstName(one)}` : ""}${idleDay} yet.` : "";
   // Fit the buildings' extent into the card, leaving the bottom row for the key.
   const gx0 = Math.min(...sectors.map((s) => s.x0)), gx1 = Math.max(...sectors.map((s) => s.x1)) + 1;
@@ -6038,7 +6073,7 @@ function renderAgent() {
     // The tabs' own cards and fields, empty, so nothing jumps when the agent arrives.
     const msg = openAgent ? "Loading…" : noData("agents"), wait = `<p class="mind-why">${msg}</p>`;
     paint($("a-stance"), `<div class="convo-day mind-head"><span>Reasoning</span></div><div class="m-card">${wait}</div>`);
-    paint($("a-mind"), `<div class="plan-body"><div class="plan-card"><div class="plan-head" inert>${mindSeg("data-x", [["schedule", "Schedule"], ["goals", "Goals"], ["places", "Places"]], "schedule")}${PLAN_ZOOM}</div>${emptyMsg(msg)}</div></div>`);
+    paint($("a-mind"), `<div class="plan-body"><div class="plan-card"><div class="plan-head" inert>${mindSeg("data-x", [["places", "Places"], ["schedule", "Schedule"], ["goals", "Goals"]], "places")}</div>${emptyMsg(msg)}</div></div>`);
     const head = (t) => `<div class="convo-day">${t}</div>`;
     paint($("a-profile"), `${head("Who they are")}<div class="prof-sec m-card"><dl class="facts"><dt>Age</dt><dd>–</dd><dt>Home</dt><dd>–</dd><dt>Traits</dt><dd>–</dd></dl></div>
       ${head("Background")}<div class="prof-sec m-card">${wait}</div>${head("Daily life")}<div class="prof-sec m-card">${wait}</div>`);
@@ -6054,38 +6089,39 @@ function renderAgent() {
   const sumWas = $("a-stance").hidden || stanceDrawn !== a.name || !stanceReady || !ready ? null : sumAt();
   stanceDrawn = a.name; stanceReady = ready;
   paint($("a-stance"), stanceHtml(a));
+  const rest = $("a-stance").querySelector(".stance-rest");
+  if (rest) markListEnd(rest);
   const sumNow = sumWas == null ? null : sumAt(), dy = sumNow == null ? 0 : sumWas - sumNow;
   if (Math.abs(dy) > 1 && !lensReduce.matches) {
     const els = [...$("a-stance").querySelectorAll(".mind-sum")]; const head = els[0]?.previousElementSibling;
     for (const el of [head, ...els].filter(Boolean)) el.animate([{transform: `translateY(${dy}px)`}, {transform: "none"}], {duration: 260, easing: "cubic-bezier(.2, .7, .3, 1)"});
   }
-  const sumText = $("a-stance").querySelector(".mind-scroll");
-  if (sumText) markListEnd(sumText);
   // Day, for the card's day: the schedule, the goals they woke up with, and where they were.
   // The run keeps the planned schedule only for the day it was saved on; any other day's is rebuilt from where they were.
   const day = dayView(), saved = parseGameTime(data?.sim?.curr_time), savedDay = saved && new Date(saved).setHours(0, 0, 0, 0);
   const onSaved = !day || savedDay === day[2].getTime(), goals = dayGoals(a, day, onSaved), tab = planTab;
   if (tab === "goals" && !onSaved) loadMemory();  // a past day's goals are in their memory, open on the Memory tab or not
-  const graph = tab === "goals" ? (goals.length ? planMapHtml(a, goals, "goals") : emptyMsg(mem ? "No plan written for this day." : "Loading…"))
-    : tab === "schedule" ? (onSaved ? planMapHtml(a, goals, "schedule") : planDidHtml(a, day)) : "";
+  const graph = tab === "goals" ? (goals.length ? planListHtml(a, goals, "goals") : emptyMsg(mem ? "No plan written for this day." : "Loading…"))
+    : tab === "schedule" ? (onSaved ? planListHtml(a, goals, "schedule") : planDidHtml(a, day)) : "";
   const places = tab === "places";
-  const body = places ? `<div id="act-chart"></div>${placesWhoHtml()}` : graph;
-  // The day stepper top right on all three; the zoom bottom right on Schedule and Goals (Places: whose time there).
+  const body = places ? `<div id="act-chart"></div>` : graph;
   const days = runDays(), arrow = (dir, on) => `<button class="stance-step" type="button" data-day-step="${dir}"${on ? "" : " disabled"} aria-label="${dir === "prev" ? "Day before" : "Day after"}"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg></button>`;
-  const stepper = day && days ? `<span class="stepper">${arrow("prev", day[2].getTime() > days[0])}<span class="when">${esc(day[2].toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}))}</span>${arrow("next", day[2].getTime() < days[1])}</span>` : "";
-  const right = stepper;
-  // The view's name as the title, the day stepper beside it; the switch between them in the bottom-left corner.
-  const seg = `<div class="plan-head"><span class="plan-title">${tab === "goals" ? "Goals" : tab === "places" ? placesKeyHtml() : "Schedule"}</span>${right}</div>`;
-  const tabs = `<div class="plan-tabs">${mindSeg("data-plan-tab", [["schedule", "Schedule"], ["goals", "Goals"], ["places", "Places"]], tab)}</div>`;
-  const zoom = !places && graph.includes("plan-map") ? `<div class="plan-zoom-ctl">${PLAN_ZOOM}</div>` : "";
-  paint($("a-mind"), `<div class="plan-body"><div class="plan-card">${seg}${body}${tabs}${zoom}</div></div>`);
+  // On Places, the full run is the stepper's first stop: "Full run" in the date's place, either arrow into the days;
+  // on a day, its date is a button back to the full run.
+  const date = day && esc(day[2].toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}));
+  const stepper = !day || !days ? "" : places && placesRun ? `<span class="stepper">${arrow("prev", true)}<span class="when">Full run</span>${arrow("next", true)}</span>`
+    : `<span class="stepper">${arrow("prev", day[2].getTime() > days[0])}${places ? `<button class="when" type="button" data-places-run title="Back to the full run">${date}</button>` : `<span class="when">${date}</span>`}${arrow("next", day[2].getTime() < days[1])}</span>`;
+  // The switch top left, the day stepper top right; Places' key and whose time along the floor plan's foot.
+  const seg = `<div class="plan-head">${mindSeg("data-plan-tab", [["places", "Places"], ["schedule", "Schedule"], ["goals", "Goals"]], tab)}${stepper}</div>`;
+  const key = places ? `<div class="plan-foot">${placesKeyHtml()}${placesWhoHtml()}</div>` : "";
+  paint($("a-mind"), `<div class="plan-body"><div class="plan-card">${seg}${body}${key}</div></div>`);
   if (tab === "places") renderActivity();
-  planLinks();
-  // Opening an agent brings the block under way into view, sideways; not on page load.
+  planFade();
+  // Opening an agent brings the block under way into view; not on page load.
   if (planScrolled === null) planScrolled = a.name;
   if (planScrolled !== a.name) {
-    const pane = $("a-mind"), sc = pane.querySelector(".plan-scroll"), now = sc?.querySelector(".pm-box.root");
-    if (now && !pane.hidden) { planScrolled = a.name; pane.scrollTop = 0; sc.scrollLeft = Math.max(0, (now.offsetLeft - 40) * planK); }
+    const pane = $("a-mind"), box = pane.querySelector(".plan-list-box"), now = box?.querySelector(".plan-row.current");
+    if (now && !pane.hidden) { planScrolled = a.name; pane.scrollTop = 0; box.scrollTop = Math.max(0, now.offsetTop - 8); }
   }
   renderMemory();
 
@@ -6145,8 +6181,7 @@ function namesHtml(text) {
 function dayTime(d) {
   return d ? `${d.toLocaleDateString(undefined, {weekday: "short"})} ${d.toTimeString().slice(0, 5)}` : "";
 }
-let planTab = "schedule";  // the Plan map's switcher
-const PLAN_ZOOM = `<div class="pm-zoom"><button class="btn icon" type="button" data-plan-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button class="btn icon" type="button" data-plan-zoom="home" aria-label="Back to the block under way" title="Back to the block under way"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></button><button class="btn icon" type="button" data-plan-zoom="in" aria-label="Zoom in" title="Zoom in">+</button></div>`;
+let planTab = "places";  // the Day tab's switcher; Places first
 const mindSeg = (attr, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}">${l}</button>`).join("")}</div>`;
 let planScrolled = null;  // the agent whose schedule was last brought to now
 // Schedule | Goals gets its fade only while pinned, so it never dims the row under it at rest.
@@ -6192,8 +6227,8 @@ function planGoals(text) {
   for (let i = 1; i < times.length; i++) { const j = body.lastIndexOf(", ", times[i]); if (j > times[i - 1] && j > (cuts.at(-1) ?? -1)) cuts.push(j); }
   return [0, ...cuts.map((j) => j + 2)].map((from, i) => body.slice(from, cuts[i] ?? body.length).trim()).filter(Boolean);
 }
-// A day without its saved schedule: what they did, from where they were (the movement records), the whole day at once
-// (the stay under way at the card's step lit), drawn as the schedule is. Stays under five minutes are passing through, and walking up to someone isn't a place.
+// A day without its saved schedule: what they did, from where they were (the movement records), the whole day as a
+// list (the stay under way at the card's step lit, the ones before it faded), as the schedule is. Stays under five minutes are passing through, and walking up to someone isn't a place.
 function planDidHtml(a, day) {
   if (!actData) return emptyMsg("Loading…");
   const every = actData.every || 6, sps = data?.sim?.sec_per_step || 10, at = cardStep() ?? Infinity, [d0, d1, m0] = day;
@@ -6208,99 +6243,45 @@ function planDidHtml(a, day) {
   if (!rows.length) return emptyMsg(`Nothing recorded on ${day[2].toLocaleDateString(undefined, {weekday: "long"})} yet.`);
   const mins = (st) => Math.round((timeAtStep(st) - m0) / 60000), span = (m) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-  const cols = rows.map((r, i) => {
-    const m0r = mins(r.s0), m1r = mins(r.s1), cls = `${r.s0 <= at && at < r.s1 ? " root" : ""}${/^sleep/i.test(r.what) ? " sleep" : ""}`;
-    return `<div class="pm-col"><div class="pm-group"><div class="pm-box${cls}" data-map-node="d${i}"><span class="convo-top"><span class="pair">${clock(m0r)}–${clock(m1r)}</span><span class="when">${span(m1r - m0r)}</span></span><span class="convo-sum">${namesHtml(cap(r.what || "here"))} · ${esc(placeName(r.place, a.name))}</span></div></div></div>`;
+  const items = rows.map((r) => {
+    const m0r = mins(r.s0), m1r = mins(r.s1), cls = `${r.s0 <= at && at < r.s1 ? " current" : r.s1 <= at ? " done" : ""}${/^sleep/i.test(r.what) ? " sleep" : ""}`;
+    return `<li class="plan-row${cls}"><span class="convo-top"><span class="pair">${namesHtml(cap(r.what || "here"))}</span><span class="when">${clock(m0r)}–${clock(m1r)} · ${span(m1r - m0r)}</span></span><span class="plan-where">${esc(placeName(r.place, a.name))}</span></li>`;
   });
-  const edges = rows.slice(1).map((_, i) => `d${i}>d${i + 1}`);
-  return `<div class="plan-scroll"><div class="plan-zoom"><div class="pm-grid plan-map" style="--who:${agentColor(a.name)}" data-edges="${esc(edges.join(" "))}"><svg class="pm-links" aria-hidden="true"></svg><div class="pm-cols">${cols.join("")}</div></div></div></div>`;
+  return `<div class="plan-list-box"><ol class="plan-list" style="--who:${agentColor(a.name)}">${items.join("")}</ol></div>`;
 }
-// Places' key, in its title's place: the bubble a building's conversations count is in, and its shading from less time
+// Places' key, in the floor plan's bottom-left corner: the bubble a building's conversations count is in, and its shading from less time
 // to more (in the open agent's colour when it's their time).
 function placesKeyHtml() {
   const ink = placesWho === "agent" ? agentColor(openAgent) : "var(--ink)";
   const ramp = [0.12, 0.34, 0.56, 0.78, 0.9].map((o) => `<i style="background:${ink};opacity:${o}"></i>`).join("");
   return `<span class="places-key"><span><svg class="act-talks" viewBox="0 0 16 15" width="16" height="15" aria-hidden="true"><path d="M3 0h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8l-3 3v-3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z"/></svg>Conversations</span><span>Less<span class="ramp">${ramp}</span>More</span></span>`;
 }
-// Places: whose time, the open agent's or everyone's, in the floor plan's bottom-right corner (its day is the tab's).
+// Places: whose time, the open agent's or everyone's: everyone's faces, a switch, in the floor plan's bottom-right corner.
 let placesWho = "agent";
+let placesRun = true;  // Places over the whole run (up to the card's step), or the Day tab's day
 function placesWhoHtml() {
-  return `<span class="kn-scope places-who"><button type="button" data-places-who="all" aria-pressed="${placesWho === "all"}" title="Everyone's time">${faceStack(rosterOrder())}</button><button type="button" data-places-who="agent" aria-pressed="${placesWho === "agent"}" title="${esc(openAgent)}'s time"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button></span>`;
+  return `<span class="kn-scope places-who"><button type="button" data-places-who aria-pressed="${placesWho === "all"}" title="${placesWho === "all" ? `Back to ${esc(firstName(openAgent || ""))}'s time` : "Everyone's time"}">${faceStack(rosterOrder())}</button></span>`;
 }
-// The Plan tab as the reflection map's time grid. Schedule: each block a card in its own column, its steps in the column
-// after it with an arrow to each, and an arrow on to the next block, so the day reads left to right. Goals: the
-// wake-up goals in a row the same way, each on to the next.
-function planMapHtml(a, goals, tab) {
+// The Day tab's lists. Schedule: each block in order, its time and length, a task broken into steps with its steps
+// under it; the block under way lit, the ones before it faded. Goals: the wake-up goals, numbered, as written.
+function planListHtml(a, goals, tab) {
   const idx = a.schedule_idx, gs = planGroups(a.schedule || []);
   const span = (m) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-  const state = (is) => is.includes(idx) ? " root" : Math.max(...is) < idx ? " plan-done" : "";
-  const card = (id, text, top, when, cls = "") => `<div class="pm-box${cls}" data-map-node="${id}"><span class="convo-top"><span class="pair">${esc(top)}</span><span class="when">${esc(when)}</span></span><span class="convo-sum">${namesHtml(cap(text))}</span></div>`;
-  const block = (g, i) => card(`b${i}`, g.parent, `${clock(g.start)}–${clock(g.start + g.dur)}`, span(g.dur), `${state(g.is)}${/^sleep/i.test(g.parent) ? " sleep" : ""}`);
-  const col = (cards, cls = "") => `<div class="pm-col${cls}"><div class="pm-group">${cards}</div></div>`;
-  const grid = (cols, edges) => `<div class="plan-scroll"><div class="plan-zoom"><div class="pm-grid plan-map" style="--who:${agentColor(a.name)}" data-edges="${esc(edges.join(" "))}"><svg class="pm-links" aria-hidden="true"></svg><div class="pm-cols">${cols.join("")}</div></div></div></div>`;
-  if (!gs.length && tab === "schedule") return `<div class="empty">No schedule yet.</div>`;
-  const now = (i) => gs[i]?.is.includes(idx) ? ">1" : "";  // the arrows out of the block under way, lit
-  if (tab === "schedule") {
-    const cols = [], edges = [];
-    gs.forEach((g, i) => {
-      cols.push(col(block(g, i)));
-      if (i) edges.push(`b${i - 1}>b${i}${now(i - 1) || now(i)}`);
-      if (g.steps?.length > 1) {
-        cols.push(col(g.steps.map((x, j) => card(`b${i}s${j}`, x.task, clock(x.start), span(x.dur), state(x.is))).join(""), " plan-under"));
-        g.steps.forEach((_, j) => edges.push(`b${i}>b${i}s${j}${now(i)}`));
-      }
-    });
-    return grid(cols, edges);
-  }
-  // Goals: a row in the order they were written, each pointing on to the next.
-  return grid(goals.map((g, i) => col(card(`g${i}`, g, `Goal ${i + 1}`, ""))), goals.slice(1).map((_, i) => `g${i}>g${i + 1}`));
+  const state = (is) => is.includes(idx) ? " current" : Math.max(...is) < idx ? " done" : "";
+  const list = (items) => `<div class="plan-list-box"><ol class="plan-list" style="--who:${agentColor(a.name)}">${items}</ol></div>`;
+  if (tab === "goals") return list(goals.map((g, i) => `<li class="plan-row plan-goal"><b>${i + 1}</b><span>${namesHtml(cap(g))}</span></li>`).join(""));
+  if (!gs.length) return `<div class="empty">No schedule yet.</div>`;
+  return list(gs.map((g) => `<li class="plan-row${state(g.is)}${/^sleep/i.test(g.parent) ? " sleep" : ""}"><span class="convo-top"><span class="pair">${namesHtml(cap(g.parent))}</span><span class="when">${clock(g.start)}–${clock(g.start + g.dur)} · ${span(g.dur)}</span></span>${g.steps?.length > 1
+    ? `<ol class="plan-steps">${g.steps.map((x) => `<li class="plan-step${state(x.is)}"><span>${namesHtml(cap(x.task))}</span><span class="when">${clock(x.start)} · ${span(x.dur)}</span></li>`).join("")}</ol>` : ""}</li>`).join(""));
 }
-// The map's arrows are measured off the laid-out cards: drawn after each paint, and again when the pane shows or resizes.
-// + and − scale the map; its box takes the scaled size, so the card scrolls over exactly what shows.
-let planK = 1;
-function planLinks() {
-  const pane = $("a-mind"), cv = pane.querySelector(".plan-map"), text = pane.querySelector(".mind-scroll");
-  if (text) markListEnd(text);
-  if (!cv?.offsetWidth) return;
-  mapLinks(cv);
-  cv.style.transform = `scale(${planK})`;
-  Object.assign(cv.parentElement.style, {width: `${cv.offsetWidth * planK}px`, height: `${cv.offsetHeight * planK}px`});
+// The summary text and the Schedule or Goals list fade at the edges they scroll under: set after each paint, and again
+// when the pane shows or resizes.
+function planFade() {
+  for (const el of $("a-mind").querySelectorAll(".mind-scroll, .plan-list-box")) markListEnd(el);
 }
-// Zooms by f, keeping the map point under (x, y) in the scroll box where it was; the buttons zoom about the middle.
-function planZoom(sc, f, x = sc.clientWidth / 2, y = sc.clientHeight / 2) {
-  const k = Math.max(0.3, Math.min(1.5, planK * f)), cx = (sc.scrollLeft + x) / planK, cy = (sc.scrollTop + y) / planK;
-  planK = k; planLinks();
-  sc.scrollLeft = cx * k - x; sc.scrollTop = cy * k - y;
-}
-$("a-mind").addEventListener("click", (e) => {
-  const z = e.target.closest("[data-plan-zoom]"), sc = $("a-mind").querySelector(".plan-scroll");
-  if (!z || !sc) return;
-  if (z.dataset.planZoom !== "home") { planZoom(sc, z.dataset.planZoom === "in" ? 1.25 : 0.8); return; }
-  planK = 1; planLinks();
-  const now = sc.querySelector(".pm-box.root");
-  sc.scrollTo({left: now ? Math.max(0, now.offsetLeft - 40) : 0, top: 0, behavior: "smooth"});
-});
-// Trackpad pinch (and Ctrl+wheel) zooms about the pointer; two-finger scroll pans natively.
-$("a-mind").addEventListener("wheel", (e) => {
-  const sc = e.ctrlKey && e.target.closest(".plan-scroll");
-  if (!sc) return;
-  e.preventDefault();
-  const r = sc.getBoundingClientRect();
-  planZoom(sc, Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
-}, {passive: false});
-// Dragging the map's background pans it.
-$("a-mind").addEventListener("pointerdown", (e) => {
-  const sc = e.button === 0 && !e.target.closest(".pm-box, button") && e.target.closest(".plan-scroll");
-  if (!sc) return;
-  const x = e.clientX + sc.scrollLeft, y = e.clientY + sc.scrollTop;
-  const move = (m) => { sc.scrollLeft = x - m.clientX; sc.scrollTop = y - m.clientY; };
-  sc.classList.add("dragging");
-  addEventListener("pointermove", move);
-  addEventListener("pointerup", () => { removeEventListener("pointermove", move); sc.classList.remove("dragging"); }, {once: true});
-});
-// The stance or summary text fades at the edge it scrolls under.
-for (const id of ["a-mind", "a-stance"]) $(id).addEventListener("scroll", (e) => { if (e.target.classList?.contains("mind-scroll")) markListEnd(e.target); }, true);
+// The stance or summary text, and the Day lists, fade at the edge they scroll under.
+for (const id of ["a-mind", "a-stance"]) $(id).addEventListener("scroll", (e) => { if (e.target.matches?.(".mind-scroll, .plan-list-box, .stance-rest")) markListEnd(e.target); }, true);
 // The 0–100 scale in its bands' colours, with the score placed on it: a dot in its band's colour, kept inside the
 // scale at either end. Before a reading, the scale alone, the same height.
 function stanceScaleHtml(st) {
@@ -6325,7 +6306,7 @@ function stanceHtml(a) {
   const head = (title, right = "") => `<div class="convo-day mind-head"><span>${title}</span>${right}</div>`;
   const text = (x, cls = "") => `<div class="m-card"><p class="mind-why${cls}">${namesHtml(cap(x))}</p></div>`;
   const when = (t) => { const d = t instanceof Date ? t : parseGameTime(t); return d ? `<span class="when">${esc(dayTime(d))}</span>` : ""; };
-  const doingHtml = (x) => text(x, " clamp");
+  const doingHtml = (x) => `<div class="m-card mind-box"><p class="mind-why">${namesHtml(cap(x))}</p></div>`;  // in full, in a card
   // Now: a live run's own state; a replay's, from where they were at its step. Where goes in the title.
   let now = "", nowWhen = "", nowWhere = "";
   if (at == null && !view) {
@@ -6348,7 +6329,7 @@ function stanceHtml(a) {
   // Before the first one is saved, the earliest: the cast's opening status, who they are as the run begins.
   const hist = (a.history || []).filter((h) => at == null || (h.step ?? 0) <= at);
   const sum = hist.length ? hist[hist.length - 1] : at != null && a.history?.length ? {...a.history[0], time: null, cast: true} : at == null && a.currently ? {currently: a.currently} : null;
-  const summary = `<div class="m-card mind-sum">${sum?.currently ? `<p class="mind-why mind-scroll">${namesHtml(cap(sum.currently.replace(/^\s*Status:\s*/i, "")))}</p>` : `<p class="mind-why none">None yet.</p>`}</div>`;
+  const summary = `<div class="m-card mind-sum mind-box">${sum?.currently ? `<p class="mind-why">${namesHtml(cap(sum.currently.replace(/^\s*Status:\s*/i, "")))}</p>` : `<p class="mind-why none">None yet.</p>`}</div>`;
   const sec = (title, x) => x ? head(title) + text(x, " clamp") : "";
   // Where they stand, first.
   // The arrows step through the readings so far; past the newest, while replaying, › moves the replay on to the next
@@ -6363,8 +6344,9 @@ function stanceHtml(a) {
     : `<span class="mind-pos none">No reading yet</span>`;
   const stance = `<div class="convo-day mind-head">${pos}${steps}</div>`
     + (st?.step != null ? `<button class="mind-scale-open" type="button"${opens}>${stanceScaleHtml(st)}</button>` : stanceScaleHtml(st));  // always there, so the sections under it never move
-  // Where they stand first, then what they're doing, then their summary in what's left (scrolling inside it).
-  return `${stance}${head(`Now${nowWhere ? ` · <span class="now-where">${esc(nowWhere)}</span>` : ""}`, nowWhen)}${now}${sec("What's at stake", a.stake)}${sec("Cares about", a.values)}${sec("Changes their mind", a.persuadability)}${head(`Summary${info(INFO.summary)}`, sum?.cast ? `<span class="when">From the cast</span>` : sum?.time ? when(sum.time) : "")}${summary}`;
+  // Where they stand first, held at the top; under it what they're doing, then their summary, both in full in cards,
+  // scrolling under the stance.
+  return `${stance}<div class="stance-rest">${head(`Now${nowWhere ? ` · <span class="now-where">${esc(nowWhere)}</span>` : ""}`, nowWhen)}${now}${sec("What's at stake", a.stake)}${sec("Cares about", a.values)}${sec("Changes their mind", a.persuadability)}${head(`Summary${info(INFO.summary)}`, sum?.cast ? `<span class="when">From the cast</span>` : sum?.time ? when(sum.time) : "")}${summary}</div>`;
 }
 
 $("inspector").addEventListener("mousemove", chartTipMove);
@@ -6387,13 +6369,21 @@ $("inspector").addEventListener("click", (e) => {
     renderAgent(); return;
   }
   const ds = e.target.closest("[data-day-step]");
+  if (ds && !ds.disabled && planTab === "places" && placesRun) {  // out of the full run: ‹ to the card's day, › to the run's first
+    const first = runDays()?.[0];
+    placesRun = false;
+    dayPick = ds.dataset.dayStep === "prev" || first == null || first === cardDay()?.[2].getTime() ? null : first;
+    renderAgent(); return;
+  }
   if (ds && !ds.disabled) {
     const d = new Date(dayView()[2]); d.setDate(d.getDate() + (ds.dataset.dayStep === "prev" ? -1 : 1));
     dayPick = d.getTime() === cardDay()?.[2].getTime() ? null : d.getTime();  // back on the card's day: follow it again
     renderAgent(); return;
   }
-  const pw = e.target.closest("[data-places-who]");
-  if (pw) { placesWho = pw.dataset.placesWho; renderAgent(); return; }
+  // Whose time: everyone's faces turn everyone on, or back to the open agent; a click off the buildings, everyone.
+  if (e.target.closest("[data-places-who]")) { placesWho = placesWho === "all" ? "agent" : "all"; renderAgent(); return; }
+  if (e.target.closest("#act-chart") && !e.target.closest(".act-room, .act-talks") && placesWho !== "all") { placesWho = "all"; renderAgent(); return; }
+  if (e.target.closest("[data-places-run]")) { placesRun = true; renderAgent(); return; }  // a day's date: back to the full run
 });
 
 /* ---------------- interview ---------------- */
@@ -7443,7 +7433,7 @@ function markListEnd(pane) {
 for (const id of ["p-convos", "p-refl", "p-events", "p-log", "a-stance", "a-mind", "a-profile"]) {
   const pane = $(id);
   pane.addEventListener("scroll", () => markListEnd(pane), {passive: true});
-  if (id === "a-mind") new ResizeObserver(planLinks).observe(pane);
+  if (id === "a-mind") new ResizeObserver(planFade).observe(pane);
   pane.addEventListener("toggle", () => markListEnd(pane), true);
   if (typeof MutationObserver !== "undefined") new MutationObserver(() => markListEnd(pane)).observe(pane, {childList: true, subtree: true});
   new ResizeObserver(() => markListEnd(pane)).observe(pane);
@@ -7628,8 +7618,6 @@ const knowPass = (p, when = true) => (p.poignancy == null || p.poignancy >= know
 let knowCurve = null;                   // the traced whisper's closeness curve: {id}, then {id, d} or {id, error: status}
 let knowHover = null;   // the mark under the pointer
 let knowRev = 0;                        // bumped whenever the lit set is replaced, so the card redraws
-let knowLine = null, knowTZoom = null, knowTGeom = null;  // Topics chart: the line picked; [t0, t1] zoomed; its geometry
-let knowTrendOff = null;  // the Lens topics the Topics chart was clicked clear of; picking others lights them again
 // A topic chip belongs to the focus level it was picked on: a level's topics are numbered afresh, so on any other it's an idea.
 const lensIsTopic = (c) => c.topicId != null && c.topicLevel === lensFocus.length;
 const lensTopicIds = () => lens.chips.filter(lensIsTopic).map((c) => c.topicId);
@@ -7652,26 +7640,29 @@ const KNOW_SHOW = [["event:self", "Own actions"],
   ["chat", "Chats"], ["thought", "Thoughts"], ["reflection", "Reflections"]];
 const knowKind = (p) => p.kind === "event" ? `event:${p.ev}` : p.kind;
 const knowOff = new Set();              // agents switched off, on All
+// Probe-relevant only: memories the stance probe could pick as evidence (qsim, cosine to its question, at least
+// STANCE_FLOOR). null follows the default: on for the runs here, off elsewhere.
+const KNOW_RELEVANT_RUNS = new Set(["stg-the_ville_with_trace_n8_diffusion_of_jobs"]);
+let knowRelevant = null;
+const knowRelOn = () => !!know?.q && (knowRelevant ?? KNOW_RELEVANT_RUNS.has(knowSim));
 const knowCam = {k: 1, x: 0, y: 0};     // zoom and pan over the fitted map
 let knowFly = null;  // where the camera is gliding: {keys, trim} to frame (resolved to {k, x, y} on the next draw), {k, x, y}, or "fit"
-let knowCamHome = null;  // the view before the Topics chart first moved the map, to glide back to; dropped once you move it yourself
-let knowTHits = null;  // the memories lit from points on the Topics chart; stale once anything else lights the map
 const KNOW_GREY = "#a3a8b0";
 const knowKey = (agent, id) => `${agent}|${id}`;
-const knowSig = () => [!!know, knowMenu, knowLayout, knowColor, knowSize, knowScope, knowWhisper, knowRef, knowTopic, knowImp, knowWhen.join(),
+const knowSig = () => [!!know, knowMenu, knowLayout, knowColor, knowSize, knowScope, knowWhisper, knowRef, knowTopic, knowImp, knowWhen.join(), knowRelOn(),
   knowRev, lensSig(), knowLocal ? `${knowLocal.done}/${knowLocal.total}/${knowLocal.running}/${knowLocal.error ?? ""}` : "",
   [...knowHidden].join(","), [...knowOff].join(","), knowHits?.size ?? -1, knowPick,
   knowCurve ? `${knowCurve.id}:${knowCurve.d ? "d" : knowCurve.error ?? ""}` : ""].join("~");
 
 function loadKnowledge() {
   const sim = view || liveSim;
-  if (sim !== knowSim) { knowRef = ""; knowHits = null; knowPick = ""; knowCos = null; knowWhisper = null; knowCurve = null; knowTopic = null; lensFocus.length = 0; lensClear(); knowLocal = null; }  // another run's map is picked per run
+  if (sim !== knowSim) { knowRef = ""; knowHits = null; knowPick = ""; knowCos = null; knowWhisper = null; knowCurve = null; knowTopic = null; lensFocus.length = 0; lensClear(); knowLocal = null; knowRelevant = null; }  // another run's map is picked per run
   const id = `${sim}|${knowRef}`;
   if (!sim || knowId === id) return;
   knowSim = sim; knowId = id; know = null;
   fetch(`/dashboard/knowledge/${encodeURIComponent(sim)}/${knowRef ? `?ref=${encodeURIComponent(knowRef)}` : ""}`).then((r) => r.ok ? r.json() : r.json().then((d) => Promise.reject(d)))
-    .then((d) => { if (knowId === id) { know = d; knowWorld(); lensLoad(); topicEdits(); renderMemory(); knowTrend(); knowAutoLocal(); } })
-    .catch((d) => { if (knowId === id) { know = {error: d?.error || true}; renderMemory(); knowTrend(); } });
+    .then((d) => { if (knowId === id) { know = d; knowWorld(); lensLoad(); topicEdits(); renderMemory(); topicBars(); knowAutoLocal(); } })
+    .catch((d) => { if (knowId === id) { know = {error: d?.error || true}; renderMemory(); topicBars(); } });
 }
 
 // Each point's place on both layouts, 0..1, worked out once per load.
@@ -7798,14 +7789,13 @@ function knowTraceFocus() {
   if (keep.length >= FOCUS_MIN && !lens.focusBusy) focusOn(keep, "saved", {whisper: d.whisper, ideas: [`whisper “${knowShort(d.text || "", 40)}”`]});
 }
 let knowWhenWas = null;  // the When slider before a trace moved it, put back when the trace is cleared
-// The header's Clear, and the start of every trace: the trace, ideas, focus and search go, and both charts' picks
-// (the Topics chart's line, the Stance chart's highlighted agent).
+// The header's Clear, and the start of every trace: the trace, ideas, focus and search go, and the Stance chart's
+// highlighted agent.
 function knowClearAll() {
   knowGlide();
   if (knowWhisper) { knowUntrace(); knowWhisper = null; knowLoadCurve(); }
-  lensClear(); Object.assign(knowCam, {k: 1, x: 0, y: 0}); knowLine = null; knowTrendOff = null;
-  if (knowTHits) { if (knowHits === knowTHits) knowLight(null); knowTHits = null; }
-  knowCamHome = null; knowFly = null;
+  lensClear(); Object.assign(knowCam, {k: 1, x: 0, y: 0});
+  knowFly = null;
   if ($("mem-q").value) { $("mem-q").value = memQuery = ""; knowSearch(""); }
   if (selected) { selected = null; refreshFocus(); }
 }
@@ -7820,8 +7810,8 @@ function knowShown() {
   const tr = knowTrace();
   const lit = (p) => knowHits?.has(p.key) || tr?.keys.has(p.key);
   const f = lensFocus[lensFocus.length - 1];
-  const who = know.points.filter((p) => (!f || f.keys.has(p.key)) && (knowScope === "agent" ? p.agent === openAgent : !knowOff.has(p.agent)));
-  return {shown: who.filter((p) => !p.foldedInto && (lit(p) || (!knowHidden.has(knowKind(p)) && knowPass(p)))), who};
+  const rel = knowRelOn(), who = know.points.filter((p) => (!f || f.keys.has(p.key)) && (knowScope === "agent" ? p.agent === openAgent : !knowOff.has(p.agent)));
+  return {shown: who.filter((p) => !p.foldedInto && (lit(p) || (!knowHidden.has(knowKind(p)) && knowPass(p) && (!rel || p.qsim >= STANCE_FLOOR)))), who};
 }
 
 const knowEnc = encodeURIComponent;
@@ -7996,7 +7986,7 @@ function lensDialTo(dial, v) {
   dial.setAttribute("aria-valuenow", v);
   if (!dial._raf) dial._raf = requestAnimationFrame(() => dialEase(dial));
   knowRedraw();
-  if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; knowTrend(); });  // the ideas' lines follow the dial
+  if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; topicBars(); });  // the bars follow the dial
 }
 // The knob, fill and number glide to the dial's value rather than jumping a step at a time.
 function dialEase(dial) {
@@ -8008,11 +7998,10 @@ function dialEase(dial) {
   dial.querySelector(".kn-dial-v").textContent = d.text(Math.round(dial._v));
   dial._raf = dial._v === g ? 0 : requestAnimationFrame(() => dialEase(dial));
 }
-// The When range in ms, or null for the whole run. Zooming the stance or topics chart sets it, and it zooms both charts.
+// The When range in ms, or null for the whole run. Zooming the stance chart sets it, and it zooms the stance chart.
 const knowWhenMs = () => know?.t1 > know?.t0 && (knowWhen[0] > 0 || knowWhen[1] < 1) ? knowWhen.map((t) => know.t0 + t * (know.t1 - know.t0)) : null;
 function chartsZoom(ms) {
   if (ms && !(ms[1] > ms[0])) return;  // both When handles together: nothing to zoom to
-  knowTZoom = ms && (ms[0] > know.t0 || ms[1] < know.t1) ? [Math.max(know.t0, ms[0]), Math.min(know.t1, ms[1])] : null;
   const [X0, X1, sps, T0] = stanceFull || [], st = ms && T0 != null && ms.map((t) => X0 + (t - T0) / (sps * 1000));
   stanceZoom = st && (st[0] > X0 || st[1] < X1) ? [Math.max(X0, st[0]), Math.min(X1, st[1])] : null;
 }
@@ -8027,7 +8016,8 @@ function whenFromZoom(ms) {
   knowRedraw(); whenRedraw();
   clearTimeout(whenT); whenT = setTimeout(() => { knowRev++; renderMemory(); }, 150);  // the map once the zoom settles
 }
-const whenRedraw = () => { stanceRedraw(); if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; knowTrend(); }); };
+let knowTRaf = 0;  // a Topics bars redraw waiting for the next frame
+const whenRedraw = () => { stanceRedraw(); if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; topicBars(); }); };
 // A two-handle range atop the Lens: when in the run the memories formed.
 const RANGES = {
   when: {name: "When", min: 0, max: 1000, get: () => knowWhen.map((t) => Math.round(t * 1000)), set: (r) => { knowWhen = r.map((t) => t / 1000); },
@@ -8134,7 +8124,9 @@ function lensTopics() {
   const wrow = tr ? `<div class="kn-top-row kn-top-whisper" style="--c:var(--amber)"><span class="kn-info" tabindex="0" aria-label="About the trace" data-tip="${esc(`Whisper
 ${tr.keys.size} linked: traced back to it by sends, retellings and recalls.
 ${tr.similar ? `${tr.similar.size} similar: written after it and close in meaning; not proof it caused them.` : ""}`.trim())}">i</span><span title="${esc(tr.w.text || "")}">${esc(`Whisper: ${tr.w.text || ""}`)}</span><b>${all.toLocaleString()}</b></div>` : "";
-  return wrow || ideas || rows ? `<div class="kn-tops-head"><span>Topics${info(INFO.topics)}</span>${focusBtn()}</div><div class="kn-tops" role="group" aria-label="Topics">${wrow}${ideas}${rows}</div>` : "";
+  // Clear (the trace, ideas, Focus and search) just left of Focus, while there's any of them to clear.
+  const clear = lens.chips.length || tr || lensFocus.length ? `<button class="w-link kn-lens-clear" type="button" data-lens-clear>Clear</button>` : "";
+  return wrow || ideas || rows ? `<div class="kn-tops-head"><span>Topics${info(INFO.topics)}</span><span class="kn-tops-acts">${clear}${focusBtn()}</span></div><div class="kn-tops" role="group" aria-label="Topics">${wrow}${ideas}${rows}</div>` : "";
 }
 // While a dial or range moves: each topic's bar and count eased to the new numbers in place, without a repaint.
 // true while any is still moving. ponytail: rows that appear or empty out wait for the release's repaint.
@@ -8217,153 +8209,100 @@ function knowLocalHtml() {
   return `<button class="w-link" type="button" data-know-local>Build local index (~${(l.total || 0).toLocaleString()} memories)</button>`;
 }
 
-// Topics: one line per topic of its share of each stretch of the run's memories, as the stance chart draws stance.
-let topicScope = "all";  // the Topics chart: "agent" (the open one) or "all", switched as on the knowledge map
-function renderTopics() { if (!$("topics-card").hidden) { loadKnowledge(); knowTrend(); } }
-// Everyone's memories, or the open agent's (the switch at its top left, as on the knowledge map); kinds shown as on the map.
-function knowTrend() {
-  const box = $("topic-trend");
+// Topics: how many of the Memory map's memories each topic holds, agent by agent: a tile per topic, a column per agent.
+// Always every agent the map's Agents filter keeps, whichever scope the map shows, so it compares; otherwise as on the map
+// (kinds, When, importance, Focus). One scale for every tile.
+// Topics, to compare the agents to one another: a bar chart per agent the map's Agents filter keeps, the topics the
+// stance probe could draw on most first, in the same order and colours in each; or, with just two kept, a face-off.
+// Each bar is the topic's share of that agent's memories (as the map filters them), so a quiet agent and a busy one
+// compare. A topic with fewer than TC_MIN memories under the kinds shown (and probe-relevant only, when on) has no bar:
+// one or two stray memories aren't a topic.
+const TC_W = 128, TC_H = 88;  // a tile's shape to aim for, px
+const TC_MIN = 5;  // the fewest memories a topic needs for a bar
+const topicGrid = {base: "", ids: []};
+function renderTopics() { if (!$("topics-card").hidden) { loadKnowledge(); topicBars(); } }
+// The topics' order: by weight (memories the stance probe could use, or all its memories without those scores), counted
+// over the kinds the map shows (and probe-relevant only, when on) but every agent, time and importance, so those
+// filters never reorder them.
+function topicOrder() {
+  const st = new Map(), rel = knowRelOn(), scored = !!know.q;  // topic → [memories, probe-relevant]
+  for (const p of know.points) {
+    if (p.topic < 0 || p.foldedInto || knowHidden.has(knowKind(p)) || (rel && !(p.qsim >= STANCE_FLOOR))) continue;
+    const c = st.get(p.topic) || [0, 0];
+    c[0]++; if (p.qsim >= STANCE_FLOOR) c[1]++;
+    st.set(p.topic, c);
+  }
+  const weight = (id) => st.get(id)[scored ? 1 : 0];
+  return [...st.keys()].filter((id) => st.get(id)[0] >= TC_MIN).sort((a, b) => weight(b) - weight(a) || st.get(b)[0] - st.get(a)[0]);
+}
+// A round step for the scale's faint lines: 5%, 10% or 20% apart.
+const topicTick = (top) => top > 0.6 ? 0.2 : top > 0.25 ? 0.1 : 0.05;
+function topicBars() {
+  const box = $("topic-bars");
   if ($("topics-card").hidden) return;
-  if (!know?.points?.length) {
-    // The empty plot's frame (no time axis: there's no span yet) under the message, as the Stance chart does.
-    const W = box.clientWidth, H = box.clientHeight, top = PLOT_T, plotB = H - 50, plotL = 40, plotR = W - 12;
-    const grid = W && H ? [0, 0.5, 1].map((f) => { const y = (plotB - f * (plotB - top)).toFixed(1); return `<line class="kn-tgrid" x1="${plotL}" x2="${plotR}" y1="${y}" y2="${y}"/><text class="axis" x="${plotL - 6}" y="${(+y + 4).toFixed(1)}" text-anchor="end">${f * 10}%</text>`; }).join("") : "";
-    paint(box, `<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${grid}</svg>${emptyMsg(!know && (view || liveSim) ? "Loading…" : knowNone())}`);
-    return;
+  if (!know?.points?.length) { paint(box, emptyMsg(!know && (view || liveSim) ? "Loading…" : knowNone())); return; }
+  // What the map shows on All, whatever its scope: the agents kept, kinds, When, importance and Focus (anything lit stays).
+  const tr = knowTrace(), f = lensFocus[lensFocus.length - 1], lit = (p) => knowHits?.has(p.key) || tr?.keys.has(p.key), rel = knowRelOn();
+  const agents = rosterOrder().filter((a) => !knowOff.has(a) && know.points.some((p) => p.agent === a)), rows = new Map(), all = new Map();  // topic id → agent → n; agent → n in any topic
+  for (const p of know.points) {
+    if (p.topic < 0 || p.foldedInto || knowOff.has(p.agent) || (f && !f.keys.has(p.key)) || !(lit(p) || (!knowHidden.has(knowKind(p)) && knowPass(p) && (!rel || p.qsim >= STANCE_FLOOR)))) continue;
+    let r = rows.get(p.topic);
+    if (!r) rows.set(p.topic, r = new Map());
+    r.set(p.agent, (r.get(p.agent) || 0) + 1);
+    all.set(p.agent, (all.get(p.agent) || 0) + 1);
   }
-  const W = box.clientWidth, H = box.clientHeight;
-  if (!W || !H) return;
-  // Only what's focused on the Memory map, split by its topics there; the line clicked here, else the Lens's topics, lit.
-  const f = lensFocus[lensFocus.length - 1];
-  const shown = know.points.filter((p) => (!f || f.keys.has(p.key)) && (topicScope === "all" || p.agent === openAgent) && !p.foldedInto && !knowHidden.has(knowKind(p)) && knowPass(p, false)), F0 = know.t0, F1 = know.t1, [z0, z1] = knowTZoom || [F0, F1];
-  if (String(knowLine).startsWith("idea:") && !lens.chips.some((c) => c.s && `idea:${c.pole}` === knowLine)) knowLine = null;  // its idea was turned off
-  const lt = lensTopicIds(), on = new Set(knowLine != null ? [knowLine] : lt.join() !== knowTrendOff ? lt : []);
-  // ponytail: 50 bins over what's in view, so zooming in sharpens the lines; fewer if a run is short.
-  const N = Math.max(8, Math.min(50, Math.round((z1 - z0) / 1800000))), bw = (z1 - z0) / N;
-  const total = new Array(N).fill(0), size = new Map(), ser = new Map();
-  const tp = (p) => p.topic;
-  for (const p of shown) {
-    if (tp(p) >= 0) size.set(tp(p), (size.get(tp(p)) || 0) + 1);
-    if (p.tm < z0 || p.tm > z1) continue;
-    const i = Math.min(N - 1, Math.floor((p.tm - z0) / bw));
-    total[i]++;  // memories in no topic count toward the share, but get no line
-    if (tp(p) < 0) continue;
-    let s = ser.get(tp(p));
-    if (!s) ser.set(tp(p), s = {n: new Array(N).fill(0), ps: Array.from({length: N}, () => [])});
-    s.n[i]++; s.ps[i].push(p);
-  }
-  const topics = [...size.keys()].sort((a, b) => size.get(b) - size.get(a)), big = new Map(topics.slice(0, 8).map((id) => [id, knowTopicColor(id)]));  // the 8 biggest in colour, the map's colour for each
   const label = (id) => know.topics.find((t) => t.id === id)?.label || `Topic ${id}`;
-  // Each bin's share, a 3-bin moving average of the bins that have memories; a gap where a stretch has none.
-  const series = topics.map((id) => {
-    const s = ser.get(id) || {n: new Array(N).fill(0), ps: Array.from({length: N}, () => [])};
-    const raw = s.n.map((v, i) => total[i] ? v / total[i] : null);
-    const ys = raw.map((v, i) => { if (v == null) return null; const w = [raw[i - 1], v, raw[i + 1]].filter((x) => x != null); return w.reduce((a, b) => a + b, 0) / w.length; });
-    return {id, ys, n: s.n, ps: s.ps, color: big.get(id) || (on.has(id) ? knowTopicColor(id) : null)};
-  });
-  // Each idea on in the Lens: the share of a stretch's memories within that idea's own closest share of what's shown here.
-  // It follows the Closest dial (its cutoff is labelled on the plot and in the hover) and never touches the topics.
-  const ideaLines = lens.chips.filter((c) => c.s && c.w && !lensIsTopic(c)).map((c) => {
-    const vals = Float32Array.from(shown, (p) => c.s[p.i]).sort(), thr = vals[Math.max(0, vals.length - Math.max(1, Math.round(vals.length * lens.keep / 100)))] ?? Infinity;
-    const n = new Array(N).fill(0), ps = Array.from({length: N}, () => []);
-    for (const p of shown) if (p.tm >= z0 && p.tm <= z1 && c.s[p.i] >= thr) { const i = Math.min(N - 1, Math.floor((p.tm - z0) / bw)); n[i]++; ps[i].push(p); }
-    const raw = n.map((v, i) => total[i] ? v / total[i] : null);
-    return {id: `idea:${c.pole}`, idea: true, label: c.label, keep: lens.keep, color: c.color, n, ps,
-            ys: raw.map((v, i) => { if (v == null) return null; const w = [raw[i - 1], v, raw[i + 1]].filter((x) => x != null); return w.reduce((a, b) => a + b, 0) / w.length; })};
-  });
-  const top = PLOT_T, plotB = H - 50, plotL = 40;  // the stance chart's top and bottom, so the two plots line up
-  const plotR = W - 12;  // no names down the right: hovering names a line, and the picked one's name sits on the plot
-  const yMax = Math.max(0.05, Math.ceil(Math.max(0, ...[...series, ...ideaLines].flatMap((s) => s.ys.filter((v) => v != null))) * 20) / 20);
-  const px = (t) => plotL + (t - z0) / (z1 - z0) * (plotR - plotL), py = (v) => plotB - v / yMax * (plotB - top), cx = (i) => px(z0 + (i + 0.5) * bw);
-  const path = (ys) => { let d = "", pen = false; ys.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${cx(i).toFixed(1)},${py(v).toFixed(1)}`; pen = true; }); return d; };
-  const axis = stanceTimeAxis(z0 / 1000, z1 / 1000, (s) => new Date(s * 1000), 1, (s) => px(s * 1000), top, plotB);
-  const grid = [0, yMax / 2, yMax].map((v) => `<line class="kn-tgrid" x1="${plotL}" x2="${plotR}" y1="${py(v).toFixed(1)}" y2="${py(v).toFixed(1)}"/><text class="axis" x="${plotL - 6}" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${Math.round(v * 100)}%</text>`).join("");
-  // Faint lines under, the 8 biggest over, the picked one on top; with one picked the rest dim, as on the stance chart.
-  const order = [...series.filter((s) => !s.color && !on.has(s.id)), ...series.filter((s) => s.color && !on.has(s.id)), ...series.filter((s) => on.has(s.id))];
-  // Every line in its topic's map colour; past the 8 biggest, thin and faint so they don't crowd the plot.
-  const lines = order.map((s) => `<path class="kn-tline${s.color ? "" : " minor"}${on.size && !on.has(s.id) ? " dim" : ""}${on.has(s.id) ? " on" : ""}" d="${path(s.ys)}" stroke="${s.color || knowTopicColor(s.id)}"/>`).join("");
-  const idLines = ideaLines.map((s) => `<path class="kn-tline kn-tidea${on.size && !on.has(s.id) ? " dim" : ""}${on.has(s.id) ? " on" : ""}" d="${path(s.ys)}" stroke="${s.color}"/>`).join("");
-  const pick = on.size === 1 ? [...series, ...ideaLines].find((s) => on.has(s.id)) : null;
-  // A point whose memories are lit on the map is drawn larger, ringed.
-  const lit = (i) => knowHits && knowHits === knowTHits && pick.ps[i].length && pick.ps[i].every((p) => knowHits.has(p.key));
-  const dot = (v, i) => v == null ? "" : `<circle class="kn-tdot" cx="${cx(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="${lit(i) ? 4.5 : 2.6}" fill="${pick.color}"${lit(i) ? ` stroke="var(--ink)" stroke-width="1.5"` : ""}/>`;
-  const dots = pick ? pick.ys.map(dot).join("") : "", ringed = pick ? pick.ys.map((v, i) => lit(i) ? dot(v, i) : "").join("") : "";
-  // The picked topic's name, in its colour, at the plot's top right (the scope switch has its top left).
-  const names = (pick ? `<text class="kn-tname" x="${plotR - 8}" y="${top + 16}" text-anchor="end" fill="${pick.color}">${esc(pick.idea ? `${knowShort(pick.label, 28)} · top ${pick.keep}%` : label(pick.id))}</text>` : "")
-    + ideaLines.filter((s) => s !== pick).map((s, k) => `<text class="kn-tname" x="${plotR - 8}" y="${top + 16 * (k + (pick ? 2 : 1))}" text-anchor="end" fill="${s.color}">${esc(`${knowShort(s.label, 28)} · top ${s.keep}%`)}</text>`).join("");
-  const zr = knowTZoom && zoomRange(0, H - 10, z0, z1);
-  const hint = zoomHint(plotL, H - 10, !!knowTZoom) + (zr ? `<g transform="translate(${plotR - zr.w} 0)">${zr.svg}</g>` : "");
-  const agents = rosterOrder().filter((n) => know.points.some((p) => p.agent === n));
-  // Inside the plot's top left, as on the knowledge map: the open agent's face, everyone's, and whose is shown.
-  const scope = `<span class="kn-scope topic-scope" style="left:${plotL + 6}px;top:${top + 4}px"><button type="button" data-topic-scope="all" aria-pressed="${topicScope === "all"}" title="Every agent's memories">${faceStack(agents)}</button><button type="button" data-topic-scope="agent" aria-pressed="${topicScope === "agent"}" title="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button><span class="convo-date">${topicScope === "all" ? "All agents" : esc(firstName(openAgent))}</span></span>`;
-  box.innerHTML = `${scope}<svg class="trail-axis kn-tsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each topic's share of the agents' memories over the run">${axis.under}${grid}${lines}${idLines}${dots}${names}${axis.labels}${hint}<g class="kn-thover"></g></svg>`;
-  knowTGeom = {N, bw, z0, z1, F0, F1, plotL, plotR, top, plotB, cx, py, px, path, series, ideas: ideaLines, total, label, ringed, pickId: pick?.id};  // ringed: the lit points, redrawn over a hovered line
-}
-// The topic line nearest the pointer at the stretch under it, within 12px (the picked line first); null if none.
-function knowTrendAt(e) {
-  const g = knowTGeom, svg = $("topic-trend").querySelector(".kn-tsvg");
-  if (!g || !svg) return null;
-  const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (x < g.plotL - 6 || x > g.plotR + 6 || y < g.top - 6 || y > g.plotB + 6) return null;
-  const i = Math.max(0, Math.min(g.N - 1, Math.floor((x - g.plotL) / (g.plotR - g.plotL) * g.N)));
-  let best = null, gap = 12;
-  for (const s of [...g.series, ...g.ideas]) {
-    if (s.ys[i] == null) continue;
-    const d = Math.abs(g.py(s.ys[i]) - y) - (s.id === knowLine ? 4 : 0);
-    if (d < gap) { gap = d; best = s; }
+  if (!rows.size || !agents.length) { paint(box, emptyMsg(noData("topics"))); return; }
+  // A new run, Focus level, set of topics or kinds shown orders the topics afresh.
+  const base = `${knowSim}|${lensFocus.length}|${know.topics.map((t) => t.id).join()}|${[...knowHidden].join()}|${rel}`;
+  if (base !== topicGrid.base) Object.assign(topicGrid, {base, ids: topicOrder()});
+  const ids = topicGrid.ids, on = new Set(lensTopicIds());
+  const cnt = (id, a) => rows.get(id)?.get(a) || 0, share = (id, a) => all.get(a) ? cnt(id, a) / all.get(a) : 0;
+  const top = Math.max(...ids.flatMap((id) => agents.map((a) => share(id, a))), 0.01);
+  const pc = (v) => `${Math.round(100 * v)}%`, len = (v) => `${(100 * v / top).toFixed(2)}%`;
+  const tip = (id, list) => tipTable(esc(label(id)), list.map((a) => [{html: tipName(a, true)}, `${pc(share(id, a))} · ${cnt(id, a).toLocaleString()} of ${(all.get(a) || 0).toLocaleString()}`]));
+  const face = (a) => `<img src="${sprite(a)}" alt="" style="--who:${agentColor(a)}">`;
+  let html;
+  // Tiles in rows, as many to a row as make a tile closest to TC_W×TC_H in a w×h space, the rows as even as they go: always full.
+  const tileRows = (list, w, h) => {
+    let nr = 1, off = Infinity;
+    for (let r = 1; r <= list.length; r++) { const o = Math.abs(Math.log((w / Math.ceil(list.length / r)) / (h / r) / (TC_W / TC_H))); if (o < off) { off = o; nr = r; } }
+    const out = [];
+    for (let r = 0, i = 0; r < nr; r++) { const m = Math.floor(list.length / nr) + (r < list.length % nr ? 1 : 0); out.push(list.slice(i, i + m)); i += m; }
+    return out;
+  };
+  const W = box.clientWidth || 1, H = box.clientHeight || 1, tick = topicTick(top);
+  if (agents.length === 2) {
+    const [A, B] = agents, room = "calc(100% - 15px)", held = ids.filter((id) => cnt(id, A) || cnt(id, B));  // room kept over the bars for their labels; only topics either holds
+    const who = (a) => `<span class="fo-who">${face(a)}${esc(firstName(a))} <b>${(all.get(a) || 0).toLocaleString()}</b></span>`;
+    const bar = (id, a, o) => `<span class="${share(id, a) > share(id, o) ? "lead" : ""}"><em>${cnt(id, a) ? pc(share(id, a)) : ""}</em><i style="height:calc(${room} * ${(share(id, a) / top).toFixed(4)});background:${agentColor(a)}"></i></span>`;
+    const tile = (id) => `<div class="ag-tile fo-t${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-tip-html="${esc(tip(id, agents))}"><div class="ag-head">${esc(label(id))}</div><div class="fo-gb" style="--tick:calc(${room} * ${(tick / top).toFixed(4)})">${bar(id, A, B)}${bar(id, B, A)}</div></div>`;
+    html = `<div class="fo"><div class="ag-head fo-key">${who(A)}${who(B)}<span class="ag-scale">Share of their memories · lines every ${pc(tick)}</span></div><div class="fo-grid"><div class="ag">${tileRows(held, W, H - 26).map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div></div></div>`;
+  } else {
+    const tile = (a) => `<div class="ag-tile"><div class="ag-head">${face(a)}${esc(firstName(a))} <b>${(all.get(a) || 0).toLocaleString()}</b>${a === agents[0] ? `<span class="ag-scale">lines every ${pc(tick)}</span>` : ""}</div><div class="ag-bars" style="--tick:${(100 * tick / top).toFixed(2)}%">${ids.map((id) =>
+      `<span class="ag-b${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-pc="${pc(share(id, a))}" data-tip-html="${esc(tip(id, [a]))}"><i style="height:${len(share(id, a))};background:${knowTopicColor(id)}"></i></span>`).join("")}</div></div>`;
+    html = `<div class="ag">${tileRows(agents, W, H).map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div>`;
   }
-  return best && {s: best, i, x, y, point: Math.hypot(g.cx(i) - x, g.py(best.ys[i]) - y) < 8};
+  paint(box, html);
+  topicBarsFocus(topicBarsHot);
 }
-function knowTrendHover(e) {
-  const hov = $("topic-trend").querySelector(".kn-thover"), h = knowTrendAt(e), g = knowTGeom;
-  if (!hov) return;
-  if (!h) { hov.innerHTML = ""; $("chart-tip").hidden = true; return; }
-  const {s, i} = h, a = new Date(g.z0 + i * g.bw), who = new Map(), color = s.color || knowTopicColor(s.id);
-  const lit = s.id === knowLine && knowHits && knowHits === knowTHits && s.ps[i].length && s.ps[i].every((p) => knowHits.has(p.key));
-  for (const p of s.ps[i]) who.set(p.agent, (who.get(p.agent) || 0) + 1);
-  const agents = [...who].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n, c]) => `${tipName(n)} ${c}`).join(", ");
-  const tip = s.idea ? tipTable(esc(s.label), [["When", esc(netDay(a))], ["Share", `${Math.round(100 * (s.ys[i] || 0))}%`], ["Memories", `${s.n[i]} of ${g.total[i]}`], ["Cutoff", `the closest ${s.keep}%`], ...(agents ? [["Most", agents]] : [])], "", s.id !== knowLine ? "Click to select" : lit ? "Click to clear" : "Click to show, Shift-click to add")
-    : tipTable(esc(g.label(s.id)), [["When", esc(netDay(a))], ["Share", `${Math.round(100 * (s.ys[i] || 0))}%`], ["Memories", `${s.n[i]} of ${g.total[i]}`], ...(agents ? [["Most", agents]] : [])],
-    "", s.id !== knowLine ? "Click to select" : lit ? "Click to clear" : "Click to show, Shift-click to add");
-  // The line under the pointer drawn over the rest in its colour, grey ones included.
-  let d = "", pen = false;
-  s.ys.forEach((v, j) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${g.cx(j).toFixed(1)},${g.py(v).toFixed(1)}`; pen = true; });
-  hov.innerHTML = `<path class="kn-tline on${s.idea ? " kn-tidea" : ""}" d="${d}" stroke="${color}"/>${s.id === g.pickId ? g.ringed : ""}<circle class="kn-thot" cx="${g.cx(i).toFixed(1)}" cy="${g.py(s.ys[i]).toFixed(1)}" r="${lit ? 4.5 : 4}" stroke="${lit ? "var(--ink)" : color}"${lit ? ` style="fill:${color};stroke-width:1.5"` : ""} data-tip-html="${esc(tip)}"/>`;  // a lit point keeps its look
-  chartTipMove({target: hov.lastChild, clientX: e.clientX, clientY: e.clientY});
-}
-// The Topics chart moves the Memory map only while it's showing (never switching tabs): to frame a line's topic or the
-// points lit, and back to the view it had before once they're let go. "back": the picked line's topic if any, else home.
-function knowChartFly(to) {
-  if ($("p-refl").hidden || !$("p-refl").querySelector(".kn-stage:not(.kn-empty)")) return;
-  const idea = knowTGeom?.ideas?.find((s) => s.id === knowLine);
-  if (to === "back" && knowLine != null) to = {keys: new Set(idea ? idea.ps.flat().map((p) => p.key) : know.points.filter((p) => p.topic === knowLine).map((p) => p.key)), trim: 0.05};
-  if (to === "back") { if (knowCamHome) knowFly = {...knowCamHome}; knowCamHome = null; }
-  else { knowCamHome ||= {...knowCam}; knowFly = to; }
-  knowRedraw();
-}
-function knowTrendClick(e) {
-  const h = knowTrendAt(e);
-  // The scope switch, then: empty space unpicks the line.
-  const sc = e.target.closest("[data-topic-scope]");
-  if (sc) { topicScope = sc.dataset.topicScope; knowLine = null; knowTrend(); knowChartFly("back"); return; }
-  // Empty space clears this chart only: its line, and the Lens's topics lit here (the Lens keeps them).
-  if (!h) { const lt = lensTopicIds().join(); if (knowLine != null || (lt && lt !== knowTrendOff)) { const had = knowLine != null; knowLine = null; knowTrendOff = lt; knowTrend(); if (had && !knowTHits) knowChartFly("back"); } return; }
-  // A point of the picked line: that stretch's memories of the topic lit on the map, which glides to frame them.
-  // Shift adds (or takes away) a point; a plain click lights only this one, or nothing if it's all that's lit.
-  // Let go of, the map frames the line's topic again. The map header's Clear puts them out.
-  if (h.s.id === knowLine && h.point && h.s.ps[h.i].length) {
-    const ks = h.s.ps[h.i].map((p) => p.key), cur = knowHits && knowHits === knowTHits ? knowHits : new Map();
-    const all = ks.every((k) => cur.has(k)), only = all && cur.size === ks.length, next = e.shiftKey ? new Map(cur) : new Map();
-    if (e.shiftKey) for (const k of ks) all ? next.delete(k) : next.set(k, null);
-    else if (!only) for (const k of ks) next.set(k, null);
-    knowTHits = next.size ? next : null;
-    knowLight(knowTHits);
-    knowScope = topicScope;
-    $("chart-tip").hidden = true;
-    renderMemory(); knowTrend(); knowChartFly(next.size ? {keys: new Set(next.keys())} : "back"); return;
+// One topic's cell brought forward, the rest dimmed, while its marks or its Lens row are hovered; null lets go.
+let topicBarsHot = null;
+function topicBarsFocus(id) {
+  topicBarsHot = id != null && id >= 0 ? id : null;
+  const box = $("topic-bars");
+  box.classList.toggle("linking", topicBarsHot != null && !!box.querySelector(`[data-topic-id="${topicBarsHot}"]`));
+  for (const el of box.querySelectorAll("[data-topic-id]")) el.classList.toggle("hot", +el.dataset.topicId === topicBarsHot);
+  // In each agent's chart, the lit topic's name and share, centred at the chart's top, the same place whatever the topic.
+  for (const t of box.querySelectorAll(".ag-tag")) t.remove();
+  const lit = topicBarsHot != null && know?.topics?.find((t) => t.id === topicBarsHot);
+  if (!lit) return;
+  for (const b of box.querySelectorAll(".ag-b.hot")) {
+    const tag = document.createElement("span");
+    tag.className = "ag-tag";
+    tag.innerHTML = `${esc(lit.label)} <b>${b.dataset.pc}</b>`;
+    b.parentElement.append(tag);
   }
-  // A line picked: the map glides to frame its topic, lighting nothing.
-  knowLine = h.s.id; knowTrend(); knowChartFly("back");
 }
 
 // Where the focus is: its depth, how many memories, and the ideas that chose them; Back goes up a level.
@@ -8379,11 +8318,15 @@ function focusNote() {
 // The map's frame with a message in the middle, while it builds or when there's nothing to place, so the header stays put.
 function knowShell(msg) {
   const shapes = MEM_KINDS.map(([k, l]) => `<span><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="${knowShape(k, 0, 0, 3.6)}" fill="var(--muted)"/></svg>${esc(l)}</span>`).join("");
-  return `<div class="convo-bar reader-bar kn-top"><span class="kn-scope"><span class="kn-who"><button type="button" disabled aria-pressed="true">${faceStack(rosterOrder())}</button>${openAgent ? `<button type="button" disabled aria-pressed="false"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button>` : ""}<span class="convo-date">All agents${info(INFO.memory)}</span></span></span>
-    <div class="convo-tools" inert><div class="kn-key">${shapes}</div><div class="seg" role="group" aria-label="Colour by">${[["agent", "Agent"], ["topic", "Topic"]].map(([v, l]) => `<button type="button" aria-pressed="${v === knowColor}">${l}</button>`).join("")}</div>
+  return `<div class="convo-bar reader-bar kn-top"><span class="kn-scope"><span class="kn-who">${knowFaces(rosterOrder(), true)}</span></span>
+    <div class="convo-tools" inert><div class="seg" role="group" aria-label="Colour by">${[["agent", "Agent"], ["topic", "Topic"]].map(([v, l]) => `<button type="button" aria-pressed="${v === knowColor}">${l}</button>`).join("")}</div>${info(INFO.memory)}
       <button class="btn icon" type="button" aria-label="Map options"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button></div></div>
     <div class="kn-body"><aside class="kn-rail" inert><div class="kn-lens">${rangeHtml("when")}<div class="kn-tops-head"><span>Topics${info(INFO.topics)}</span>${focusBtn()}</div><div class="kn-tops"><span class="kn-tops-none">${msg === "Loading…" ? "" : esc(noData("topics"))}</span></div></div></aside>
-      <div class="kn-stage kn-empty">${emptyMsg(msg)}${msg === "Loading…" ? `<div class="kn-foot" inert><div class="kn-ctls">${dialHtml("keep")}${dialHtml("imp")}</div></div>` : ""}</div></div>`;
+      <div class="kn-stage kn-empty">${emptyMsg(msg)}<div class="kn-legend" inert><div class="kn-key">${shapes}</div></div>${msg === "Loading…" ? `<div class="kn-foot" inert><div class="kn-ctls">${dialHtml("keep")}${dialHtml("imp")}</div></div>` : ""}</div></div>`;
+}
+// A face per agent, each switching that agent's memories on or off (Option-click: only theirs, or everyone's again).
+function knowFaces(agents, inert = false) {
+  return `<span class="kn-faces">${agents.map((a) => `<button type="button"${inert ? " disabled" : ` data-know-who="${esc(a)}"`} aria-pressed="${!knowOff.has(a)}" style="--who:${agentColor(a)}" data-tip="${esc(`${a}\nClick to ${knowOff.has(a) ? "show" : "hide"} their memories; Option-click for only theirs`)}" aria-label="${esc(a)}"><img src="${sprite(a)}" alt=""></button>`).join("")}</span>`;
 }
 // Why the map is empty: a live run writes its memories' embeddings when it saves; a saved run that has none never will.
 // The map places memories from the embeddings a run saves, so a live run shows none until its first save.
@@ -8396,22 +8339,22 @@ function knowCard() {
   const agents = [...new Set(know.points.map((p) => p.agent))].sort((a, b) => rosterOrder().indexOf(a) - rosterOrder().indexOf(b));
   const skipped = Object.entries(know.skipped || {}).map(([a, n]) => `${n} of ${firstName(a)}'s`).join(", ");
   const seg = (attr, opts, cur, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l, extra = ""]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${extra}>${esc(l)}</button>`).join("")}</div>`;
-  const {who} = knowShown(), nOf = (k) => who.filter((p) => !p.foldedInto && knowKind(p) === k).length;
+  const {who} = knowShown(), rel = knowRelOn(), nOf = (k) => who.filter((p) => !p.foldedInto && knowKind(p) === k && (!rel || p.qsim >= STANCE_FLOOR)).length;
   const tr = knowTrace();
   const ref = know.ref || knowRef;
   // Whose: the open agent's face, or everyone packed in one round badge, as the Whispers tab shows a group.
-  const scope = `<span class="kn-scope"><span class="kn-who"><button type="button" data-know-scope="all" aria-pressed="${knowScope === "all"}" aria-label="Every agent's memories">${faceStack(agents)}</button><button type="button" data-know-scope="agent" aria-pressed="${knowScope === "agent"}" aria-label="${esc(openAgent)}'s memories"><span class="faces"><img src="${sprite(openAgent)}" alt="" style="--who:${agentColor(openAgent)}"></span></button>
-    <span class="convo-date">${knowScope === "all" ? "All agents" : esc(firstName(openAgent))}</span>${lens.chips.length || knowTHits || tr || lensFocus.length ? `<button class="w-link kn-lens-clear" type="button" data-lens-clear>Clear</button>` : ""}${info(`Memory map\nEach mark is a memory, sized by ${knowSize === "influence" ? "how often stance readings cited it" : "importance"}.\nClose marks say similar things.${knowColor === "topic" ? " Grey marks have no topic assigned." : ""}${know.labels === "model" ? "" : "\nTopics are named by keywords."}${skipped ? `\nNot shown, no embedding saved: ${skipped}.` : ""}`)}</span>${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}</span>`;
-  // The rest in the filter menu: size, kinds, agents, another run's map.
+  const about = `${info(`Memory map\nEach mark is a memory, sized by ${knowSize === "influence" ? "how often stance readings cited it" : "importance"}.\nClose marks say similar things.${knowColor === "topic" ? " Grey marks have no topic assigned." : ""}${know.labels === "model" ? "" : "\nTopics are named by keywords."}${skipped ? `\nNot shown, no embedding saved: ${skipped}.` : ""}${rel ? `\nProbe-relevant only: just the memories the stance probe could use as evidence (cosine to its question ${STANCE_FLOOR} or more${know.qsim_from === "run" ? ", rebuilt from the cosines the probe recorded" : ""}).` : ""}`)}`;
+  const scope = `<span class="kn-scope"><span class="kn-who">${knowFaces(agents)}</span>${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}</span>`;
+  // The rest in the filter menu: size, kinds, another run's map (the agents are the faces in the header).
   const opt = (attr, v, on, inner, extra = "") => `<button class="who-opt" type="button" ${attr}="${esc(v)}" aria-pressed="${on}"${extra}>${inner}</button>`;
   const runs = (know.runs || []).filter((r) => r !== knowSim);
   const menu = knowMenu ? `<div class="convo-menu kn-menu">
       <div class="menu-head">Size by</div>${seg("data-know-size", [["importance", "Importance"], ["influence", "Influence"]], knowSize, "Size by")}
       <div class="menu-head">Show</div>${KNOW_SHOW.map(([k, l]) => opt("data-know-kind", k, !knowHidden.has(k), `${glyph(k.split(":")[0], "var(--muted)")}<span>${esc(l)}</span><span class="kn-n">${nOf(k).toLocaleString()}</span>`)).join("")}
-      ${knowScope === "all" ? `<div class="menu-head">Agents</div>${agents.map((a) => opt("data-know-who", a, !knowOff.has(a), `<img src="${sprite(a)}" alt=""><span>${esc(a)}</span>`, ` style="--who:${agentColor(a)}"`)).join("")}` : ""}
+      ${know.q ? opt("data-know-relevant", "", rel, `<span>Probe-relevant only (≥ ${STANCE_FLOOR})</span>`) : ""}
       ${runs.length ? `<div class="menu-head">Place on</div>${opt("data-know-ref", "", !knowRef, `<span>This run's own map</span>`)}${runs.map((r) => opt("data-know-ref", r, r === knowRef, `<span>${esc(r)}</span>`)).join("")}` : ""}
     </div>` : "";
-  // The key, in the header: the shapes, then notes on what's lit or missing.
+  // The key, centred along the map's foot: the shapes, then notes on what's lit or missing.
   const shapes = shapeKey(new Set(MEM_KINDS.map(([k]) => k).filter((k) => !knowHidden.has(k))));
   const notes = [
     knowCurve?.error === 503 && `<span class="kn-sized" data-tip="${esc("Similar memories need a model\nStart Ollama (the local index builds on its own) or add the OpenAI key. Linked memories are shown without one.")}">Similar memories need a model</span>`,
@@ -8424,13 +8367,13 @@ function knowCard() {
     : topic ? `<span class="kn-trace">${esc(topic.label)}<button class="w-link" type="button" data-know-untopic>Clear</button></span>`
     : knowPick ? `<span class="kn-trace">${esc(knowPick)}<button class="w-link" type="button" data-know-unpick>Clear</button></span>` : "";
   const key = notes ? shapes.replace(/<\/div>$/, `${notes}</div>`) : shapes;
-  const filtered = knowSize !== "importance" || knowHidden.size !== 1 || !knowHidden.has("event:object") || knowOff.size || knowWhisper || knowRef;
-  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools">${key}${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}
+  const filtered = knowSize !== "importance" || knowHidden.size !== 1 || !knowHidden.has("event:object") || knowWhisper || knowRef || rel;
+  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools">${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}${about}
     <button class="btn icon${filtered ? " on" : ""}" type="button" data-filter-toggle data-know-menu aria-expanded="${knowMenu}" aria-label="Map options" title="Map options"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>${menu}</div></div>`;
   return `${bar}
     <div class="kn-body"><aside class="kn-rail">${lensHtml()}</aside><div class="kn-stage${knowHits || tr || topic ? " searching" : ""}"><canvas class="kn-canvas" aria-hidden="true"></canvas><svg class="kn-map" aria-label="Knowledge map"></svg><svg class="kn-over" aria-hidden="true"></svg>
       <div class="pm-mini kn-mini" aria-hidden="true" hidden><canvas></canvas><div class="pm-mini-view"></div></div>
-      ${trNote ? "" : focusNote()}<div class="kn-foot">
+      ${trNote ? "" : focusNote()}<div class="kn-legend">${key}</div><div class="kn-foot">
         <div class="kn-ctls">${trNote}${dialHtml("keep")}${dialHtml("imp")}</div></div></div></div>`;
 }
 
@@ -8628,7 +8571,7 @@ function knowLinkSoon(p) {
   if ((p?.key ?? null) === knowLinked) return;
   knowLinkT = setTimeout(() => { knowLinked = p?.key ?? null; knowLinkCharts(p); }, p ? 120 : 250);
 }
-// A mark hovered on the map, shown on the Stance and Topics charts: a rule at its time, its agent's and its topic's lines lit.
+// A mark hovered on the map, shown on the Stance and Topics charts: a rule at its time, its agent's line and its topic's bar lit.
 function knowLinkCharts(p) {
   setFocus({step: p ? stepAtTime(memDate(p.created)) : null});
   const svg = $("stance").querySelector("svg.stance-plot");
@@ -8637,23 +8580,15 @@ function knowLinkCharts(p) {
     svg.classList.toggle("hovering", !!p);
     if (p) svg.querySelector(`.series[data-name="${CSS.escape(p.agent)}"]`)?.classList.add("hot");
   }
-  knowTrendFocus(p ? p.topic : null, p?.tm);
+  topicBarsFocus(p ? p.topic : null);
 }
-// One topic's line brought forward on the Topics chart, the rest dimmed, with a rule at time tm if given; null lets go.
-function knowTrendFocus(id, tm) {
-  const g = knowTGeom, svg = $("topic-trend").querySelector(".kn-tsvg"), hov = svg?.querySelector(".kn-thover");
-  if (!g || !hov) return;
-  const s = id != null && id >= 0 && g.series.find((x) => x.id === id), inView = tm != null && tm >= g.z0 && tm <= g.z1;
-  const x = inView ? g.px(tm).toFixed(1) : null, color = s && (s.color || knowTopicColor(s.id));
-  svg.classList.toggle("linking", !!s);
-  hov.innerHTML = `${inView ? `<line class="kn-tcursor" x1="${x}" x2="${x}" y1="${g.top}" y2="${g.plotB}"/>` : ""}${s ? `<path class="kn-tline on" d="${g.path(s.ys)}" stroke="${color}"/>${s.id === g.pickId ? g.ringed : ""}` : ""}`;
-}
-// A topic in the Lens's list, hovered: its line on the Topics chart.
+// A topic in the Lens's list, hovered: its bar on the Topics chart.
 $("p-refl").addEventListener("mouseover", (e) => {
   const row = e.target.closest("[data-lens-topic]"), id = row ? +row.dataset.lensTopic : null;
-  if (id !== knowTrendRow) { knowTrendRow = id; knowTrendFocus(id); }
+  if (id !== knowTrendRow) { knowTrendRow = id; topicBarsFocus(id); }
 });
 let knowTrendRow = null;
+$("p-refl").addEventListener("mouseleave", () => { if (knowTrendRow != null) { knowTrendRow = null; topicBarsFocus(null); } });  // left the pane from a row
 // The mark nearest the pointer, within 8px. ponytail: a linear scan, fine for ~7k marks; bucket them if maps grow.
 function knowAt(st, e) {
   const r = st.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
@@ -8723,18 +8658,22 @@ function knowClickMark(key, e) {
 }
 $("p-refl").addEventListener("click", (e) => {
   if (knowDragged) { knowDragged = false; return; }
-  const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-scope], [data-know-untopic], [data-know-unpick], [data-know-kind], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
+  const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-scope], [data-know-untopic], [data-know-unpick], [data-know-kind], [data-know-relevant], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
   // A canvas mark has no element: the one under the pointer is the one clicked.
-  // Empty ground puts out what points on the Topics chart lit, and the map goes back to the line's topic (or your view).
   if (!t) {
     const ground = e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-lens, .kn-mini");
     if (knowHover && ground) knowClickMark(knowHover, e);
-    else if (ground && knowTHits) { if (knowHits === knowTHits) knowLight(null); knowTHits = null; renderMemory(); knowTrend(); knowChartFly("back"); }
     return;
   }
   if (t.getAttribute("aria-disabled") === "true") return;
   const reset = () => Object.assign(knowCam, {k: 1, x: 0, y: 0});
-  if (t.dataset.knowWho) { const a = t.dataset.knowWho; knowOff.has(a) ? knowOff.delete(a) : knowOff.add(a); reset(); }
+  if (t.dataset.knowWho) {
+    const a = t.dataset.knowWho, all = [...new Set(know.points.map((p) => p.agent))], solo = knowOff.size === all.length - 1 && !knowOff.has(a);
+    knowScope = "all";
+    if (e.altKey) { knowOff.clear(); if (!solo) for (const x of all) if (x !== a) knowOff.add(x); }
+    else knowOff.has(a) ? knowOff.delete(a) : knowOff.add(a);
+    reset();
+  }
   else if (t.dataset.knowLayout) { knowLayout = t.dataset.knowLayout; reset(); }
   else if (t.dataset.knowScope) { knowScope = t.dataset.knowScope; reset(); }
   else if (t.dataset.knowColor) knowColor = t.dataset.knowColor;
@@ -8752,6 +8691,7 @@ $("p-refl").addEventListener("click", (e) => {
     knowLoadCurve();
     reset();
   }
+  else if (t.dataset.knowRelevant != null) knowRelevant = !knowRelOn();
   else if (t.dataset.knowKind) knowHidden.has(t.dataset.knowKind) ? knowHidden.delete(t.dataset.knowKind) : knowHidden.add(t.dataset.knowKind);
   else { knowClickMark(t.dataset.know, e); return; }
   renderMemory();
@@ -8806,40 +8746,23 @@ $("p-refl").addEventListener("wheel", (e) => {
   const r = st.getBoundingClientRect();
   knowZoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
 }, {passive: false});
-// Topics zoom as the stance chart does: pinch (ctrl-wheel) about the pointer, sideways scroll to move once zoomed, double-click for the whole run.
-let knowTRaf = 0;
-function knowTrendWheel(e) {
-  const g = knowTGeom, pinch = e.ctrlKey, slide = !pinch && knowTZoom && Math.abs(e.deltaX) > Math.abs(e.deltaY);
-  if (!g || (!pinch && !slide)) return;
-  e.preventDefault();
-  const [z0, z1] = knowTZoom || [g.F0, g.F1], span = z1 - z0, full = g.F1 - g.F0, least = Math.min(full, 3 * 3600000);
-  const r = $("topic-trend").getBoundingClientRect(), x = e.clientX - r.left;
-  let n0, n1;
-  if (pinch) {
-    const at = z0 + Math.max(0, Math.min(1, (x - g.plotL) / (g.plotR - g.plotL))) * span, ns = Math.max(least, Math.min(full, span * Math.exp(e.deltaY * 0.01)));
-    n0 = at - (at - z0) * (ns / span); n1 = n0 + ns;
-  } else { const d = e.deltaX / (g.plotR - g.plotL) * span; n0 = z0 + d; n1 = z1 + d; }
-  if (n0 < g.F0) { n1 += g.F0 - n0; n0 = g.F0; }
-  if (n1 > g.F1) { n0 -= n1 - g.F1; n1 = g.F1; }
-  knowTZoom = n1 - n0 >= full - 1 ? null : [Math.max(g.F0, n0), n1];
-  if (!knowTRaf) knowTRaf = requestAnimationFrame(() => { knowTRaf = 0; knowTrend(); });
-  whenFromZoom(knowTZoom);
-}
 // No zoom buttons: the wheel zooms, a double-click fits the whole map again.
 $("p-refl").addEventListener("dblclick", (e) => {
   if (!e.target.closest(".kn-stage") || e.target.closest(".kn-foot, .kn-mini")) return;
   Object.assign(knowCam, {k: 1, x: 0, y: 0}); knowRedraw();
 });
-$("topics-card").addEventListener("dblclick", () => { if (knowTZoom) { knowTZoom = null; knowTrend(); whenFromZoom(null); } });
-$("topics-card").addEventListener("click", knowTrendClick);
-$("topics-card").addEventListener("mousemove", knowTrendHover);
-$("topics-card").addEventListener("mouseleave", () => { $("chart-tip").hidden = true; });
-$("topics-card").addEventListener("wheel", knowTrendWheel, {passive: false});
-chartPan($("topic-trend"), () => knowTZoom && knowTGeom && {z0: knowTZoom[0], z1: knowTZoom[1], F0: knowTGeom.F0, F1: knowTGeom.F1, w: knowTGeom.plotR - knowTGeom.plotL},
-  (z) => { knowTZoom = z; whenFromZoom(z); });
-new ResizeObserver(() => knowTrend()).observe($("topic-trend"));
+new ResizeObserver(() => topicBars()).observe($("topic-bars"));  // the tiles' rows refit the card
+// A topic's bar or row clicked: the Lens steers by its topic, or stops, as clicking it in the Lens's list does.
+$("topics-card").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-topic-bar]");
+  if (!b) return;
+  lensAddTopic(+b.dataset.topicBar); lens.rev++; renderMemory(); topicBars();
+});
+// Hovering a topic's bar lights that topic in every agent's chart.
+$("topic-bars").addEventListener("pointerover", (e) => { const b = e.target.closest("[data-topic-id]"); topicBarsFocus(b ? +b.dataset.topicId : null); });
+$("topic-bars").addEventListener("pointerleave", () => topicBarsFocus(null));
 function knowZoomAt(f, cx, cy) {
-  knowFly = null; knowCamHome = null;
+  knowFly = null;
   const c = knowCam, k = Math.max(0.5, Math.min(40, c.k * f));
   c.x = cx - (cx - c.x) * (k / c.k); c.y = cy - (cy - c.y) * (k / c.k); c.k = k;
   knowRedraw();
@@ -8855,7 +8778,7 @@ const knowMiniW = (st) => {
 function knowMiniTo(e, st) {
   const mini = st.querySelector(".kn-mini"), r = mini.getBoundingClientRect(), W = st.clientWidth, H = st.clientHeight, c = knowCam;
   const m = knowMiniW(st) / W;
-  knowFly = null; knowCamHome = null;
+  knowFly = null;
   c.x = W / 2 - ((e.clientX - r.left) / m) * c.k;
   c.y = H / 2 - ((e.clientY - r.top) / m) * c.k;
   knowRedraw();
@@ -8873,7 +8796,7 @@ addEventListener("pointermove", (e) => {
   const dx = e.clientX - knowDrag.x, dy = e.clientY - knowDrag.y;
   if (!knowDragged && Math.hypot(dx, dy) < 4) return;
   knowDragged = true; knowDrag.st.classList.add("dragging");
-  knowFly = null; knowCamHome = null; knowCam.x = knowDrag.cx + dx; knowCam.y = knowDrag.cy + dy;
+  knowFly = null; knowCam.x = knowDrag.cx + dx; knowCam.y = knowDrag.cy + dy;
   knowRedraw();
 });
 addEventListener("pointerup", () => {

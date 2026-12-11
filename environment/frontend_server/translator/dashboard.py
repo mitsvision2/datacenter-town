@@ -701,7 +701,44 @@ def _topic_list(x, xy, labels, pts, names, timeout):
   how = "model" if got and len(got) == len(topics) and all(got) else "words"
   for t, w, g in zip(topics, words, got if how == "model" else words):
     t["words"], t["label"] = w, g
-  return topics, how
+  return _tidy_labels(topics), how
+
+
+# Words every topic here implies (they're all about the town's datacenter), so a name keeps only what sets it apart;
+# connectors left dangling once they go; a model's shorthand spelled out.
+LABEL_IMPLIED = {"community", "datacenter", "datacenters", "data", "center", "proposal", "proposed", "town", "discussions"}
+LABEL_JOINS = {"&", "·", "and", "in", "on", "of", "for", "with", "to", "the", "a"}
+LABEL_SPELL = {"enviro": "Environmental"}
+
+
+def _tidy_labels(topics):
+  """Topic names cut to what sets each apart: the implied words out, at most 4 others, none left dangling; a name
+  left empty takes its top two words, and a name another topic already has takes its next word. Idempotent."""
+  seen = set()
+  for t in sorted(topics, key=lambda t: -t.get("size", 0)):  # the bigger topic keeps the plain name
+    words = [LABEL_SPELL.get(w.lower(), w) for w in (t.get("label") or "").split()
+             if w.lower().strip(",.") not in LABEL_IMPLIED]
+    keep, n = [], 0
+    for w in words:
+      n += w.lower() not in LABEL_JOINS
+      if n > 4:
+        break
+      keep.append(w)
+    while keep and keep[0].lower() in LABEL_JOINS:
+      keep.pop(0)
+    while keep and keep[-1].lower() in LABEL_JOINS:
+      keep.pop()
+    keep = [w for i, w in enumerate(keep) if not (i and w.lower() in LABEL_JOINS and keep[i - 1].lower() in LABEL_JOINS)]
+    spare = [w.strip().title() for w in (t.get("words") or "").split(",") if w.strip()]
+    name = " ".join(keep) or " & ".join(spare[:2]) or t.get("label") or ""
+    for w in spare:
+      if name.lower() not in seen:
+        break
+      if w.lower() not in name.lower():
+        name = f"{name} · {w}"
+    seen.add(name.lower())
+    t["label"] = name
+  return topics
 
 
 def _cited_counts(readings, by_agent):
@@ -831,17 +868,56 @@ def _build_knowledge(sim, names):
   return answer, x, keys, model
 
 
-def _with_question(entry):
-  """qsim: each memory's closeness to the question the stance probe asks. Needs the key once."""
+QUESTION_PAIRS = 200  # recorded cosines needed to rebuild the stance question from a run
+QUESTION_ERR = 0.01  # mean error allowed on the held-out fifth of them
+
+
+def _run_question(sim, entry):
+  """The stance question's vector without the key: the probe logs each candidate memory's cosine to it
+  (opinions.jsonl selection), and the memories' saved embeddings are known, so it is a least-squares
+  solve. None unless enough cosines and a held-out fifth come back within QUESTION_ERR."""
+  import numpy as np
+  row = {k: i for i, k in enumerate(entry["keys"])}
+  cos = {}
+  for r in _read_jsonl(f"storage/{sim}/experiment/opinions.jsonl"):
+    sel, nodes = r.get("selection") or {}, _saved_nodes(sim, r.get("name")) or {}
+    for m in (sel.get("memories") or []) + (sel.get("rejected") or []):
+      n = nodes.get(m.get("id"))
+      i = n and row.get(f"{r.get('name')}|{_embed_key(n)}")  # a repeated memory is one point
+      if i is not None and m.get("cos") is not None:
+        cos[i] = m["cos"]
+  if len(cos) < QUESTION_PAIRS:
+    return None
+  idx, y = np.array(list(cos)), np.array(list(cos.values()))
+  x = entry["x"][idx].astype(np.float64)
+  test = np.random.default_rng(0).permutation(len(y))[: len(y) // 5]
+  fit = np.setdiff1d(np.arange(len(y)), test)
+  q = np.linalg.lstsq(x[fit], y[fit], rcond=None)[0]
+  if np.abs(x[test] @ q - y[test]).mean() > QUESTION_ERR:
+    return None
+  return np.linalg.lstsq(x, y, rcond=None)[0]
+
+
+def _with_question(sim, entry):
+  """qsim: each memory's closeness to the question the stance probe asks. Needs the key once; without it,
+  rebuilt from the run's recorded cosines (qsim_from "run"), and replaced by the real one once the key works."""
   import numpy as np
   answer = entry["answer"]
-  if not answer["points"] or any(p["qsim"] is not None for p in answer["points"]):
+  if not answer["points"] or answer.get("qsim_from", "question" if answer["points"][0]["qsim"] is not None else None) == "question":
     return False
   q = _vector("stance_question", job="question")
-  if not q:
+  if q:
+    q, answer["qsim_from"] = np.array(q, dtype=np.float32), "question"
+    q /= np.linalg.norm(q) + 1e-9
+  elif answer.get("qsim_from") or entry.get("run_tried"):
     return False
-  q = np.array(q, dtype=np.float32)
-  for p, c in zip(answer["points"], entry["x"] @ (q / (np.linalg.norm(q) + 1e-9))):
+  else:
+    entry["run_tried"] = True  # cheap, but its answer can't change for this entry
+    q = _run_question(sim, entry)
+    if q is None:
+      return False
+    answer["qsim_from"] = "run"
+  for p, c in zip(answer["points"], entry["x"] @ q):
     p["qsim"] = round(float(c), 3)
   return True
 
@@ -873,6 +949,7 @@ def _with_names(sim, entry, names):
     return False
   for t, name in zip(answer["topics"], got):
     t["label"] = name
+  _tidy_labels(answer["topics"])
   answer["labels"] = "model"
   return True
 
@@ -918,7 +995,7 @@ def _knowledge_entry(sim, names):
       if not entry:
         answer, x, keys, model = _build_knowledge(sim, names)
         entry = {"sig": sig, "answer": answer, "x": x, "keys": keys, "model": model}
-        _with_question(entry)
+        _with_question(sim, entry)
         os.makedirs(KNOWLEDGE_DIR, exist_ok=True)
         with open(f"{KNOWLEDGE_DIR}/{sim}.umap.pkl.tmp", "wb") as f:
           pickle.dump({"sig": sig, "x": x, "keys": keys, "model": model}, f)
@@ -927,7 +1004,7 @@ def _knowledge_entry(sim, names):
       _knowledge[sim] = entry
       while len(_knowledge) > KNOWLEDGE_KEPT:
         _knowledge.pop(next(iter(_knowledge)))
-    elif _with_question(entry):  # the key was added since the build
+    if _with_question(sim, entry):  # the key was added since the build, or the map predates the run's rebuilt question
       _write_json(f"{KNOWLEDGE_DIR}/{sim}.json", {**entry["answer"], "sig": sig})
     if _with_names(sim, entry, names):  # a model answers now, and didn't at the build
       _write_json(f"{KNOWLEDGE_DIR}/{sim}.json", {**entry["answer"], "sig": sig})
@@ -1430,6 +1507,7 @@ def dashboard_knowledge(request, sim):
     if not ref_entry["model"] or not entry["answer"]["points"]:
       return JsonResponse({"error": "One of these runs has too few memories to map."}, status=409)
     answer = _in_ref(sim, entry, ref, ref_entry)
+  _tidy_labels(answer["topics"])  # maps cached before the names were tidied
   return JsonResponse({**answer, "runs": _knowledge_runs()})
 
 
