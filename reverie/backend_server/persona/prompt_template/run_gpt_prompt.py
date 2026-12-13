@@ -643,7 +643,54 @@ def run_gpt_prompt_action_sector(action_description,
 
 
 
-def run_gpt_prompt_action_arena(action_description, 
+def resolve_action_arena(arena, persona, maze, act_world, act_sector):
+  """
+  Makes sure the chosen arena (room) exists on the map inside the sector.
+
+  A resident learns a building when they walk past it, before they know any
+  rooms in it. If the model later picks that building, the room prompt lists
+  no rooms, the model answers "}", and the arena parses as "". The address
+  "<world>:<sector>:" is not on the map, and execute.py stops with a KeyError.
+  The old fallback, "kitchen", is not safe either: nothing guarantees the
+  building has one.
+
+  Keeps the model's answer when it names a room on the map (ignoring case and
+  surrounding spaces). Otherwise picks, in order: a shared room the resident
+  already knows, any shared room, the resident's own room (from their living
+  area), any room. Shared means not someone's "'s room" and not a bathroom.
+  Returns the answer unchanged if the sector has no rooms on the map.
+  """
+  prefix = f"{act_world}:{act_sector}:"
+  on_map = sorted({key[len(prefix):].split(":")[0]
+                   for key in maze.address_tiles if key.startswith(prefix)}
+                  - {""})
+  answer = (arena or "").strip()
+  by_lower = {room.lower(): room for room in on_map}
+  if answer.lower() in by_lower:
+    return by_lower[answer.lower()]
+  if not on_map:
+    return arena
+
+  try:
+    known = set(persona.s_mem.tree[act_world][act_sector].keys())
+  except (KeyError, TypeError, AttributeError):
+    known = set()
+  # The resident's own room comes from their living area, not a last-name
+  # match, so two residents who share a last name never swap rooms.
+  living = (getattr(persona.scratch, "living_area", "") or "").split(":")
+  shared = [room for room in on_map
+            if "'s room" not in room and "bathroom" not in room]
+  own = [room for room in on_map
+         if len(living) > 2 and living[:2] == [act_world, act_sector]
+         and room == living[2]]
+  for choices in ([room for room in shared if room in known], shared, own,
+                  on_map):
+    if choices:
+      return choices[0]
+  return arena
+
+
+def run_gpt_prompt_action_arena(action_description,
                                 persona, 
                                 maze, act_world, act_sector,
                                 test_input=None, 
@@ -724,6 +771,7 @@ def run_gpt_prompt_action_arena(action_description,
   fail_safe = get_fail_safe()
   output = safe_generate_response(prompt, gpt_param, 5, fail_safe,
                                    __func_validate, __func_clean_up)
+  output = resolve_action_arena(output, persona, maze, act_world, act_sector)
   print (output)
   # y = f"{act_world}:{act_sector}"
   # x = [i.strip() for i in persona.s_mem.get_str_accessible_sector_arenas(y).split(",")]
