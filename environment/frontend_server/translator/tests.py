@@ -3,7 +3,7 @@ from django.test import SimpleTestCase
 import tempfile
 
 from translator.dashboard import (_cost, _episodes, _is_reflection, _price,
-                                  _run_env, _run_name)
+                                  _run_env, _run_name, _start_error)
 
 
 class CostTests(SimpleTestCase):
@@ -48,6 +48,24 @@ class RunEnvTests(SimpleTestCase):
   def test_other_mode_prefix_is_swapped(self):
     self.assertEqual(_run_name("prod-run-1", "staging"), "stg-run-1")
     self.assertEqual(_run_name("stg-run-1", "production"), "prod-run-1")
+
+
+class StartErrorTests(SimpleTestCase):
+  def test_only_this_runs_traceback_and_never_its_message(self):
+    old = "Traceback (most recent call last):\nValueError: an earlier run\n"
+    with tempfile.NamedTemporaryFile("w") as f:
+      f.write(old + "Loading...\n")
+      f.flush()
+      self.assertIsNone(_start_error({"log_at": len(old)}, f.name))  # still loading
+      f.write("Traceback (most recent call last):\nopenai.AuthenticationError: Error code: 401 - sk-ab***\n")
+      f.flush()
+      self.assertIsNone(_start_error({"log_at": len(old)}, f.name))  # not at the prompt: may still recover
+      f.write("Enter option: ")
+      f.flush()
+      err = _start_error({"log_at": len(old)}, f.name)
+      self.assertIsNone(_start_error({}, f.name))  # no offset: can't tell this run's errors from old ones
+    self.assertIn("API key", err)
+    self.assertNotIn("sk-", err)
 
 
 class ReflectionTests(SimpleTestCase):
@@ -99,3 +117,51 @@ class ReflectionTests(SimpleTestCase):
              {"created": "09:35"}]
     self.assertEqual(_episodes(nodes), ["09:35", "08:10"])
     self.assertEqual(_episodes([]), [])
+
+
+class WhisperTreeTests(SimpleTestCase):
+  """What came of a whisper, by recorded links: sent, retold, built from, recalled into."""
+
+  def test_links(self):
+    from unittest import mock
+    from translator import dashboard as d
+    nodes = {
+      "A": {"node_1": {"type": "thought", "description": "the whisper", "created": "2023-02-15 00:00:00"},
+            "node_2": {"type": "thought", "description": "built on it", "filling": ["node_1"]},
+            "node_3": {"type": "thought", "description": "a plan"},
+            "node_4": {"type": "thought", "description": "unrelated", "filling": ["node_9"]}},
+      "B": {"node_1": {"type": "chat", "description": "a chat", "created": "2023-02-15 10:00:00"}}}
+    points = [{"agent": a, "id": i} for a in nodes for i in nodes[a]]
+    w = {"id": "w1", "received": {"A": {"node_id": "node_1"}}}
+    mentions = [{"time": "February 15, 2023, 10:05:00", "speakers": ["A", "B"],
+                 "mentions": [{"whisper_id": "w1", "speaker": "A", "new_hearers": ["B"]}]}]
+    recalls = [{"agent": "A", "ids": ["node_2"], "made": "node_3"}, {"agent": "B", "ids": ["node_1"], "made": None}]
+    with mock.patch.object(d, "_saved_nodes", lambda sim, n: nodes[n]), \
+         mock.patch.object(d, "_mentions", lambda sim, start: mentions), \
+         mock.patch.object(d, "_read_jsonl", lambda path: recalls):
+      tree = {(x["agent"], x["id"]): (x["how"], x["from"] and tuple(x["from"])) for x in d._whisper_tree("s", w, points)}
+    self.assertEqual(tree, {("A", "node_1"): ("sent", None), ("B", "node_1"): ("told", ("A", "node_1")),
+                            ("A", "node_2"): ("built", ("A", "node_1")), ("A", "node_3"): ("recalled", ("A", "node_2"))})
+
+
+class SameOriginTests(SimpleTestCase):
+  """The guard on every dashboard POST, tried on a stand-in view so no real run is touched."""
+  def setUp(self):
+    from django.http import HttpResponse
+    from django.test import RequestFactory
+    from translator.dashboard import dashboard_post
+    self.rf, self.view = RequestFactory(), dashboard_post(lambda request: HttpResponse("ran"))
+
+  def test_cross_site_post_refused(self):
+    self.assertEqual(self.view(self.rf.post("/", HTTP_ORIGIN="https://evil.example")).status_code, 403)
+
+  def test_same_origin_and_no_origin_pass(self):
+    self.assertEqual(self.view(self.rf.post("/", HTTP_ORIGIN="http://testserver")).status_code, 200)
+    self.assertEqual(self.view(self.rf.post("/")).status_code, 200)
+
+  def test_get_refused(self):
+    self.assertEqual(self.view(self.rf.get("/")).status_code, 405)
+
+  def test_cross_site_knowledge_get_refused(self):
+    r = self.client.get("/dashboard/knowledge/no-such-run/?score=text:noise", HTTP_SEC_FETCH_SITE="cross-site")
+    self.assertEqual(r.status_code, 403)
