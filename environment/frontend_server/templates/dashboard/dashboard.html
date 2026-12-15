@@ -1366,7 +1366,8 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .ag-x { margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--faint); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; visibility: hidden; }
 .ag-tile:hover .ag-x, .fo-who:hover .ag-x, .ag-x:focus-visible { visibility: visible; }
 .ag-x:hover { color: var(--ink-head); }
-#topic-bars.x-wait .ag-x { visibility: hidden; }  /* after a hide, the next tile's × waits for the pointer to move, so a double-click hides one */
+#topic-bars.x-wait .ag-x { visibility: hidden; }
+.ag-x.ag-all { font-size: 11px; }  /* one agent left: brings everyone back in the ×'s place */  /* after a hide, the next tile's × waits for the pointer to move, so a double-click hides one */
 .ag-head img { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }  /* the agent card's faces (.chip-agent img) */
 .ag-bars { flex: 1; min-height: 0; position: relative; display: flex; align-items: stretch; gap: 1px; border-bottom: 1px solid var(--faint);
   background: linear-gradient(to top, var(--line) 1px, transparent 1px) 0 100% / 100% var(--tick); }  /* a faint line every --tick */
@@ -1378,18 +1379,20 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .ag-plot { flex: 1; min-height: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 4px; padding-top: 6px; }  /* room for the top tick label, centred on the top gridline */
 .ag-y { position: relative; font-size: 10px; line-height: 1; color: var(--faint); font-variant-numeric: tabular-nums; }
 .ag-y span { position: absolute; left: 0; translate: 0 50%; }  /* centred on its gridline */
-/* The lit topic's name and share, centred at the top of each agent's chart. */
-.ag-tag { position: absolute; z-index: 2; left: 50%; top: 2px; translate: -50% 0; max-width: calc(100% - 4px); overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--panel); box-shadow: 0 0 0 1px var(--line); font-size: 10px; line-height: 1.4; color: var(--ink-head); white-space: nowrap; pointer-events: none; }
-.ag-tag b { font-weight: inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The lit topic's name and share, centred at the top of each agent's chart, on its bars' colour, the axis labels' size. */
+.ag-tag { position: absolute; z-index: 2; left: 50%; top: 2px; translate: -50% 0; max-width: calc(100% - 4px); overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--tc) 18%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: 10px; line-height: 1.4; font-weight: var(--w-medium); color: var(--ink-head); white-space: nowrap; pointer-events: none; }
+.ag-tag b { font-weight: inherit; color: var(--ink-head); font-variant-numeric: tabular-nums; }
 /* The face-off: a key along the top, then a tile per topic either agent holds, named, the two agents' bars side by side
    with their shares over them; the tiles fill the card as the agents' do. */
 .fo { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.fo-key { flex: none; height: 38px; box-sizing: border-box; padding: 8px 8px 6px; }  /* faces and names where a per-agent tile has its own; topicBars fits tiles to H - 38 */
+.fo-key { flex: none; height: 38px; box-sizing: border-box; padding: 8px 8px 6px; position: relative; justify-content: center; }  /* the two agents centred over the tiles; topicBars fits tiles to H - 38 */
 .fo-grid { flex: 1; min-height: 0; position: relative; }
 .fo-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }  /* long names cut, so the key keeps its scale */
 .fo-who + .fo-who { margin-left: var(--space-3); }
 .fo-who .ag-x { margin-left: 0; }
-.fo-scale { margin-left: auto; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }  /* the gridline step, top right */
+.fo-all { position: absolute; left: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 10px; color: var(--faint); cursor: pointer; }  /* balances the scale on the right; everyone back */
+.fo-all:hover { color: var(--ink-head); }
+.fo-scale { position: absolute; right: 8px; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }  /* the gridline step, top right */
 .fo-t { cursor: pointer; }
 .fo-t .ag-head { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; color: var(--muted); }
 .fo-t.on .ag-head { color: var(--ink-head); }
@@ -8307,12 +8310,12 @@ function topicBars() {
     const who = (a) => `<span class="fo-who">${face(a)}<span class="ag-name" style="--who:${agentColor(a)}">${esc(a)}</span><button class="ag-x" data-topic-hide="${esc(a)}" aria-label="Hide ${esc(a)}" data-tip="Hide ${esc(firstName(a))}">×</button></span>`;
     const bar = (id, a, o) => `<span class="${share(id, a) > share(id, o) ? "lead" : ""}"><em>${cnt(id, a) ? pc(share(id, a)) : ""}</em><i style="height:calc(${room} * ${(share(id, a) / top).toFixed(4)});background:${agentColor(a)}"></i></span>`;
     const tile = (id) => `<div class="ag-tile fo-t${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-tip-html="${esc(tip(id, agents))}"><div class="ag-head">${esc(label(id))}</div><div class="fo-gb" style="--tick:calc(${room} * ${(tick / top).toFixed(4)})">${bar(id, A, B)}${bar(id, B, A)}</div></div>`;
-    html = `<div class="fo"><div class="ag-head fo-key">${who(A)}${who(B)}<span class="fo-scale">lines every ${pc(tick)}</span></div><div class="fo-grid"><div class="ag">${tileRows(held, W, H - 38)  /* .fo-key's height */.map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div></div></div>`;
+    html = `<div class="fo"><div class="ag-head fo-key"><button class="fo-all" type="button" data-topic-all>All agents</button>${who(A)}${who(B)}<span class="fo-scale">lines every ${pc(tick)}</span></div><div class="fo-grid"><div class="ag">${tileRows(held, W, H - 38)  /* .fo-key's height */.map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div></div></div>`;
   } else {
     const max = Math.ceil(top / tick - 1e-9) * tick, y = (v) => `${(100 * v / max).toFixed(2)}%`;  // the axis tops out at a gridline over the tallest bar
     const tiles = tileRows(agents, W, H);
     const yAxis = `<div class="ag-y">${Array.from({length: Math.round(max / tick) + 1}, (_, k) => `<span style="bottom:${y(k * tick)}">${pc(k * tick)}</span>`).join("")}</div>`;
-    const tile = (a) => `<div class="ag-tile"><div class="ag-head" style="--who:${agentColor(a)}">${face(a)}<span class="ag-name">${esc(a)}</span>${agents.length > 1 ? `<button class="ag-x" data-topic-hide="${esc(a)}" aria-label="Hide ${esc(a)}" data-tip="Hide ${esc(firstName(a))} (click their face on the Memory map to bring them back)">×</button>` : ""}</div><div class="ag-plot">${yAxis}<div class="ag-bars" style="--tick:${y(tick)}">${ids.map((id) =>
+    const tile = (a) => `<div class="ag-tile"><div class="ag-head" style="--who:${agentColor(a)}">${face(a)}<span class="ag-name">${esc(a)}</span>${agents.length > 1 ? `<button class="ag-x" data-topic-hide="${esc(a)}" aria-label="Hide ${esc(a)}" data-tip="Hide ${esc(firstName(a))} (click their face on the Memory map to bring them back)">×</button>` : `<button class="ag-x ag-all" data-topic-all>All agents</button>`}</div><div class="ag-plot">${yAxis}<div class="ag-bars" style="--tick:${y(tick)}">${ids.map((id) =>
       `<span class="ag-b${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-pc="${pc(share(id, a))}" data-tip-html="${esc(tip(id, [a]))}"><i style="height:${y(share(id, a))};background:${knowTopicColor(id)}"></i></span>`).join("")}</div></div></div>`;
     html = `<div class="ag">${tiles.map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div>`;
   }
@@ -8333,9 +8336,13 @@ function topicBarsFocus(id) {
   for (const b of box.querySelectorAll(".ag-b.hot")) {
     const tag = document.createElement("span");
     tag.className = "ag-tag";
+    tag.style.setProperty("--tc", knowTopicColor(lit.id));
     tag.innerHTML = `${esc(lit.label)} <b>${b.dataset.pc}</b>`;
     b.parentElement.append(tag);
   }
+  // Too long for a chart: every tag shrinks together (to 8px at least) so they stay one size; past that, "…".
+  const tags = [...box.querySelectorAll(".ag-tag")];
+  for (let fs = 9.5; fs >= 8 && tags.some((t) => t.scrollWidth > t.clientWidth); fs -= 0.5) for (const t of tags) t.style.fontSize = `${fs}px`;
 }
 
 // Where the focus is: its depth, how many memories, and the ideas that chose them; Back goes up a level.
@@ -8360,7 +8367,7 @@ function knowShell(msg) {
 // A face per agent, each switching that agent's memories on or off (Option-click: only theirs, or everyone's again;
 // Shift-click: only the run of faces from the last one clicked, as in a file browser).
 function knowFaces(agents, inert = false) {
-  return `<span class="kn-faces">${agents.map((a) => `<button type="button"${inert ? " disabled" : ` data-know-who="${esc(a)}"`} aria-pressed="${!knowOff.has(a)}" style="--who:${agentColor(a)}" data-tip-html="${esc(`${tipName(a, true)}<br>Click to ${knowOff.has(a) ? "show" : "hide"}`)}" aria-label="${esc(a)}"><img src="${sprite(a)}" alt=""></button>`).join("")}</span>`;
+  return `<span class="kn-faces">${agents.map((a) => `<button type="button"${inert ? " disabled" : ` data-know-who="${esc(a)}"`} aria-pressed="${!knowOff.has(a)}" style="--who:${agentColor(a)}" data-tip-html="${esc(`${tipName(a, true)}<br>Click to ${knowOff.has(a) ? "show" : agents.every((x) => x === a || knowOff.has(x)) ? "show everyone" : "hide"}`)}" aria-label="${esc(a)}"><img src="${sprite(a)}" alt=""></button>`).join("")}</span>`;
 }
 // Why the map is empty: a live run writes its memories' embeddings when it saves; a saved run that has none never will.
 // The map places memories from the embeddings a run saves, so a live run shows none until its first save.
@@ -8710,7 +8717,8 @@ $("p-refl").addEventListener("click", (e) => {
     } else {
       if (e.altKey) { knowOff.clear(); if (!solo) for (const x of all) if (x !== a) knowOff.add(x); }
       else if (knowOff.has(a)) knowOff.delete(a);
-      else if (all.some((x) => x !== a && !knowOff.has(x))) knowOff.add(a);  // the last agent shown stays
+      else if (all.some((x) => x !== a && !knowOff.has(x))) knowOff.add(a);
+      else knowOff.clear();  // the last agent shown, clicked: everyone back
       knowAnchor = a;
     }
     reset();
@@ -8797,6 +8805,7 @@ new ResizeObserver(() => topicBars()).observe($("topic-bars"));  // the tiles' r
 // it beside the others, as clicking it in the Lens's list does.
 $("topics-card").addEventListener("click", (e) => {
   const x = e.target.closest("[data-topic-hide]");  // an agent's ×: hidden, as clicking their face on the Memory map does
+  if (e.target.closest("[data-topic-all]")) { knowOff.clear(); renderMemory(); topicBars(); return; }
   if (x) { knowOff.add(x.dataset.topicHide); $("topic-bars").classList.add("x-wait"); renderMemory(); topicBars(); return; }
   const b = e.target.closest("[data-topic-bar]");
   if (!b) {  // empty space in a plot: no topic picked
