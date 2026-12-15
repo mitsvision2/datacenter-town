@@ -8303,7 +8303,7 @@ function topicBars() {
   const W = box.clientWidth || 1, H = box.clientHeight || 1, tick = topicTick(top);
   if (agents.length === 2) {
     const [A, B] = agents, room = "calc(100% - 15px)", held = ids.filter((id) => cnt(id, A) || cnt(id, B));  // room kept over the bars for their labels; only topics either holds
-    if (!held.length) { paint(box, emptyMsg(`${firstName(A)} and ${firstName(B)} hold none of these topics.`)); return; }
+    if (!held.length) { paint(box, emptyMsg(`${esc(firstName(A))} and ${esc(firstName(B))} hold none of these topics.`)); return; }
     const who = (a) => `<span class="fo-who">${face(a)}<span class="ag-name" style="--who:${agentColor(a)}">${esc(a)}</span><button class="ag-x" data-topic-hide="${esc(a)}" aria-label="Hide ${esc(a)}" data-tip="Hide ${esc(firstName(a))}">×</button></span>`;
     const bar = (id, a, o) => `<span class="${share(id, a) > share(id, o) ? "lead" : ""}"><em>${cnt(id, a) ? pc(share(id, a)) : ""}</em><i style="height:calc(${room} * ${(share(id, a) / top).toFixed(4)});background:${agentColor(a)}"></i></span>`;
     const tile = (id) => `<div class="ag-tile fo-t${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-tip-html="${esc(tip(id, agents))}"><div class="ag-head">${esc(label(id))}</div><div class="fo-gb" style="--tick:calc(${room} * ${(tick / top).toFixed(4)})">${bar(id, A, B)}${bar(id, B, A)}</div></div>`;
