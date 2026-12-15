@@ -607,9 +607,12 @@ pre, .mono { font-family: var(--mono); font-size: var(--fs-meta); line-height: 1
 .reader-title > span { color: var(--faint); font-size: var(--fs-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reader-flag { flex: none; font-size: var(--fs-meta); font-weight: var(--w-medium); color: var(--amber); white-space: nowrap; }
 .chat { display: grid; gap: var(--space-3); }
-.chat-stance { margin: var(--space-5) auto 0; width: min(100%, 320px); display: grid; gap: var(--space-1); font-size: var(--fs-meta); }
-.cs-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 28px 14px 28px 92px; align-items: center; gap: var(--space-2); color: var(--muted); }
-.cs-row img { width: 20px; height: 20px; image-rendering: pixelated; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--who); }
+/* One grid for both rows, sized to its content and centred, so the columns line up with even gaps. */
+.chat-stance { margin: var(--space-5) auto 0; display: grid; grid-template-columns: repeat(6, auto); justify-content: center; align-items: center; gap: var(--space-2); font-size: var(--fs-meta); }
+.cs-row { display: contents; color: var(--muted); }
+.cs-row[data-cs-step] > *, .cs-v[data-cs-step] { cursor: pointer; }
+.cs-v[data-cs-step]:hover { text-decoration: underline; }
+.cs-row img { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }  /* the chat's faces (.msg > img), smaller */
 .cs-name { color: var(--who); font-weight: var(--w-medium); }
 .cs-v { color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 .cs-arrow { color: var(--faint); text-align: center; }
@@ -2628,10 +2631,11 @@ function convoStances(c, speakers) {
     const before = mine.filter((r) => (r.step || 0) <= start).pop(), after = mine.find((r) => (r.step || 0) > end);
     const b = before ? stanceScore100(before) : null, a = after ? stanceScore100(after) : null, d = b != null && a != null ? a - b : null;
     const when = (r) => r ? `${netWhen(r.time)} reading` : "no reading";
-    const v = (x, r) => `<span class="cs-v" data-tip-html="${esc(tipTable(tipStance(x), [["Position", esc(netStanceWord(x))], ["Read", esc(when(r))]]))}">${x ?? "–"}</span>`;
-    return `<div class="cs-row" style="--who:${agentColor(n)}"><img src="${sprite(n)}" alt=""><span class="cs-name">${esc(firstName(n))}</span>${v(b, before)}<span class="cs-arrow">→</span>${v(a, after)}<span class="cs-d${d > 0 ? " up" : d < 0 ? " down" : ""}">${d == null ? (after ? "" : "no reading after yet") : d ? `${d > 0 ? "+" : ""}${d}` : "no change"}</span></div>`;
+    const v = (x, r) => `<span class="cs-v"${r ? ` data-cs-step="${r.step}"` : ""} data-tip-html="${esc(tipTable(tipStance(x), [["Position", esc(netStanceWord(x))], ["Read", esc(when(r))]]))}">${x ?? "–"}</span>`;
+    const open = after || before;  // the row opens the reading after the talk, else the one before; each score its own
+    return `<div class="cs-row" style="--who:${agentColor(n)}" data-cs-name="${esc(n)}"${open ? ` data-cs-step="${open.step}"` : ""}><img src="${sprite(n)}" alt=""><span class="cs-name">${esc(firstName(n))}</span>${v(b, before)}<span class="cs-arrow">→</span>${v(a, after)}<span class="cs-d${d > 0 ? " up" : d < 0 ? " down" : ""}">${d == null ? "" : d ? `${d > 0 ? "+" : ""}${d}` : "no change"}</span></div>`;
   }).join("");
-  return rows ? `<div class="chat-stance">${rows}${info("Stance before and after\nOther things happened in between, so the change isn't only from this talk.")}</div>` : "";
+  return rows ? `<div class="chat-stance">${rows}</div>` : "";
 }
 
 
@@ -5361,6 +5365,11 @@ function loadMemory() {
 const memDotR = (n) => 1.5 + 6 * ((Math.min(10, Math.max(1, n.poignancy || 1)) - 1) / 9) ** 2;
 const memDotA = (n) => (0.25 + 0.75 * (Math.min(10, Math.max(1, n.poignancy || 1)) - 1) / 9).toFixed(2);
 
+// A stance row under a conversation clicked: that reading's memories, as clicking it on the stance chart does.
+$("p-convos").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-cs-step]"), n = r?.closest("[data-cs-name]");
+  if (r && n) showReadingMemories(n.dataset.csName, +r.dataset.csStep);
+});
 function showReadingMemories(name, step) {
   memFocus = {sim: view || liveSim, name, step};
   if (!reflOpen && readingOpen == null) reflListScroll = $("p-refl").scrollTop;
