@@ -713,7 +713,7 @@ LABEL_SPELL = {"enviro": "Environmental"}
 
 def _tidy_labels(topics):
   """Topic names cut to what sets each apart: the implied words out, at most 4 others, none left dangling; a name
-  left empty takes its top two words, and a name another topic already has takes its next word. Idempotent."""
+  left empty takes its top two words, a name another topic already has takes its next word, else a number. Idempotent."""
   seen = set()
   for t in sorted(topics, key=lambda t: -t.get("size", 0)):  # the bigger topic keeps the plain name
     words = [LABEL_SPELL.get(w.lower(), w) for w in (t.get("label") or "").split()
@@ -729,13 +729,16 @@ def _tidy_labels(topics):
     while keep and keep[-1].lower() in LABEL_JOINS:
       keep.pop()
     keep = [w for i, w in enumerate(keep) if not (i and w.lower() in LABEL_JOINS and keep[i - 1].lower() in LABEL_JOINS)]
-    spare = [w.strip().title() for w in (t.get("words") or "").split(",") if w.strip()]
+    spare = [w.strip().title() for w in (t.get("words") or "").split(",") if w.strip() and w.strip().lower() not in LABEL_IMPLIED]
     name = " ".join(keep) or " & ".join(spare[:2]) or t.get("label") or ""
     for w in spare:
       if name.lower() not in seen:
         break
       if w.lower() not in name.lower():
         name = f"{name} · {w}"
+    plain, i = name, 2
+    while name.lower() in seen:  # no word left to tell them apart
+      name, i = f"{plain} {i}", i + 1
     seen.add(name.lower())
     t["label"] = name
   return topics

@@ -279,11 +279,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* The agents in a row: each a face (as the Memory map shows them), its score and trend. The open one gets a pill
    attached to its face: the same 2px line, height and corners as the face's outline, which stays as it is, so no face
    moves or changes shape when the pick changes. */
-#agent-strip > .agent-track { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 26px; }
+#agent-strip > .agent-track { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 26px; overflow-x: auto; scrollbar-width: none;
+  --fade-l: 0px; --fade-r: 0px;  /* fitRoster: a fade on whichever side has more chips past the edge */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
 /* One fixed width for every chip, whatever its score says ("–", 7, 70): a face, two digits, the trend mark and 4px, so
    no chip or the pick's outline changes width. A score of 100 drops its mark to fit (renderRoster). */
 .chip-agent { flex: none; width: calc(24px + 4px + 2ch + 4px + 10px + 4px); overflow: hidden; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; font-size: var(--fs-sub); font-weight: var(--w-medium); color: var(--who); }
-.chip-agent:hover:not(.lit) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.chip-agent:not(.lit) { background: color-mix(in srgb, var(--who) 7%, transparent); }  /* a quiet pill in their colour, so each chip reads as one in a scrolling row */
+.chip-agent:hover:not(.lit) { background: color-mix(in srgb, var(--who) 12%, transparent); }
 .chip-agent:disabled { cursor: default; opacity: .6; }
 .chip-agent img { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }  /* .kn-scope .faces img's size and look */
 .chip-agent .stance-arrow { width: 12px; height: 12px; margin-left: -2px; }
@@ -379,20 +383,12 @@ button.mind-pos:hover { text-decoration: underline; text-underline-offset: 3px; 
 .stance-track > b { position: absolute; top: 50%; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--paper); transition: left 300ms ease-out; }
 .stance-ends { display: flex; justify-content: space-between; margin-top: var(--space-1); font-size: var(--fs-axis); color: var(--faint); }
 @media (prefers-reduced-motion: reduce) { .stance-track > b { transition: none; } }
-/* The Plan tab fits its pane, never scrolling: the stance or summary card scrolls within its cap, and the map fills
-   the rest in its own card, scrolling inside it with its edges faded. */
+/* The Day tab fits its pane: its lists scroll inside their own box with their edges faded. */
 #inspector > #a-mind:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
 /* The Day switcher's centre level with the Memory map's When title, as the other tabs' first titles are. */
 #inspector > #a-mind { padding-top: 0; }
-#a-mind .plan-card > .plan-head { top: 2px; }  /* its title and stepper level with the Stance tab's first row */
+#a-mind .plan-card > .plan-head { top: 2px; }  /* its switcher and stepper level with the Stance tab's first row */
 #a-mind > * { flex: none; }
-/* About four lines, then the text scrolls in its card, fading at the bottom while more is below and at the top once scrolled. */
-#a-mind .mind-scroll { max-height: 84px; overflow-y: auto; --fade-t: 0px; --fade-b: var(--space-5);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent); }
-#a-mind .mind-scroll.at-end { --fade-b: 0px; }
-#a-mind .mind-scroll.scrolled { --fade-t: var(--space-5); }
-#a-mind .mind-scroll { margin: 0; }
 #a-mind .plan-body { flex: 1; min-height: 0; display: flex; }
 /* Places: the floor plan under the switcher, in the plan's place. */
 .plan-card > #act-chart { flex: 1; margin: 28px 0 0; }
@@ -534,8 +530,8 @@ pre, .mono { font-family: var(--mono); font-size: var(--fs-meta); line-height: 1
 .convo-tools { position: relative; min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
 .convo-tools .btn.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--control-sm); height: var(--control-sm); padding: 0; }
 .convo-tools .btn[aria-expanded="true"] { background: var(--paper); }
-#c-filter, #w-filter, #log-filter, [data-filter-toggle] { border-color: transparent; background: none; color: var(--muted); }
-#c-filter:hover, #w-filter:hover, #log-filter:hover, .btn[data-filter-toggle]:hover:not(:disabled) { border-color: transparent; background: var(--hover); color: var(--ink); }
+#c-filter, #w-filter, #log-filter, [data-filter-toggle], [data-open-topics] { border-color: transparent; background: none; color: var(--muted); }
+#c-filter:hover, #w-filter:hover, #log-filter:hover, .btn:is([data-filter-toggle], [data-open-topics]):hover:not(:disabled) { border-color: transparent; background: var(--hover); color: var(--ink); }
 #c-filter[aria-expanded="true"], #w-filter[aria-expanded="true"], #log-filter[aria-expanded="true"], [data-filter-toggle][aria-expanded="true"] { background: var(--paper); color: var(--ink); }
 .tool-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pills { display: flex; gap: var(--space-1); min-width: 0; overflow: hidden; }
@@ -1274,15 +1270,15 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-lit > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kn-lit .w-link { flex: none; }
 .kn-scope { flex: 1; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-:is(.kn-scope, .kn-who) > button:not(.kn-lens-clear) { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; opacity: .45; }
-:is(.kn-scope, .kn-who) > button[aria-pressed="true"] { opacity: 1; }
-/* Faces, whose, and Focus span the Lens column below, Focus's right edge level with When's handle at full range. */
-.kn-who { flex: none; min-width: calc(236px - var(--space-1)); display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.kn-scope > button { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; opacity: .45; }
+.kn-scope > button[aria-pressed="true"] { opacity: 1; }
+/* The faces span the Lens column below. */
+.kn-who { flex: none; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .kn-tops-acts { display: flex; align-items: center; gap: var(--space-2); }
 .kn-top .convo-tools > .kn-info { translate: none; }  /* centred on the switch beside it, not nudged to a text line */
 .kn-faces { width: calc(236px - var(--space-3)); margin-left: var(--space-2); display: flex; justify-content: space-between; }  /* spread across the Lens column, as wide as the When row under it */
 .kn-faces button { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; }
-.kn-faces img { width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; transition: opacity 120ms ease-out; }
+.kn-faces img { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; transition: opacity 120ms ease-out; }
 .kn-faces button[aria-pressed="false"] img { opacity: .3; }  /* hidden: faded, still in their colour */
 .kn-faces button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: var(--radius-sm); }
 .kn-scope .faces { padding: 0; min-width: 0; }
@@ -1359,34 +1355,42 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-dot.hit { stroke: var(--ink); stroke-width: 1; }
 .kn-topic { font-size: var(--fs-meta); font-weight: var(--w-medium); fill: var(--ink-head); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 /* Topics: a bar chart per agent, the topics in the same order and colours in each, every bar the share of that agent's
-   own memories on one scale; the tiles always fill the card. With just two agents kept, a face-off instead: a row per
-   topic, one agent's bar to the left, the other's to the right. Hovering a topic anywhere lights it everywhere. */
+   own memories on one scale; the tiles always fill the card. With just two agents kept, a face-off instead: a tile per
+   topic, their two bars side by side. Hovering a topic lights it in every agent's chart. */
 #topic-bars { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .ag { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1px; background: var(--line); }
 .ag-row { flex: 1; min-height: 0; display: flex; gap: 1px; }
 .ag-tile { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel); }
 .ag-head { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.2; color: var(--ink-head); white-space: nowrap; }
-.ag-head b { font-weight: inherit; color: var(--faint); font-variant-numeric: tabular-nums; }
-.ag-head img { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }
-.ag-bars { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 1px; border-bottom: 1px solid var(--faint);
+.ag-name { min-width: 0; color: var(--who); font-weight: var(--w-medium); overflow: hidden; text-overflow: ellipsis; }  /* in their colour, as the agent card's names */
+.ag-x { margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--faint); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; visibility: hidden; }
+.ag-tile:hover .ag-x, .fo-who:hover .ag-x, .ag-x:focus-visible { visibility: visible; }
+.ag-x:hover { color: var(--ink-head); }
+#topic-bars.x-wait .ag-x { visibility: hidden; }  /* after a hide, the next tile's × waits for the pointer to move, so a double-click hides one */
+.ag-head img { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; }  /* the agent card's faces (.chip-agent img) */
+.ag-bars { flex: 1; min-height: 0; position: relative; display: flex; align-items: stretch; gap: 1px; border-bottom: 1px solid var(--faint);
   background: linear-gradient(to top, var(--line) 1px, transparent 1px) 0 100% / 100% var(--tick); }  /* a faint line every --tick */
 .ag-b { flex: 1; min-width: 0; display: flex; align-items: flex-end; cursor: pointer; }
 .ag-b i { display: block; width: 100%; border-radius: 1px 1px 0 0; transition: opacity 120ms ease-out; }
 .ag-b.on i { box-shadow: 0 0 0 1px var(--ink); }
 #topic-bars.linking .ag-b:not(.hot) i { opacity: .2; }
-.ag-scale { font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+/* A y-axis of the gridline values to the left of each chart, under the agent's face. */
+.ag-plot { flex: 1; min-height: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 4px; padding-top: 6px; }  /* room for the top tick label, centred on the top gridline */
+.ag-y { position: relative; font-size: 10px; line-height: 1; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ag-y span { position: absolute; left: 0; translate: 0 50%; }  /* centred on its gridline */
 /* The lit topic's name and share, centred at the top of each agent's chart. */
-.ag-bars { position: relative; }
 .ag-tag { position: absolute; z-index: 2; left: 50%; top: 2px; translate: -50% 0; max-width: calc(100% - 4px); overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--panel); box-shadow: 0 0 0 1px var(--line); font-size: 10px; line-height: 1.4; color: var(--ink-head); white-space: nowrap; pointer-events: none; }
 .ag-tag b { font-weight: inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* The face-off: a key along the top, then a tile per topic, every topic, named, the two agents' bars side by side
+/* The face-off: a key along the top, then a tile per topic either agent holds, named, the two agents' bars side by side
    with their shares over them; the tiles fill the card as the agents' do. */
 .fo { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.fo-key { flex: none; height: 26px; padding: 0 2px; }
+.fo-key { flex: none; height: 38px; box-sizing: border-box; padding: 8px 8px 6px; }  /* faces and names where a per-agent tile has its own; topicBars fits tiles to H - 38 */
 .fo-grid { flex: 1; min-height: 0; position: relative; }
-.fo-who { display: inline-flex; align-items: center; gap: 6px; }
+.fo-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }  /* long names cut, so the key keeps its scale */
 .fo-who + .fo-who { margin-left: var(--space-3); }
-.fo-t { cursor: pointer; transition: opacity 120ms ease-out; }
+.fo-who .ag-x { margin-left: 0; }
+.fo-scale { margin-left: auto; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }  /* the gridline step, top right */
+.fo-t { cursor: pointer; }
 .fo-t .ag-head { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; color: var(--muted); }
 .fo-t.on .ag-head { color: var(--ink-head); }
 .fo-gb { flex: 1; min-height: 0; display: flex; gap: 3px; padding: 0 12%; border-bottom: 1px solid var(--faint);
@@ -1395,7 +1399,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .fo-gb i { align-self: stretch; border-radius: 2px 2px 0 0; }
 .fo-gb em { font-style: normal; font-size: 10px; line-height: 1.4; color: var(--faint); font-variant-numeric: tabular-nums; }
 .fo-gb .lead em { color: var(--ink-head); }  /* the larger share of the two */
-#topic-bars.linking .fo-t:not(.hot) { opacity: .35; }
 .panning, .panning * { cursor: grabbing !important; user-select: none; }
 /* The Lens fills the rail: steering on top, the topics to steer by below it, scrolling as one. */
 .kn-lens { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--fs-meta); }  /* top padding = the gap between its parts */
@@ -1900,7 +1903,7 @@ body { background: var(--panel); }
         <div id="stance"></div>
       </section>
       <section class="stance" id="topics-card" hidden aria-label="How many memories each topic holds">
-        <div class="stance-head"><h2>Memories by topic</h2></div>
+        <div class="stance-head"><h2>Share of memories by topic</h2></div>
         <div id="topic-bars"></div>
       </section>
       <section class="trail" id="trail-card" hidden aria-labelledby="trail-heading">
@@ -3393,7 +3396,7 @@ const INFO = {
   summary: "Summary\nWhat they say they're doing, as of the last save.",
   usage: "API usage\nCosts are estimates from tokens.",
   topics: "Topics\nMemories that say similar things are grouped by clustering their embeddings; ones that fit no group stay grey.\nEach is named by a model, or by its top words.",
-  "topics-card": "Memories by topic\nEach bar is the share of an agent's memories on that topic, so agents with more or fewer memories compare fairly.\nPick two agents on the Memory map to compare them side by side.\nFollows the Memory map's filters.",
+  "topics-card": "Share of memories by topic\nEach bar is the % of that agent's topic memories on one topic. Topics under 5 memories have no bar, so bars don't add to 100%.\nFollows the Memory map's filters. Click a bar to steer the Lens by that topic; Shift-click to add more.",
 };
 const info = (text) => `<span class="kn-info" role="note" data-tip="${esc(text)}" aria-label="${esc(text)}">i</span>`;
 
@@ -4218,7 +4221,7 @@ function trailShiftMark(dir, cx, cy, r) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-trail-onmap]");
   if (!b) return;
-  knowClearAll(); knowWhisper = b.dataset.trailOnmap; knowScope = "all"; knowLoadCurve();
+  knowClearAll(); knowWhisper = b.dataset.trailOnmap; knowLoadCurve();
   Object.assign(knowCam, {k: 1, x: 0, y: 0});
   document.querySelector('[data-pane="p-refl"]').click();
   renderMemory();
@@ -5906,7 +5909,7 @@ $("log-jump").onclick = () => { $("p-log").scrollTop = $("p-log").scrollHeight; 
 /* ---------------- roster + inspector ---------------- */
 
 function renderRoster() {
-  const strip = $("agent-strip");
+  const strip = $("agent-strip"), left = strip.querySelector(".agent-track")?.scrollLeft;  // kept across a rebuild
   let roster = data?.sim?.roster || [];
   const preview = !roster.length;
   if (preview) roster = rosterOrder().map((name) => ({name}));
@@ -5919,7 +5922,30 @@ function renderRoster() {
     return `<button class="chip-agent${open ? " lit" : ""}" type="button" data-chip="${esc(a.name)}" aria-pressed="${open}" aria-label="${esc(a.name)}" style="--who:${agentColor(a.name)}" ${preview ? "disabled" : `data-tip-html="${esc(tip)}"`}><img src="${sprite(a.name)}" alt="">${score}</button>`;
   }).join("") || `<span class="empty">${noData("agents")}</span>`}</div>`);
   paint($("open-name"), openAgent && !preview ? `<span style="color:${agentColor(openAgent)}">${esc(openAgent)}</span>` : "");
+  fitRoster(left);
 }
+// Too narrow for every chip: the row scrolls, faded at an edge with more past it. Where it was scrolled stays put;
+// a newly opened agent or a resize brings the open chip into view (the track alone, never the page).
+let rosterLit = null;
+function fitRoster(left) {
+  const track = $("agent-strip").querySelector(".agent-track"), lit = track?.querySelector(".lit");
+  if (!track) return;
+  if (left != null && openAgent === rosterLit) track.scrollLeft = left;
+  else if (lit) {
+    const c = lit.getBoundingClientRect(), t = track.getBoundingClientRect();
+    track.scrollLeft += c.left < t.left ? c.left - t.left : c.right > t.right ? c.right - t.right : 0;
+  }
+  rosterLit = openAgent;
+  rosterFade();
+}
+function rosterFade() {
+  const track = $("agent-strip").querySelector(".agent-track");
+  if (!track) return;
+  track.style.setProperty("--fade-l", track.scrollLeft > 1 ? "24px" : "0px");
+  track.style.setProperty("--fade-r", track.scrollWidth - track.clientWidth - track.scrollLeft > 1 ? "24px" : "0px");
+}
+$("agent-strip").addEventListener("scroll", rosterFade, {capture: true, passive: true});
+new ResizeObserver(() => fitRoster()).observe($("agent-strip"));
 
 // The map always follows the open agent (zoom out on the map to see the whole town).
 function aimMap() {
@@ -6275,13 +6301,13 @@ function planListHtml(a, goals, tab) {
   return list(gs.map((g) => `<li class="plan-row${state(g.is)}${/^sleep/i.test(g.parent) ? " sleep" : ""}"><span class="convo-top"><span class="pair">${namesHtml(cap(g.parent))}</span><span class="when">${clock(g.start)}–${clock(g.start + g.dur)} · ${span(g.dur)}</span></span>${g.steps?.length > 1
     ? `<ol class="plan-steps">${g.steps.map((x) => `<li class="plan-step${state(x.is)}"><span>${namesHtml(cap(x.task))}</span><span class="when">${clock(x.start)} · ${span(x.dur)}</span></li>`).join("")}</ol>` : ""}</li>`).join(""));
 }
-// The summary text and the Schedule or Goals list fade at the edges they scroll under: set after each paint, and again
+// The Day lists fade at the edges they scroll under: set after each paint, and again
 // when the pane shows or resizes.
 function planFade() {
-  for (const el of $("a-mind").querySelectorAll(".mind-scroll, .plan-list-box")) markListEnd(el);
+  for (const el of $("a-mind").querySelectorAll(".plan-list-box")) markListEnd(el);
 }
-// The stance or summary text, and the Day lists, fade at the edge they scroll under.
-for (const id of ["a-mind", "a-stance"]) $(id).addEventListener("scroll", (e) => { if (e.target.matches?.(".mind-scroll, .plan-list-box, .stance-rest")) markListEnd(e.target); }, true);
+// The stance text and the Day lists fade at the edge they scroll under.
+for (const id of ["a-mind", "a-stance"]) $(id).addEventListener("scroll", (e) => { if (e.target.matches?.(".plan-list-box, .stance-rest")) markListEnd(e.target); }, true);
 // The 0–100 scale in its bands' colours, with the score placed on it: a dot in its band's colour, kept inside the
 // scale at either end. Before a reading, the scale alone, the same height.
 function stanceScaleHtml(st) {
@@ -7609,7 +7635,7 @@ $("btn-run").addEventListener("click", () => {
 // kind, topic or argument. The tab's search matches words at once, then meaning once it settles; a whisper
 // can be traced as it spread, with how close each agent's later memories came to it.
 let know = null, knowSim = null, knowId = null, knowLayout = "meaning", knowQ = "", knowHits = null, knowPick = "", knowTimer = null;  // knowPick: a stretch picked on Topics over time
-let knowScope = "all", knowColor = "topic", knowSize = "importance", knowWhisper = null, knowRef = "", knowTopic = null;
+let knowColor = "topic", knowSize = "importance", knowWhisper = null, knowRef = "", knowTopic = null;
 let knowMenu = false;
 // The lowest importance shown, and the stretch of the run to keep (memories formed within it, 0..1 of the run).
 let knowImp = 1, knowWhen = [0, 1];
@@ -7639,24 +7665,27 @@ const KNOW_SHOW = [["event:self", "Own actions"],
   ["event:object", "Object states"],
   ["chat", "Chats"], ["thought", "Thoughts"], ["reflection", "Reflections"]];
 const knowKind = (p) => p.kind === "event" ? `event:${p.ev}` : p.kind;
-const knowOff = new Set();              // agents switched off, on All
+const knowOff = new Set();              // agents whose faces are switched off (Memory map and Topics)
+let knowAnchor = null;                  // the face last clicked, where a Shift-click's run starts
 // Probe-relevant only: memories the stance probe could pick as evidence (qsim, cosine to its question, at least
 // STANCE_FLOOR). null follows the default: on for the runs here, off elsewhere.
 const KNOW_RELEVANT_RUNS = new Set(["stg-the_ville_with_trace_n8_diffusion_of_jobs"]);
 let knowRelevant = null;
 const knowRelOn = () => !!know?.q && (knowRelevant ?? KNOW_RELEVANT_RUNS.has(knowSim));
+// In the probe's pool (events and thoughts, not chats or idle ones; opinion_probe) and close enough to its question.
+const knowProbeOk = (p) => p.kind !== "chat" && p.qsim >= STANCE_FLOOR && !/\bidle\b/.test(p.description || "");
 const knowCam = {k: 1, x: 0, y: 0};     // zoom and pan over the fitted map
 let knowFly = null;  // where the camera is gliding: {keys, trim} to frame (resolved to {k, x, y} on the next draw), {k, x, y}, or "fit"
 const KNOW_GREY = "#a3a8b0";
 const knowKey = (agent, id) => `${agent}|${id}`;
-const knowSig = () => [!!know, knowMenu, knowLayout, knowColor, knowSize, knowScope, knowWhisper, knowRef, knowTopic, knowImp, knowWhen.join(), knowRelOn(),
+const knowSig = () => [!!know, knowMenu, knowLayout, knowColor, knowSize, knowWhisper, knowRef, knowTopic, knowImp, knowWhen.join(), knowRelOn(),
   knowRev, lensSig(), knowLocal ? `${knowLocal.done}/${knowLocal.total}/${knowLocal.running}/${knowLocal.error ?? ""}` : "",
   [...knowHidden].join(","), [...knowOff].join(","), knowHits?.size ?? -1, knowPick,
   knowCurve ? `${knowCurve.id}:${knowCurve.d ? "d" : knowCurve.error ?? ""}` : ""].join("~");
 
 function loadKnowledge() {
   const sim = view || liveSim;
-  if (sim !== knowSim) { knowRef = ""; knowHits = null; knowPick = ""; knowCos = null; knowWhisper = null; knowCurve = null; knowTopic = null; lensFocus.length = 0; lensClear(); knowLocal = null; knowRelevant = null; }  // another run's map is picked per run
+  if (sim !== knowSim) { knowRef = ""; knowHits = null; knowPick = ""; knowCos = null; knowWhisper = null; knowCurve = null; knowTopic = null; lensFocus.length = 0; lensClear(); knowLocal = null; knowRelevant = null; knowOff.clear(); knowAnchor = null; }  // another run's map is picked per run
   const id = `${sim}|${knowRef}`;
   if (!sim || knowId === id) return;
   knowSim = sim; knowId = id; know = null;
@@ -7810,8 +7839,8 @@ function knowShown() {
   const tr = knowTrace();
   const lit = (p) => knowHits?.has(p.key) || tr?.keys.has(p.key);
   const f = lensFocus[lensFocus.length - 1];
-  const rel = knowRelOn(), who = know.points.filter((p) => (!f || f.keys.has(p.key)) && (knowScope === "agent" ? p.agent === openAgent : !knowOff.has(p.agent)));
-  return {shown: who.filter((p) => !p.foldedInto && (lit(p) || (!knowHidden.has(knowKind(p)) && knowPass(p) && (!rel || p.qsim >= STANCE_FLOOR)))), who};
+  const rel = knowRelOn(), who = know.points.filter((p) => (!f || f.keys.has(p.key)) && !knowOff.has(p.agent));
+  return {shown: who.filter((p) => !p.foldedInto && (lit(p) || (!knowHidden.has(knowKind(p)) && knowPass(p) && (!rel || knowProbeOk(p))))), who};
 }
 
 const knowEnc = encodeURIComponent;
@@ -8168,7 +8197,7 @@ function lensAddTopic(id) {
   if (on) { lens.chips.splice(lens.chips.indexOf(on), 1); lens.rev++; return; }
   // A focus level's topics are its own, unknown to the server's map: sent as their memories (up to 200, the pole's limit).
   const c = t && lensAdd((t.members ? `points:${t.members.slice(0, 200).join(",")}` : `topic:${(t.parts || [t.id]).join(",")}`), t.label || `topic ${t.id}`);
-  if (c) { c.topicId = id; c.topicLevel = lensFocus.length; }
+  if (c) { c.topicId = id; c.topicLevel = lensFocus.length; c.color = knowTopicColor(id); }  // keeps its topic's colour, not a Lens one
 }
 
 // The local model's index (typed words and questions without the OpenAI key): offered when it isn't built.
@@ -8209,10 +8238,7 @@ function knowLocalHtml() {
   return `<button class="w-link" type="button" data-know-local>Build local index (~${(l.total || 0).toLocaleString()} memories)</button>`;
 }
 
-// Topics: how many of the Memory map's memories each topic holds, agent by agent: a tile per topic, a column per agent.
-// Always every agent the map's Agents filter keeps, whichever scope the map shows, so it compares; otherwise as on the map
-// (kinds, When, importance, Focus). One scale for every tile.
-// Topics, to compare the agents to one another: a bar chart per agent the map's Agents filter keeps, the topics the
+// Topics, to compare the agents to one another: a bar chart per agent the map's faces keep, the topics the
 // stance probe could draw on most first, in the same order and colours in each; or, with just two kept, a face-off.
 // Each bar is the topic's share of that agent's memories (as the map filters them), so a quiet agent and a busy one
 // compare. A topic with fewer than TC_MIN memories under the kinds shown (and probe-relevant only, when on) has no bar:
@@ -8222,14 +8248,14 @@ const TC_MIN = 5;  // the fewest memories a topic needs for a bar
 const topicGrid = {base: "", ids: []};
 function renderTopics() { if (!$("topics-card").hidden) { loadKnowledge(); topicBars(); } }
 // The topics' order: by weight (memories the stance probe could use, or all its memories without those scores), counted
-// over the kinds the map shows (and probe-relevant only, when on) but every agent, time and importance, so those
-// filters never reorder them.
+// over the kinds the map shows (and probe-relevant only, when on) within Focus, but every agent, time and importance,
+// so those filters never reorder them.
 function topicOrder() {
-  const st = new Map(), rel = knowRelOn(), scored = !!know.q;  // topic → [memories, probe-relevant]
+  const st = new Map(), rel = knowRelOn(), scored = !!know.q, f = lensFocus[lensFocus.length - 1];  // topic → [memories, probe-relevant]
   for (const p of know.points) {
-    if (p.topic < 0 || p.foldedInto || knowHidden.has(knowKind(p)) || (rel && !(p.qsim >= STANCE_FLOOR))) continue;
+    if (p.topic < 0 || p.foldedInto || (f && !f.keys.has(p.key)) || knowHidden.has(knowKind(p)) || (rel && !knowProbeOk(p))) continue;
     const c = st.get(p.topic) || [0, 0];
-    c[0]++; if (p.qsim >= STANCE_FLOOR) c[1]++;
+    c[0]++; if (knowProbeOk(p)) c[1]++;
     st.set(p.topic, c);
   }
   const weight = (id) => st.get(id)[scored ? 1 : 0];
@@ -8241,25 +8267,28 @@ function topicBars() {
   const box = $("topic-bars");
   if ($("topics-card").hidden) return;
   if (!know?.points?.length) { paint(box, emptyMsg(!know && (view || liveSim) ? "Loading…" : knowNone())); return; }
-  // What the map shows on All, whatever its scope: the agents kept, kinds, When, importance and Focus (anything lit stays).
-  const tr = knowTrace(), f = lensFocus[lensFocus.length - 1], lit = (p) => knowHits?.has(p.key) || tr?.keys.has(p.key), rel = knowRelOn();
+  // What the map shows: the agents its faces keep, kinds, When, importance and Focus; a search or trace lights marks but
+  // never changes the counts.
+  const f = lensFocus[lensFocus.length - 1], rel = knowRelOn();
   const agents = rosterOrder().filter((a) => !knowOff.has(a) && know.points.some((p) => p.agent === a)), rows = new Map(), all = new Map();  // topic id → agent → n; agent → n in any topic
   for (const p of know.points) {
-    if (p.topic < 0 || p.foldedInto || knowOff.has(p.agent) || (f && !f.keys.has(p.key)) || !(lit(p) || (!knowHidden.has(knowKind(p)) && knowPass(p) && (!rel || p.qsim >= STANCE_FLOOR)))) continue;
+    if (p.topic < 0 || p.foldedInto || knowOff.has(p.agent) || (f && !f.keys.has(p.key)) || knowHidden.has(knowKind(p)) || !knowPass(p) || (rel && !knowProbeOk(p))) continue;
     let r = rows.get(p.topic);
     if (!r) rows.set(p.topic, r = new Map());
     r.set(p.agent, (r.get(p.agent) || 0) + 1);
     all.set(p.agent, (all.get(p.agent) || 0) + 1);
   }
   const label = (id) => know.topics.find((t) => t.id === id)?.label || `Topic ${id}`;
-  if (!rows.size || !agents.length) { paint(box, emptyMsg(noData("topics"))); return; }
-  // A new run, Focus level, set of topics or kinds shown orders the topics afresh.
-  const base = `${knowSim}|${lensFocus.length}|${know.topics.map((t) => t.id).join()}|${[...knowHidden].join()}|${rel}`;
+  if (!agents.length) { paint(box, emptyMsg("Every agent is hidden: click a face on the Memory map.")); return; }
+  if (!rows.size) { paint(box, emptyMsg(noData("topics"))); return; }
+  // A new run or map placed on, Focus, set of topics or kinds shown orders the topics afresh.
+  const base = `${knowSim}|${knowRef}|${lensFocus.map((x) => x.keys.size).join()}|${know.topics.map((t) => t.id).join()}|${[...knowHidden].join()}|${rel}`;
   if (base !== topicGrid.base) Object.assign(topicGrid, {base, ids: topicOrder()});
   const ids = topicGrid.ids, on = new Set(lensTopicIds());
+  if (!ids.length) { paint(box, emptyMsg(`No topic has ${TC_MIN} memories under these filters.`)); return; }
   const cnt = (id, a) => rows.get(id)?.get(a) || 0, share = (id, a) => all.get(a) ? cnt(id, a) / all.get(a) : 0;
   const top = Math.max(...ids.flatMap((id) => agents.map((a) => share(id, a))), 0.01);
-  const pc = (v) => `${Math.round(100 * v)}%`, len = (v) => `${(100 * v / top).toFixed(2)}%`;
+  const pc = (v) => v > 0 && v < 0.005 ? "<1%" : `${Math.round(100 * v)}%`;
   const tip = (id, list) => tipTable(esc(label(id)), list.map((a) => [{html: tipName(a, true)}, `${pc(share(id, a))} · ${cnt(id, a).toLocaleString()} of ${(all.get(a) || 0).toLocaleString()}`]));
   const face = (a) => `<img src="${sprite(a)}" alt="" style="--who:${agentColor(a)}">`;
   let html;
@@ -8274,19 +8303,23 @@ function topicBars() {
   const W = box.clientWidth || 1, H = box.clientHeight || 1, tick = topicTick(top);
   if (agents.length === 2) {
     const [A, B] = agents, room = "calc(100% - 15px)", held = ids.filter((id) => cnt(id, A) || cnt(id, B));  // room kept over the bars for their labels; only topics either holds
-    const who = (a) => `<span class="fo-who">${face(a)}${esc(firstName(a))} <b>${(all.get(a) || 0).toLocaleString()}</b></span>`;
+    if (!held.length) { paint(box, emptyMsg(`${firstName(A)} and ${firstName(B)} hold none of these topics.`)); return; }
+    const who = (a) => `<span class="fo-who">${face(a)}<span class="ag-name" style="--who:${agentColor(a)}">${esc(a)}</span><button class="ag-x" data-topic-hide="${esc(a)}" aria-label="Hide ${esc(a)}" data-tip="Hide ${esc(firstName(a))}">×</button></span>`;
     const bar = (id, a, o) => `<span class="${share(id, a) > share(id, o) ? "lead" : ""}"><em>${cnt(id, a) ? pc(share(id, a)) : ""}</em><i style="height:calc(${room} * ${(share(id, a) / top).toFixed(4)});background:${agentColor(a)}"></i></span>`;
     const tile = (id) => `<div class="ag-tile fo-t${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-tip-html="${esc(tip(id, agents))}"><div class="ag-head">${esc(label(id))}</div><div class="fo-gb" style="--tick:calc(${room} * ${(tick / top).toFixed(4)})">${bar(id, A, B)}${bar(id, B, A)}</div></div>`;
-    html = `<div class="fo"><div class="ag-head fo-key">${who(A)}${who(B)}<span class="ag-scale">Share of their memories · lines every ${pc(tick)}</span></div><div class="fo-grid"><div class="ag">${tileRows(held, W, H - 26).map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div></div></div>`;
+    html = `<div class="fo"><div class="ag-head fo-key">${who(A)}${who(B)}<span class="fo-scale">lines every ${pc(tick)}</span></div><div class="fo-grid"><div class="ag">${tileRows(held, W, H - 38)  /* .fo-key's height */.map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div></div></div>`;
   } else {
-    const tile = (a) => `<div class="ag-tile"><div class="ag-head">${face(a)}${esc(firstName(a))} <b>${(all.get(a) || 0).toLocaleString()}</b>${a === agents[0] ? `<span class="ag-scale">lines every ${pc(tick)}</span>` : ""}</div><div class="ag-bars" style="--tick:${(100 * tick / top).toFixed(2)}%">${ids.map((id) =>
-      `<span class="ag-b${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-pc="${pc(share(id, a))}" data-tip-html="${esc(tip(id, [a]))}"><i style="height:${len(share(id, a))};background:${knowTopicColor(id)}"></i></span>`).join("")}</div></div>`;
-    html = `<div class="ag">${tileRows(agents, W, H).map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div>`;
+    const max = Math.ceil(top / tick - 1e-9) * tick, y = (v) => `${(100 * v / max).toFixed(2)}%`;  // the axis tops out at a gridline over the tallest bar
+    const tiles = tileRows(agents, W, H);
+    const yAxis = `<div class="ag-y">${Array.from({length: Math.round(max / tick) + 1}, (_, k) => `<span style="bottom:${y(k * tick)}">${pc(k * tick)}</span>`).join("")}</div>`;
+    const tile = (a) => `<div class="ag-tile"><div class="ag-head" style="--who:${agentColor(a)}">${face(a)}<span class="ag-name">${esc(a)}</span>${agents.length > 1 ? `<button class="ag-x" data-topic-hide="${esc(a)}" aria-label="Hide ${esc(a)}" data-tip="Hide ${esc(firstName(a))} (click their face on the Memory map to bring them back)">×</button>` : ""}</div><div class="ag-plot">${yAxis}<div class="ag-bars" style="--tick:${y(tick)}">${ids.map((id) =>
+      `<span class="ag-b${on.has(id) ? " on" : ""}" data-topic-id="${id}" data-topic-bar="${id}" data-pc="${pc(share(id, a))}" data-tip-html="${esc(tip(id, [a]))}"><i style="height:${y(share(id, a))};background:${knowTopicColor(id)}"></i></span>`).join("")}</div></div></div>`;
+    html = `<div class="ag">${tiles.map((row) => `<div class="ag-row">${row.map(tile).join("")}</div>`).join("")}</div>`;
   }
   paint(box, html);
   topicBarsFocus(topicBarsHot);
 }
-// One topic's cell brought forward, the rest dimmed, while its marks or its Lens row are hovered; null lets go.
+// One topic's bar brought forward in each agent's chart, the rest dimmed, while its marks or its Lens row are hovered; null lets go.
 let topicBarsHot = null;
 function topicBarsFocus(id) {
   topicBarsHot = id != null && id >= 0 ? id : null;
@@ -8324,9 +8357,10 @@ function knowShell(msg) {
     <div class="kn-body"><aside class="kn-rail" inert><div class="kn-lens">${rangeHtml("when")}<div class="kn-tops-head"><span>Topics${info(INFO.topics)}</span>${focusBtn()}</div><div class="kn-tops"><span class="kn-tops-none">${msg === "Loading…" ? "" : esc(noData("topics"))}</span></div></div></aside>
       <div class="kn-stage kn-empty">${emptyMsg(msg)}<div class="kn-legend" inert><div class="kn-key">${shapes}</div></div>${msg === "Loading…" ? `<div class="kn-foot" inert><div class="kn-ctls">${dialHtml("keep")}${dialHtml("imp")}</div></div>` : ""}</div></div>`;
 }
-// A face per agent, each switching that agent's memories on or off (Option-click: only theirs, or everyone's again).
+// A face per agent, each switching that agent's memories on or off (Option-click: only theirs, or everyone's again;
+// Shift-click: only the run of faces from the last one clicked, as in a file browser).
 function knowFaces(agents, inert = false) {
-  return `<span class="kn-faces">${agents.map((a) => `<button type="button"${inert ? " disabled" : ` data-know-who="${esc(a)}"`} aria-pressed="${!knowOff.has(a)}" style="--who:${agentColor(a)}" data-tip="${esc(`${a}\nClick to ${knowOff.has(a) ? "show" : "hide"} their memories; Option-click for only theirs`)}" aria-label="${esc(a)}"><img src="${sprite(a)}" alt=""></button>`).join("")}</span>`;
+  return `<span class="kn-faces">${agents.map((a) => `<button type="button"${inert ? " disabled" : ` data-know-who="${esc(a)}"`} aria-pressed="${!knowOff.has(a)}" style="--who:${agentColor(a)}" data-tip-html="${esc(`${tipName(a, true)}<br>Click to ${knowOff.has(a) ? "show" : "hide"}`)}" aria-label="${esc(a)}"><img src="${sprite(a)}" alt=""></button>`).join("")}</span>`;
 }
 // Why the map is empty: a live run writes its memories' embeddings when it saves; a saved run that has none never will.
 // The map places memories from the embeddings a run saves, so a live run shows none until its first save.
@@ -8339,10 +8373,10 @@ function knowCard() {
   const agents = [...new Set(know.points.map((p) => p.agent))].sort((a, b) => rosterOrder().indexOf(a) - rosterOrder().indexOf(b));
   const skipped = Object.entries(know.skipped || {}).map(([a, n]) => `${n} of ${firstName(a)}'s`).join(", ");
   const seg = (attr, opts, cur, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l, extra = ""]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${extra}>${esc(l)}</button>`).join("")}</div>`;
-  const {who} = knowShown(), rel = knowRelOn(), nOf = (k) => who.filter((p) => !p.foldedInto && knowKind(p) === k && (!rel || p.qsim >= STANCE_FLOOR)).length;
+  const {who} = knowShown(), rel = knowRelOn(), nOf = (k) => who.filter((p) => !p.foldedInto && knowKind(p) === k && (!rel || knowProbeOk(p))).length;
   const tr = knowTrace();
   const ref = know.ref || knowRef;
-  // Whose: the open agent's face, or everyone packed in one round badge, as the Whispers tab shows a group.
+  // A face per agent, each switching their memories on or off.
   const about = `${info(`Memory map\nEach mark is a memory, sized by ${knowSize === "influence" ? "how often stance readings cited it" : "importance"}.\nClose marks say similar things.${knowColor === "topic" ? " Grey marks have no topic assigned." : ""}${know.labels === "model" ? "" : "\nTopics are named by keywords."}${skipped ? `\nNot shown, no embedding saved: ${skipped}.` : ""}${rel ? `\nProbe-relevant only: just the memories the stance probe could use as evidence (cosine to its question ${STANCE_FLOOR} or more${know.qsim_from === "run" ? ", rebuilt from the cosines the probe recorded" : ""}).` : ""}`)}`;
   const scope = `<span class="kn-scope"><span class="kn-who">${knowFaces(agents)}</span>${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}</span>`;
   // The rest in the filter menu: size, kinds, another run's map (the agents are the faces in the header).
@@ -8368,7 +8402,7 @@ function knowCard() {
     : knowPick ? `<span class="kn-trace">${esc(knowPick)}<button class="w-link" type="button" data-know-unpick>Clear</button></span>` : "";
   const key = notes ? shapes.replace(/<\/div>$/, `${notes}</div>`) : shapes;
   const filtered = knowSize !== "importance" || knowHidden.size !== 1 || !knowHidden.has("event:object") || knowWhisper || knowRef || rel;
-  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools">${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}${about}
+  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools"><button class="btn icon" type="button" data-open-topics aria-label="Topics chart" data-tip="Open the Topics chart"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg></button>${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}${about}
     <button class="btn icon${filtered ? " on" : ""}" type="button" data-filter-toggle data-know-menu aria-expanded="${knowMenu}" aria-label="Map options" title="Map options"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>${menu}</div></div>`;
   return `${bar}
     <div class="kn-body"><aside class="kn-rail">${lensHtml()}</aside><div class="kn-stage${knowHits || tr || topic ? " searching" : ""}"><canvas class="kn-canvas" aria-hidden="true"></canvas><svg class="kn-map" aria-label="Knowledge map"></svg><svg class="kn-over" aria-hidden="true"></svg>
@@ -8384,7 +8418,7 @@ function knowDraw() {
   if (!st || !know?.points) return;
   const tops = $("p-refl").querySelector(".kn-tops");
   if (tops && !tops.dataset.kept) { tops.dataset.kept = 1; tops.scrollTop = lensTopsY; markListEnd(tops); }
-  lensCompute();  // the threshold follows what's shown (scope, kinds), so it's worked out each draw (~1 ms)
+  lensCompute();  // the threshold follows what's shown (agents, kinds), so it's worked out each draw (~1 ms)
   if (lensEase()) knowRedraw();  // still easing: another frame
   const W = st.clientWidth, H = st.clientHeight, c = knowCam;
   // FOOT keeps the fitted map clear of the dials along the bottom; ZX/ZY leaves room around it, so it opens a little zoomed out.
@@ -8585,10 +8619,10 @@ function knowLinkCharts(p) {
 // A topic in the Lens's list, hovered: its bar on the Topics chart.
 $("p-refl").addEventListener("mouseover", (e) => {
   const row = e.target.closest("[data-lens-topic]"), id = row ? +row.dataset.lensTopic : null;
-  if (id !== knowTrendRow) { knowTrendRow = id; topicBarsFocus(id); }
+  if (id !== knowLensTopicHot) { knowLensTopicHot = id; topicBarsFocus(id); }
 });
-let knowTrendRow = null;
-$("p-refl").addEventListener("mouseleave", () => { if (knowTrendRow != null) { knowTrendRow = null; topicBarsFocus(null); } });  // left the pane from a row
+let knowLensTopicHot = null;
+$("p-refl").addEventListener("mouseleave", () => { if (knowLensTopicHot != null) { knowLensTopicHot = null; topicBarsFocus(null); } });  // left the pane from a row
 // The mark nearest the pointer, within 8px. ponytail: a linear scan, fine for ~7k marks; bucket them if maps grow.
 function knowAt(st, e) {
   const r = st.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
@@ -8658,7 +8692,7 @@ function knowClickMark(key, e) {
 }
 $("p-refl").addEventListener("click", (e) => {
   if (knowDragged) { knowDragged = false; return; }
-  const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-scope], [data-know-untopic], [data-know-unpick], [data-know-kind], [data-know-relevant], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
+  const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-untopic], [data-know-unpick], [data-know-kind], [data-know-relevant], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
   // A canvas mark has no element: the one under the pointer is the one clicked.
   if (!t) {
     const ground = e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-lens, .kn-mini");
@@ -8669,13 +8703,19 @@ $("p-refl").addEventListener("click", (e) => {
   const reset = () => Object.assign(knowCam, {k: 1, x: 0, y: 0});
   if (t.dataset.knowWho) {
     const a = t.dataset.knowWho, all = [...new Set(know.points.map((p) => p.agent))], solo = knowOff.size === all.length - 1 && !knowOff.has(a);
-    knowScope = "all";
-    if (e.altKey) { knowOff.clear(); if (!solo) for (const x of all) if (x !== a) knowOff.add(x); }
-    else knowOff.has(a) ? knowOff.delete(a) : knowOff.add(a);
+    const row = [...t.parentElement.querySelectorAll("[data-know-who]")].map((b) => b.dataset.knowWho), i = row.indexOf(knowAnchor);
+    if (e.shiftKey && i >= 0) {
+      const j = row.indexOf(a), run = new Set(row.slice(Math.min(i, j), Math.max(i, j) + 1));
+      knowOff.clear(); for (const x of all) if (!run.has(x)) knowOff.add(x);
+    } else {
+      if (e.altKey) { knowOff.clear(); if (!solo) for (const x of all) if (x !== a) knowOff.add(x); }
+      else if (knowOff.has(a)) knowOff.delete(a);
+      else if (all.some((x) => x !== a && !knowOff.has(x))) knowOff.add(a);  // the last agent shown stays
+      knowAnchor = a;
+    }
     reset();
   }
   else if (t.dataset.knowLayout) { knowLayout = t.dataset.knowLayout; reset(); }
-  else if (t.dataset.knowScope) { knowScope = t.dataset.knowScope; reset(); }
   else if (t.dataset.knowColor) knowColor = t.dataset.knowColor;
   else if (t.dataset.knowSize) knowSize = t.dataset.knowSize;
   else if (t.dataset.knowUntopic != null) knowTopic = null;
@@ -8687,7 +8727,6 @@ $("p-refl").addEventListener("click", (e) => {
   else if (t.dataset.knowTrace) {
     const w = knowWhisper === t.dataset.knowTrace ? null : t.dataset.knowTrace;  // a second click stops it
     knowClearAll(); knowWhisper = w;
-    if (knowWhisper) knowScope = "all";  // it travels between agents
     knowLoadCurve();
     reset();
   }
@@ -8696,6 +8735,8 @@ $("p-refl").addEventListener("click", (e) => {
   else { knowClickMark(t.dataset.know, e); return; }
   renderMemory();
 });
+// The bar-chart button by the Agent/Topic switch opens the Topics tab.
+$("p-refl").addEventListener("click", (e) => { if (e.target.closest("[data-open-topics]")) document.querySelector('.tab[data-pane="topics-card"]')?.click(); });
 // The Lens: its buttons, a topic picked, an idea typed (Enter), and its sliders (live while dragged, re-rendered on release).
 $("p-refl").addEventListener("click", (e) => {
   const b = e.target.closest("[data-lens-rm], [data-lens-clear], [data-lens-picked], [data-lens-unpick], [data-lens-focus], [data-lens-topic], [data-lens-idea], [data-lens-forget]");
@@ -8752,15 +8793,31 @@ $("p-refl").addEventListener("dblclick", (e) => {
   Object.assign(knowCam, {k: 1, x: 0, y: 0}); knowRedraw();
 });
 new ResizeObserver(() => topicBars()).observe($("topic-bars"));  // the tiles' rows refit the card
-// A topic's bar or row clicked: the Lens steers by its topic, or stops, as clicking it in the Lens's list does.
+// A topic's bar or face-off tile clicked: the Lens steers by that topic alone (again: stops); Shift-click adds or drops
+// it beside the others, as clicking it in the Lens's list does.
 $("topics-card").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-topic-hide]");  // an agent's ×: hidden, as clicking their face on the Memory map does
+  if (x) { knowOff.add(x.dataset.topicHide); $("topic-bars").classList.add("x-wait"); renderMemory(); topicBars(); return; }
   const b = e.target.closest("[data-topic-bar]");
-  if (!b) return;
-  lensAddTopic(+b.dataset.topicBar); lens.rev++; renderMemory(); topicBars();
+  if (!b) {  // empty space in a plot: no topic picked
+    const picked = lens.chips.filter(lensIsTopic);
+    if (!e.target.closest("#topic-bars :is(.ag-bars, .fo-grid)") || !picked.length) return;
+    for (const c of picked) lens.chips.splice(lens.chips.indexOf(c), 1);
+    lens.rev++; renderMemory(); topicBars(); return;
+  }
+  const id = +b.dataset.topicBar, others = lens.chips.filter((c) => lensIsTopic(c) && c.topicId !== id);
+  if (!e.shiftKey && others.length) {
+    for (const c of others) lens.chips.splice(lens.chips.indexOf(c), 1);
+    if (!lens.chips.some((c) => lensIsTopic(c) && c.topicId === id)) lensAddTopic(id);
+  } else lensAddTopic(id);
+  lens.rev++; renderMemory(); topicBars();
 });
+// A Shift-click on a face or bar picks a run, not the page's text up to it.
+document.addEventListener("mousedown", (e) => { if (e.shiftKey && e.target.closest("[data-know-who], [data-topic-bar]")) e.preventDefault(); });
 // Hovering a topic's bar lights that topic in every agent's chart.
 $("topic-bars").addEventListener("pointerover", (e) => { const b = e.target.closest("[data-topic-id]"); topicBarsFocus(b ? +b.dataset.topicId : null); });
 $("topic-bars").addEventListener("pointerleave", () => topicBarsFocus(null));
+$("topic-bars").addEventListener("pointermove", (e) => e.currentTarget.classList.remove("x-wait"));
 function knowZoomAt(f, cx, cy) {
   knowFly = null;
   const c = knowCam, k = Math.max(0.5, Math.min(40, c.k * f));
