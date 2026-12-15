@@ -1264,8 +1264,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-dial-v { fill: var(--ink); font-size: 11px; font-weight: var(--w-medium); font-variant-numeric: tabular-nums; }
 /* Until a topic or idea is picked, the Closest dial is there but does nothing. */
 .kn-dial[aria-disabled] { cursor: default; }
-/* The mini map at the map's top right, under the filter button. */
-.kn-stage > .kn-mini { left: auto; right: var(--kn-edge); top: var(--space-2); bottom: auto; }
 .kn-lit { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; margin-left: var(--space-2); font-size: var(--fs-meta); color: var(--muted); }
 .kn-lit > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kn-lit .w-link { flex: none; }
@@ -1275,7 +1273,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 /* The faces span the Lens column below. */
 .kn-who { flex: none; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .kn-tops-acts { display: flex; align-items: center; gap: var(--space-2); }
-.kn-top .convo-tools > .kn-info { translate: none; }  /* centred on the switch beside it, not nudged to a text line */
 .kn-faces { width: calc(236px - var(--space-3)); margin-left: var(--space-2); display: flex; justify-content: space-between; }  /* spread across the Lens column, as wide as the When row under it */
 .kn-faces button { display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; }
 .kn-faces img { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--who); border-radius: var(--radius-sm); background: var(--paper); image-rendering: pixelated; object-fit: contain; transition: opacity 120ms ease-out; }
@@ -1311,7 +1308,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
 .kn-focus-note .kn-info { translate: none; }
 /* The Lens and the topics in a rail down the left; the map takes the rest, out to the card's right edge. */
 .kn-body { flex: 1; min-height: 180px; display: grid; grid-template-columns: 236px minmax(0, 1fr); margin: 0 calc(-1 * var(--inner-x)) var(--space-2) 0; }
-/* --kn-edge: the stage runs to the card's edge; this brings the mini map and dials in line with the filter button above. */
+/* --kn-edge: the stage runs to the card's edge; this brings the dials in line with the filter button above. */
 .kn-body .kn-stage { margin: 0; min-height: 0; --kn-edge: calc(var(--inner-x) - var(--space-2)); }
 .kn-body .kn-foot { right: var(--kn-edge); }
 .kn-rail { min-height: 0; display: flex; flex-direction: column; padding-right: var(--space-3); }
@@ -1340,10 +1337,6 @@ dialog .row { display: flex; justify-content: flex-end; gap: var(--space-2); mar
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent), linear-gradient(to bottom, transparent, #000 var(--space-5), #000 calc(100% - var(--space-5)), transparent);
   mask-composite: intersect; }
-.kn-mini { transform-origin: top right; transition: opacity 180ms ease-out, scale 180ms ease-out; }
-.kn-mini.off { opacity: 0; scale: .92; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .kn-mini { transition: none; } }
-.kn-mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .kn-stage .kn-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .kn-over .kn-dot { stroke: var(--ink); stroke-width: 1.5; }
 .kn-menu [aria-disabled="true"] { opacity: .45; cursor: default; }
@@ -3395,7 +3388,6 @@ function emptyMsg(text) { return `<div class="empty-msg"><span>${text}</span></d
 // Each card's ⓘ: how it was worked out and what to be careful about, in one place so the wording is easy to keep.
 const INFO = {
   "trail-card": "Where each whisper went\nWhether a conversation passed it on is a model's reading of that conversation; it can be wrong.",
-  memory: "Memory map\nEach mark is a memory, sized by importance.\nClose marks say similar things. Grey marks have no topic assigned.",
   summary: "Summary\nWhat they say they're doing, as of the last save.",
   usage: "API usage\nCosts are estimates from tokens.",
   topics: "Topics\nMemories that say similar things are grouped by clustering their embeddings; ones that fit no group stay grey.\nEach is named by a model, or by its top words.",
@@ -8359,7 +8351,7 @@ function focusNote() {
 function knowShell(msg) {
   const shapes = MEM_KINDS.map(([k, l]) => `<span><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="${knowShape(k, 0, 0, 3.6)}" fill="var(--muted)"/></svg>${esc(l)}</span>`).join("");
   return `<div class="convo-bar reader-bar kn-top"><span class="kn-scope"><span class="kn-who">${knowFaces(rosterOrder(), true)}</span></span>
-    <div class="convo-tools" inert><div class="seg" role="group" aria-label="Colour by">${[["agent", "Agent"], ["topic", "Topic"]].map(([v, l]) => `<button type="button" aria-pressed="${v === knowColor}">${l}</button>`).join("")}</div>${info(INFO.memory)}
+    <div class="convo-tools" inert><div class="seg" role="group" aria-label="Colour by">${[["agent", "Agent"], ["topic", "Topic"]].map(([v, l]) => `<button type="button" aria-pressed="${v === knowColor}">${l}</button>`).join("")}</div>
       <button class="btn icon" type="button" aria-label="Map options"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button></div></div>
     <div class="kn-body"><aside class="kn-rail" inert><div class="kn-lens">${rangeHtml("when")}<div class="kn-tops-head"><span>Topics${info(INFO.topics)}</span>${focusBtn()}</div><div class="kn-tops"><span class="kn-tops-none">${msg === "Loading…" ? "" : esc(noData("topics"))}</span></div></div></aside>
       <div class="kn-stage kn-empty">${emptyMsg(msg)}<div class="kn-legend" inert><div class="kn-key">${shapes}</div></div>${msg === "Loading…" ? `<div class="kn-foot" inert><div class="kn-ctls">${dialHtml("keep")}${dialHtml("imp")}</div></div>` : ""}</div></div>`;
@@ -8378,13 +8370,10 @@ function knowCard() {
   if (know.error || !know.points?.length) return knowShell(knowNone());
   lensCompute();
   const agents = [...new Set(know.points.map((p) => p.agent))].sort((a, b) => rosterOrder().indexOf(a) - rosterOrder().indexOf(b));
-  const skipped = Object.entries(know.skipped || {}).map(([a, n]) => `${n} of ${firstName(a)}'s`).join(", ");
   const seg = (attr, opts, cur, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, l, extra = ""]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${extra}>${esc(l)}</button>`).join("")}</div>`;
   const {who} = knowShown(), rel = knowRelOn(), nOf = (k) => who.filter((p) => !p.foldedInto && knowKind(p) === k && (!rel || knowProbeOk(p))).length;
   const tr = knowTrace();
   const ref = know.ref || knowRef;
-  // A face per agent, each switching their memories on or off.
-  const about = `${info(`Memory map\nEach mark is a memory, sized by ${knowSize === "influence" ? "how often stance readings cited it" : "importance"}.\nClose marks say similar things.${knowColor === "topic" ? " Grey marks have no topic assigned." : ""}${know.labels === "model" ? "" : "\nTopics are named by keywords."}${skipped ? `\nNot shown, no embedding saved: ${skipped}.` : ""}${rel ? `\nProbe-relevant only: just the memories the stance probe could use as evidence (cosine to its question ${STANCE_FLOOR} or more${know.qsim_from === "run" ? ", rebuilt from the cosines the probe recorded" : ""}).` : ""}`)}`;
   const scope = `<span class="kn-scope"><span class="kn-who">${knowFaces(agents)}</span>${ref ? `<span class="kn-lit"><span>on ${esc(ref)}'s map</span></span>` : ""}</span>`;
   // The rest in the filter menu: size, kinds, another run's map (the agents are the faces in the header).
   const opt = (attr, v, on, inner, extra = "") => `<button class="who-opt" type="button" ${attr}="${esc(v)}" aria-pressed="${on}"${extra}>${inner}</button>`;
@@ -8409,11 +8398,10 @@ function knowCard() {
     : knowPick ? `<span class="kn-trace">${esc(knowPick)}<button class="w-link" type="button" data-know-unpick>Clear</button></span>` : "";
   const key = notes ? shapes.replace(/<\/div>$/, `${notes}</div>`) : shapes;
   const filtered = knowSize !== "importance" || knowHidden.size !== 1 || !knowHidden.has("event:object") || knowWhisper || knowRef || rel;
-  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools"><button class="btn icon" type="button" data-open-topics aria-label="Topics chart" data-tip="Open the Topics chart"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg></button>${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}${about}
+  const bar = `<div class="convo-bar reader-bar kn-top">${scope}<div class="convo-tools"><button class="btn icon" type="button" data-open-topics aria-label="Topics chart" data-tip="Open the Topics chart"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg></button>${seg("data-know-color", [["agent", "Agent"], ["topic", "Topic"]], knowColor, "Colour by")}
     <button class="btn icon${filtered ? " on" : ""}" type="button" data-filter-toggle data-know-menu aria-expanded="${knowMenu}" aria-label="Map options" title="Map options"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>${menu}</div></div>`;
   return `${bar}
     <div class="kn-body"><aside class="kn-rail">${lensHtml()}</aside><div class="kn-stage${knowHits || tr || topic ? " searching" : ""}"><canvas class="kn-canvas" aria-hidden="true"></canvas><svg class="kn-map" aria-label="Knowledge map"></svg><svg class="kn-over" aria-hidden="true"></svg>
-      <div class="pm-mini kn-mini" aria-hidden="true" hidden><canvas></canvas><div class="pm-mini-view"></div></div>
       ${trNote ? "" : focusNote()}<div class="kn-legend">${key}</div><div class="kn-foot">
         <div class="kn-ctls">${trNote}${dialHtml("keep")}${dialHtml("imp")}</div></div></div></div>`;
 }
@@ -8575,24 +8563,6 @@ function knowDraw() {
   }
   st.querySelector(".kn-map").innerHTML = out;
   knowOver();
-  // The mini map: everything shown at the fitted size, and the box you're looking at.
-  const mini = st.querySelector(".kn-mini"), MW = knowMiniW(st), MH = Math.round(MW * H / W), m = MW / W, ox = 0, oy = 0;
-  const off = c.k <= 1 && c.x >= -1 && c.y >= -1 && c.x + W * c.k <= W + 1 && c.y + H * c.k <= H + 1;
-  mini.hidden = false; mini.classList.toggle("off", off);
-  if (!off) {
-    // Only what the Lens lets through, as on the map (the dial's share is in the signature, so turning it redraws this).
-    const sig = [knowSig(), shown.length, W, H, MW, openAgent, lens.score ? lens.keep : ""].join("|");
-    if (mini.dataset.sig !== sig) {
-      mini.dataset.sig = sig;
-      mini.style.width = `${MW}px`; mini.style.height = `${MH}px`;
-      const mc = mini.querySelector("canvas");
-      mc.width = MW * dpr; mc.height = MH * dpr;
-      const mg = mc.getContext("2d");
-      mg.setTransform(dpr, 0, 0, dpr, 0, 0);
-      for (const p of lens.score ? shown.filter(lensPass) : shown) { const [u, v] = pos(p); mg.fillStyle = paintOf(p); mg.fillRect(ox + (L + u * (W - L - R)) * m - 0.75, oy + (T + v * (H - T - B)) * m - 0.75, 1.5, 1.5); }
-    }
-    Object.assign(mini.querySelector(".pm-mini-view").style, {left: `${ox - c.x / c.k * m}px`, top: `${oy - c.y / c.k * m}px`, width: `${W / c.k * m}px`, height: `${H / c.k * m}px`, "--who": agentColor(openAgent)});
-  }
 }
 
 // The mark under the pointer, outlined with its tip, and the mark of a curve point being pointed at.
@@ -8702,7 +8672,7 @@ $("p-refl").addEventListener("click", (e) => {
   const t = e.target.closest("[data-know-who], [data-know-layout], [data-know-color], [data-know-size], [data-know-untopic], [data-know-unpick], [data-know-kind], [data-know-relevant], [data-know-menu], [data-know-trace], [data-know-ref], [data-know-topic], [data-know-local], [data-know]");
   // A canvas mark has no element: the one under the pointer is the one clicked.
   if (!t) {
-    const ground = e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-lens, .kn-mini");
+    const ground = e.target.closest(".kn-stage") && !e.target.closest(".kn-foot, .kn-lens");
     if (knowHover && ground) knowClickMark(knowHover, e);
     return;
   }
@@ -8743,7 +8713,7 @@ $("p-refl").addEventListener("click", (e) => {
   else { knowClickMark(t.dataset.know, e); return; }
   renderMemory();
 });
-// The bar-chart button by the Agent/Topic switch opens the Topics tab.
+// The bar-chart button left of the Agent/Topic switch opens the Topics tab.
 $("p-refl").addEventListener("click", (e) => { if (e.target.closest("[data-open-topics]")) document.querySelector('.tab[data-pane="topics-card"]')?.click(); });
 // The Lens: its buttons, a topic picked, an idea typed (Enter), and its sliders (live while dragged, re-rendered on release).
 $("p-refl").addEventListener("click", (e) => {
@@ -8790,14 +8760,14 @@ const knowRedraw = () => { if (!knowRaf) knowRaf = requestAnimationFrame(() => {
 new ResizeObserver(() => { if ($("p-refl").querySelector(".kn-stage")) knowRedraw(); }).observe($("p-refl"));
 $("p-refl").addEventListener("wheel", (e) => {
   const st = e.target.closest(".kn-stage");
-  if (!st || e.target.closest(".kn-mini, .kn-lens")) return;
+  if (!st || e.target.closest(".kn-lens")) return;
   e.preventDefault();
   const r = st.getBoundingClientRect();
   knowZoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
 }, {passive: false});
 // No zoom buttons: the wheel zooms, a double-click fits the whole map again.
 $("p-refl").addEventListener("dblclick", (e) => {
-  if (!e.target.closest(".kn-stage") || e.target.closest(".kn-foot, .kn-mini")) return;
+  if (!e.target.closest(".kn-stage") || e.target.closest(".kn-foot")) return;
   Object.assign(knowCam, {k: 1, x: 0, y: 0}); knowRedraw();
 });
 new ResizeObserver(() => topicBars()).observe($("topic-bars"));  // the tiles' rows refit the card
@@ -8833,32 +8803,14 @@ function knowZoomAt(f, cx, cy) {
   c.x = cx - (cx - c.x) * (k / c.k); c.y = cy - (cy - c.y) * (k / c.k); c.k = k;
   knowRedraw();
 }
-// The mini map is as wide as the zoom buttons, and the map's shape.
-// The mini map runs from the Agent / Topic switcher's left edge to its own right edge, under the filter button.
-const knowMiniW = (st) => {
-  const seg = $("p-refl").querySelector(".kn-top [data-know-color]")?.parentElement, mini = st.querySelector(".kn-mini");
-  if (!seg || !mini) return MAP_MINI.w;
-  return Math.round(st.getBoundingClientRect().right - parseFloat(getComputedStyle(mini).right) - seg.getBoundingClientRect().left) || MAP_MINI.w;
-};
-// On the mini map, the view jumps to where you point.
-function knowMiniTo(e, st) {
-  const mini = st.querySelector(".kn-mini"), r = mini.getBoundingClientRect(), W = st.clientWidth, H = st.clientHeight, c = knowCam;
-  const m = knowMiniW(st) / W;
-  knowFly = null;
-  c.x = W / 2 - ((e.clientX - r.left) / m) * c.k;
-  c.y = H / 2 - ((e.clientY - r.top) / m) * c.k;
-  knowRedraw();
-}
 let knowDrag = null, knowDragged = false;
 $("p-refl").addEventListener("pointerdown", (e) => {
   const st = e.target.closest(".kn-stage");
   if (!st || e.button || e.target.closest(".kn-lens, .kn-ctls, .kn-key")) return;
-  knowDrag = {x: e.clientX, y: e.clientY, cx: knowCam.x, cy: knowCam.y, st, mini: !!e.target.closest(".kn-mini")};
-  if (knowDrag.mini) knowMiniTo(e, st);
+  knowDrag = {x: e.clientX, y: e.clientY, cx: knowCam.x, cy: knowCam.y, st};
 });
 addEventListener("pointermove", (e) => {
   if (!knowDrag) return;
-  if (knowDrag.mini) { knowMiniTo(e, knowDrag.st); return; }
   const dx = e.clientX - knowDrag.x, dy = e.clientY - knowDrag.y;
   if (!knowDragged && Math.hypot(dx, dy) < 4) return;
   knowDragged = true; knowDrag.st.classList.add("dragging");
